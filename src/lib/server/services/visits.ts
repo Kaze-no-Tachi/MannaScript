@@ -9,8 +9,8 @@ import { and, desc, eq, inArray, isNull, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { db, schema, type Q } from '../db';
 import { audit } from '../audit';
-import { requireAny, requirePersonVisible, type Actor } from '../actor';
-import { isoDate, optDate, optText, today } from './common';
+import { classPersonIds, requireAny, requirePersonVisible, type Actor } from '../actor';
+import { baptismStatusSql, isoDate, optDate, optText, statusSql, today } from './common';
 import { OUTCOMES, SOURCES } from '$lib/visitation';
 
 const workerSchema = z.object({ userId: z.string().optional(), personId: z.string().uuid().optional(), name: z.string().trim().max(120).optional() });
@@ -212,4 +212,132 @@ export async function visitationWorkers(actor: Actor | null) {
 		select distinct u.id, u.name from "user" u join user_role ur on ur.user_id = u.id join role r on r.id = ur.role_id
 		where u.active and 'visitation.log' = any(r.permissions) order by u.name`);
 	return rows.rows;
+}
+
+// ---------------------------------------------------------------------------
+// The Visitors page and follow-up lists
+// ---------------------------------------------------------------------------
+
+export const VISITOR_FILTERS = ['mine', 'not_contacted', 'overdue', 'saved', 'stale'] as const;
+export type VisitorFilter = (typeof VISITOR_FILTERS)[number];
+
+export const visitorsQuerySchema = z.object({
+	status: z.enum(['nonmembers', 'visitors', 'attenders', 'prospects']).default('nonmembers'),
+	q: z.string().trim().max(100).optional(),
+	filter: z.enum(VISITOR_FILTERS).optional(),
+	source: z.enum(SOURCES).optional(),
+	/** For filter=stale: days without contact (the church setting by default). */
+	days: z.coerce.number().int().min(1).max(365).optional()
+});
+
+const STATUS_SETS: Record<string, string[]> = {
+	nonmembers: ['attender', 'visitor', 'prospect'],
+	visitors: ['visitor'],
+	attenders: ['attender'],
+	prospects: ['prospect']
+};
+
+/** Days without contact before a visitor shows as needing a call (church setting, default 7). */
+export async function staleDays() {
+	const [row] = await db.select().from(schema.setting).where(eq(schema.setting.key, 'visitation'));
+	const v = (row?.value as { staleDays?: number } | undefined)?.staleDays;
+	return Number.isInteger(v) && v! > 0 ? v! : 7;
+}
+
+export interface VisitorRow {
+	id: string;
+	firstName: string;
+	lastName: string;
+	preferredName: string | null;
+	householdId: string | null;
+	householdName: string | null;
+	status: string;
+	firstVisitDate: string | null;
+	phone: string | null;
+	photoKey: string | null;
+	timesVisited: number;
+	lastContactDate: string | null;
+	lastContactOutcomes: string[];
+	assignedToId: string | null;
+	assignedToName: string | null;
+	nextStep: string | null;
+	nextStepDue: string | null;
+	needsFollowUp: boolean;
+	overdue: boolean;
+	savedNotBaptized: boolean;
+}
+
+/**
+ * Visitors, prospects and attenders with their follow-up state. Needs follow-up first (never contacted,
+ * or the next step is overdue), then by first visit, newest first.
+ */
+export async function listVisitors(actor: Actor | null, input: unknown = {}): Promise<VisitorRow[]> {
+	const a = requireAny(actor, 'people.view', 'people.class');
+	const f = visitorsQuerySchema.parse(input);
+	const where = [sql`p.deleted_at is null`, sql`${statusSql()} in (${sql.join(STATUS_SETS[f.status].map((s) => sql`${s}`), sql`, `)})`];
+	if (!a.perms.has('people.view')) {
+		const ids = await classPersonIds(a);
+		if (!ids.length) return [];
+		where.push(sql`p.id in (${sql.join(ids.map((i) => sql`${i}::uuid`), sql`, `)})`);
+	}
+	if (f.q) {
+		const like = '%' + f.q + '%';
+		where.push(sql`((p.first_name || ' ' || p.last_name) ilike ${like} or p.last_name ilike ${like} or p.preferred_name ilike ${like} or h.name ilike ${like})`);
+	}
+	const visitsOf = sql`(v.person_id = p.id or (v.person_id is null and v.household_id = p.household_id))`;
+	if (f.filter === 'mine') where.push(sql`p.follow_up_user_id = ${a.userId}`);
+	if (f.filter === 'not_contacted') where.push(sql`not exists (select 1 from visit v where v.deleted_at is null and ${visitsOf})`);
+	if (f.filter === 'overdue') where.push(sql`p.follow_up_due < current_date`);
+	if (f.filter === 'saved') {
+		where.push(sql`exists (select 1 from spiritual_record s where s.person_id = p.id and s.deleted_at is null and s.type = 'salvation') and ${baptismStatusSql()} = 'needs'`);
+	}
+	if (f.filter === 'stale') {
+		const days = f.days ?? (await staleDays());
+		where.push(sql`${statusSql()} in ('visitor', 'prospect')`);
+		where.push(sql`coalesce((select max(v.visit_date) from visit v where v.deleted_at is null and ${visitsOf}), p.first_visit_date, p.created_at::date) <= current_date - ${days}::int`);
+	}
+	if (f.source) where.push(sql`exists (select 1 from visit v where v.deleted_at is null and ${visitsOf} and v.source = ${f.source})`);
+
+	const rows = await db.execute<Record<string, unknown>>(sql`
+		select p.id, p.first_name, p.last_name, p.preferred_name, p.household_id, h.name as household_name, p.first_visit_date,
+			coalesce(p.mobile_phone, h.home_phone) as phone, p.photo_key, p.follow_up_user_id, u.name as assigned_name, p.follow_up_step, p.follow_up_due,
+			${statusSql()} as status,
+			(select count(*)::int from visit v where v.deleted_at is null and ${visitsOf}) as times,
+			lv.visit_date as last_date, lv.outcomes as last_outcomes,
+			(exists (select 1 from spiritual_record s where s.person_id = p.id and s.deleted_at is null and s.type = 'salvation') and ${baptismStatusSql()} = 'needs') as saved_not_baptized
+		from person p
+		left join household h on h.id = p.household_id
+		left join "user" u on u.id = p.follow_up_user_id
+		left join lateral (select v.visit_date, v.outcomes from visit v where v.deleted_at is null and ${visitsOf} order by v.visit_date desc, v.created_at desc limit 1) lv on true
+		where ${sql.join(where, sql` and `)}
+		order by (lv.visit_date is null or coalesce(p.follow_up_due < current_date, false)) desc, p.first_visit_date desc nulls last, p.created_at desc
+		limit 2000`);
+	const todayIso = today();
+	return rows.rows.map((r) => {
+		const lastDate = (r.last_date as string | null) ?? null;
+		const due = (r.follow_up_due as string | null) ?? null;
+		const overdue = Boolean(due && due < todayIso);
+		return {
+			id: r.id as string,
+			firstName: r.first_name as string,
+			lastName: r.last_name as string,
+			preferredName: r.preferred_name as string | null,
+			householdId: r.household_id as string | null,
+			householdName: r.household_name as string | null,
+			status: r.status as string,
+			firstVisitDate: r.first_visit_date as string | null,
+			phone: r.phone as string | null,
+			photoKey: r.photo_key as string | null,
+			timesVisited: r.times as number,
+			lastContactDate: lastDate,
+			lastContactOutcomes: (r.last_outcomes as string[] | null) ?? [],
+			assignedToId: r.follow_up_user_id as string | null,
+			assignedToName: r.assigned_name as string | null,
+			nextStep: r.follow_up_step as string | null,
+			nextStepDue: due,
+			needsFollowUp: !lastDate || overdue,
+			overdue,
+			savedNotBaptized: Boolean(r.saved_not_baptized)
+		};
+	});
 }

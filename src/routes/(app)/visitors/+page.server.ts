@@ -1,11 +1,17 @@
 import { can, requireAny } from '$lib/server/actor';
-import { listPeople } from '$lib/server/services/people';
+import { listVisitors, staleDays, visitationWorkers } from '$lib/server/services/visits';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url }) => {
 	const a = requireAny(locals.actor, 'people.view', 'people.class');
-	const status = url.searchParams.get('status') ?? 'nonmembers';
-	const q = url.searchParams.get('q') ?? '';
-	const people = await listPeople(a, { status: ['nonmembers', 'visitors', 'attenders', 'prospects'].includes(status) ? status : 'nonmembers', q: q || undefined, sort: 'first_visit' });
-	return { people, status, q, canEdit: can(a, 'people.edit') };
+	const params = Object.fromEntries(url.searchParams);
+	const people = await listVisitors(a, params);
+	return {
+		people,
+		params,
+		staleDays: await staleDays(),
+		canEdit: can(a, 'people.edit'),
+		canVisit: can(a, 'visitation.log'),
+		workers: can(a, 'visitation.log') ? await visitationWorkers(a) : []
+	};
 };
