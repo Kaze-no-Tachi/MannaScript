@@ -1,0 +1,70 @@
+#cloud-config
+# MannaScript server preparation (docs/DEPLOY.md, step 1). Paste as "user data" when creating an
+# Ubuntu 24.04 LTS server. Replace the SSH key and the time zone first.
+#
+# What it does: a non-root user "church" with your SSH key and sudo; SSH by key only, no root login;
+# ufw on with NO inbound ports (the Cloudflare Tunnel connects outward); automatic security updates;
+# a 2 GB swap file; the time zone; Docker Engine and the compose plugin from Docker's own repository.
+# If you will use Caddy instead of a tunnel, open 80 and 443 afterwards: sudo ufw allow 80,443/tcp
+# Until the tunnel and Cloudflare Access SSH are working, keep your provider's web console handy:
+# with no inbound ports, plain SSH from outside is closed too (see DEPLOY.md, step 2c).
+
+timezone: America/Chicago
+
+users:
+  - name: church
+    groups: [sudo, docker]
+    shell: /bin/bash
+    sudo: "ALL=(ALL) NOPASSWD:ALL"
+    lock_passwd: true
+    ssh_authorized_keys:
+      - ssh-ed25519 AAAA_REPLACE_WITH_YOUR_PUBLIC_KEY you@laptop
+
+package_update: true
+package_upgrade: true
+packages:
+  - ca-certificates
+  - curl
+  - gnupg
+  - ufw
+  - unattended-upgrades
+  - git
+
+write_files:
+  - path: /etc/ssh/sshd_config.d/10-mannascript.conf
+    content: |
+      PasswordAuthentication no
+      KbdInteractiveAuthentication no
+      PermitRootLogin no
+      PubkeyAuthentication yes
+  - path: /etc/apt/apt.conf.d/20auto-upgrades
+    content: |
+      APT::Periodic::Update-Package-Lists "1";
+      APT::Periodic::Unattended-Upgrade "1";
+  - path: /etc/docker/daemon.json
+    content: |
+      { "log-driver": "local", "log-opts": { "max-size": "20m", "max-file": "5" } }
+
+runcmd:
+  # Swap: 2 GB, used only under pressure.
+  - fallocate -l 2G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile
+  - echo '/swapfile none swap sw 0 0' >> /etc/fstab
+  - sysctl -w vm.swappiness=10 && echo 'vm.swappiness=10' > /etc/sysctl.d/99-swappiness.conf
+  # Firewall: deny all inbound, allow outbound. No SSH port: SSH comes through the tunnel.
+  - ufw default deny incoming
+  - ufw default allow outgoing
+  - ufw --force enable
+  - systemctl restart ssh
+  # Docker Engine and the compose plugin.
+  - install -m 0755 -d /etc/apt/keyrings
+  - curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+  - chmod a+r /etc/apt/keyrings/docker.asc
+  - echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo $VERSION_CODENAME) stable" > /etc/apt/sources.list.d/docker.list
+  - apt-get update
+  - apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+  - usermod -aG docker church
+  - systemctl enable --now docker
+  # The app folder, owned by the church user.
+  - install -d -o church -g church /opt/mannascript
+
+final_message: "MannaScript server prepared in $UPTIME seconds. Continue with docs/DEPLOY.md step 2."

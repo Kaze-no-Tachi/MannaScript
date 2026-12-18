@@ -18,9 +18,11 @@ WANT="${2:-latest}"
 [ -f "$KEY" ] || { echo "No key file at $KEY" >&2; exit 2; }
 [ -f .env ] || { echo "Run this from the MannaScript folder, with .env filled in." >&2; exit 2; }
 KEY_ABS="$(cd "$(dirname "$KEY")" && pwd)/$(basename "$KEY")"
-set -a; . ./.env; set +a
-: "${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}"
-OWNER_URL="postgres://${POSTGRES_USER:-mannascript}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-mannascript}"
+# Values from .env, read by name (docker compose's .env is not a shell script: values may have spaces).
+envval() { sed -n "s/^$1=//p" .env | tail -n 1 | sed -e 's/[[:space:]][[:space:]]*#.*$//' -e 's/^"\(.*\)"$/\1/' -e "s/^'\(.*\)'$/\1/"; }
+PGPW="$(envval POSTGRES_PASSWORD)"; [ -n "$PGPW" ] || { echo "Set POSTGRES_PASSWORD in .env" >&2; exit 2; }
+PGUSER_="$(envval POSTGRES_USER)"; PGDB_="$(envval POSTGRES_DB)"
+OWNER_URL="postgres://${PGUSER_:-mannascript}:${PGPW}@db:5432/${PGDB_:-mannascript}"
 
 echo "== Stopping the app (the database keeps running)"
 docker compose stop app >/dev/null 2>&1 || true

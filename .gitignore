@@ -12,3 +12,6 @@ test-results/
 test-results/
 playwright-report/
 .smoke/
+.drill/
+.uptest/
+.last-update

@@ -134,5 +134,23 @@ Sidebar screenshots per role, light and dark: `docs/screenshots/navigation/`.
 | 1 | Safe behind a proxy: TRUSTED_PROXY (none, caddy, cloudflare) trusted only from the proxy container; app port on 127.0.0.1 unless APP_BIND says otherwise; cloudflared tunnel profile; HSTS and secure cookies over https; a content security policy on every page (checked by a browser test over every menu page); camera allowed only on photo pages; new installs require two-factor for giving roles, with a warning card for administrators on a public address left at per-account; /healthz with a rate limit, used by the Docker health check | Done |
 | 2 | Google sign-in (only when configured; no sign-up; verified email must match an active user; refusals audited with the email only; the two-factor code still asked after Google when required; connect and disconnect in My account, administrators disconnect in Users) and passkeys (add, name, see last use, remove; sign in with no password; user verification required, so it counts as two-factor; administrators remove a user's passkeys; the last way to sign in can't be removed). The sign-in method is in every sign-in audit row. | Done |
 | 3 | Encrypted off-site backups: age encryption to BACKUP_AGE_RECIPIENT before upload (streaming), upload refused with a clear error when no key is set, Settings › Backups shows the last off-site copy, size and encryption, a warning and menu mark when the last good copy is over 2 days old, a daily email to administrators while it lasts, and scripts/restore-offsite.sh (with scripts/restore-offsite.mjs) to download, decrypt and restore into a fresh stack | Done |
-| 4 | The VPS runbook (docs/DEPLOY.md, deploy/) | Next |
+| 4 | docs/DEPLOY.md (server, Cloudflare tunnel, Access for SSH, WAF rule, email records, Google OAuth client, R2 or B2 with lifecycle, age keys, monitoring, updates and rollback, quarterly restore drill, several churches later), deploy/.env.production, deploy/cloud-init.yaml, deploy/update.sh and deploy/rollback.sh; scripts/drill-offsite-restore.sh and scripts/drill-update-rollback.sh exercise the restore, update and rollback commands on Docker | Done |
+
+### Deployment: what was run, and what is left to do by hand
+
+Run while writing (on Docker Desktop, not a VPS):
+
+- `scripts/drill-offsite-restore.sh`: demo church, a real backup encrypted with a fresh age key and sent to an S3 stand-in (Adobe S3Mock, since MinIO images are no longer on Docker Hub), the stack's volumes deleted, `scripts/restore-offsite.sh` with the private key, 64 people before and after. Passed.
+- `scripts/drill-update-rollback.sh`: `deploy/update.sh` to a tag on a scratch clone (pre-update backup, new pinned image, /healthz), a person added, `deploy/rollback.sh` (old image, pre-update data, the person gone). Passed.
+- `docker compose config` with no Cloudflare or Google settings (the app publishes on 127.0.0.1 only) and with `--profile tunnel`; `deploy/cloud-init.yaml` parsed as YAML.
+- `scripts/smoke.sh` from clean volumes (see test counts above).
+
+Not done here, to do by hand:
+
+- **Walk DEPLOY.md through on a throwaway VM** (cloud-init, ufw with no inbound ports, SSH through the tunnel, the first start) and fix anything that differs. The prompt asked for this; it can't be done from this machine.
+- **Cloudflare dashboard:** create the tunnel and its public hostnames (`book` to `app:3000`, `ssh` to `172.17.0.1:22`); Zero Trust login method Google; the Access application for SSH with the named-email allow list; the WAF rate-limit rule on `POST /sign-in`; Always Use HTTPS and SSL mode Full; the R2 bucket, its 30-day lifecycle rule and a bucket-scoped API token; DNS records for SPF, DKIM and DMARC.
+- **Google Cloud console:** the OAuth consent screen (internal or external, scopes openid, email and profile only) and the Web application OAuth client with the redirect URL `https://<book address>/auth/google/callback`; separately, the OAuth client Cloudflare Access asks for.
+- **Email provider:** add the domain and copy its records into Cloudflare DNS.
+- **A laptop:** `age-keygen`, the public key into `.env`, the private key into two offline places.
+- **An uptime monitor** on `/healthz` every 5 minutes.
 
