@@ -1,0 +1,1 @@
+ALTER TABLE "user" ADD COLUMN "card_layout" text DEFAULT 'card' NOT NULL;

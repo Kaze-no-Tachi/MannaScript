@@ -1,4 +1,6 @@
 import { redirect } from '@sveltejs/kit';
+import { eq } from 'drizzle-orm';
+import { db, schema } from '$lib/server/db';
 import { getChurch } from '$lib/server/services/settings';
 import { navCounts } from '$lib/server/services/navCounts';
 import type { LayoutServerLoad } from './$types';
@@ -20,6 +22,7 @@ export const load: LayoutServerLoad = async ({ locals, url }) => {
 			twoFactorRequired: a.twoFactorRequired,
 			largeType: a.largeType,
 			theme: a.theme,
+			cardLayout: (await db.select({ l: schema.user.cardLayout }).from(schema.user).where(eq(schema.user.id, a.userId)))[0]?.l ?? 'card',
 			idleMinutes: a.idleMinutes
 		},
 		church: { name: church.name, shortName: church.shortName || church.name, logoKey: church.logoKey },

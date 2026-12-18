@@ -54,7 +54,9 @@ export const user = pgTable('user', {
 	/** Large-type display preference. */
 	largeType: boolean().notNull().default(false),
 	/** Color theme: system (follow the device), light or dark. */
-	theme: text().notNull().default('system')
+	theme: text().notNull().default('system'),
+	/** Last visitor card layout printed: card (one per 4 x 6 card) or sheet (four per letter sheet). */
+	cardLayout: text().notNull().default('card')
 });
 
 export const session = pgTable(

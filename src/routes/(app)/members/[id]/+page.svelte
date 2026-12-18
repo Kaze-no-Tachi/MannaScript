@@ -1,4 +1,5 @@
 <script lang="ts">
+	import PrintCards from '$lib/components/PrintCards.svelte';
 	import Icon from '$lib/components/Icon.svelte';
 	import { invalidateAll } from '$app/navigation';
 	import { page } from '$app/state';
@@ -258,7 +259,7 @@
 		{/if}
 
 		<Section title="Visits" subtitle={p.followUpStep ? `Next step: ${p.followUpStep}${p.followUpDue ? `, due ${fmtDate(p.followUpDue)}` : ''}` : 'Newest first'} icon="walk" tint="nv">
-			{#snippet actions()}{#if data.can.visit}<a class="btn small" href="/visits/new?person={p.id}">Record a visit</a>{/if}{/snippet}
+			{#snippet actions()}{#if data.can.cards}<PrintCards small people={[p.id]} label="Visitor card" />{/if}{#if data.can.visit}<a class="btn small" href="/visits/new?person={p.id}">Record a visit</a>{/if}{/snippet}
 			{#each data.visits as v (v.id)}
 				<div class="visit">
 					<div class="row" style="gap: 6px">

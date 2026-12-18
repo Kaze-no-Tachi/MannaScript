@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Section from '$lib/components/Section.svelte';
+	import PrintCards from '$lib/components/PrintCards.svelte';
 	import { fmtDate } from '$lib/format';
 	let { data } = $props();
 	type Row = (typeof data.overdue)[number];
@@ -36,13 +37,16 @@
 
 {#if data.mine}
 	<Section title="My follow-ups" subtitle="{data.mine.length} assigned to you{data.mine.some((p) => p.overdue) ? `, ${data.mine.filter((p) => p.overdue).length} overdue` : ''}" icon="person" tint="nv">
+		{#snippet actions()}{#if data.mine?.length}<PrintCards small people={data.mine.map((p) => p.id)} label="Print cards" />{/if}{/snippet}
 		{@render list(data.mine, 'Nothing is assigned to you.')}
 	</Section>
 {/if}
 <Section title="Overdue" subtitle="Next steps past their due date" icon="clock" tint="gd">
+	{#snippet actions()}{#if data.overdue.length}<PrintCards small people={data.overdue.map((p) => p.id)} label="Print cards" />{/if}{/snippet}
 	{@render list(data.overdue, 'Nothing is overdue.')}
 </Section>
 <Section title="Not contacted in {data.days} days" subtitle="Visitors and prospects with no visit or call lately" icon="walk" tint="nv">
+	{#snippet actions()}{#if data.stale.length}<PrintCards small people={data.stale.map((p) => p.id)} label="Print cards" />{/if}{/snippet}
 	{@render list(data.stale, 'Everyone has been contacted.')}
 </Section>
 <Section title="Saved but not yet baptized" icon="water" tint="gd">

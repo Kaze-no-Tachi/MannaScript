@@ -66,6 +66,7 @@ const ROUTES: Entry[] = [
 	{ method: 'POST', route: '/api/v1/settings/branding/logo', path: () => '/api/v1/settings/branding/logo', any: settings, multipart: true },
 	{ method: 'DELETE', route: '/api/v1/settings/branding/logo', path: () => '/api/v1/settings/branding/logo', any: settings },
 	{ method: 'GET', route: '/api/v1/settings/branding/sample', path: () => '/api/v1/settings/branding/sample', any: settings },
+	{ method: 'GET', route: '/api/v1/visitor-cards', path: (f) => `/api/v1/visitor-cards?people=${f.person}`, any: ['people.view'] },
 	{ method: 'GET', route: '/api/v1/branding/logo/[key]', path: () => `/api/v1/branding/logo/${NONE}`, any: 'signedIn' },
 	{ method: 'GET', route: '/api/v1/settings/security', path: () => '/api/v1/settings/security', any: ['admin.settings', 'admin.users'] },
 	{ method: 'PATCH', route: '/api/v1/settings/security', path: () => '/api/v1/settings/security', any: settings, body: {} },

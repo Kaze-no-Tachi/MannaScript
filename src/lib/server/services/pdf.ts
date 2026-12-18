@@ -27,7 +27,7 @@ function longDate(d: string | Date) {
 }
 
 /** pngPage: render that one page as a PNG instead of the PDF (for documentation screenshots and previews). */
-export type RenderOpts = { pngPage?: number };
+export type RenderOpts = { pngPage?: number; inline?: Record<string, string | Buffer> };
 
 /**
  * Renders a template. Pass creationTimestamp (Unix seconds) for documents that must reprint byte for
@@ -42,6 +42,7 @@ export async function renderTypst(template: string, data: unknown, files: Record
 			await copyFile(src, path.join(dir, dest));
 		}
 		await writeFile(path.join(dir, 'data.json'), JSON.stringify(data));
+		for (const [name, body] of Object.entries(opts.inline ?? {})) await writeFile(path.join(dir, path.basename(name)), body);
 		// The church's logo, from the church details the document carries (a statement run keeps the
 		// details as issued, so a reprint finds the same logo). common.typ reads brand.json.
 		const d = data as { church?: { logoKey?: string | null }; settings?: { church?: { logoKey?: string | null } } } | null;
@@ -323,4 +324,30 @@ export async function brandingSamplePdf(actor: Actor | null) {
 	const pdf = await renderTypst('branding-sample.typ', { church, dateText: longDate(today()) });
 	await logPdf(a, 'branding_sample');
 	return pdf;
+}
+
+/** Visitor cards: front and back for each person, one per 4 x 6 card or four per letter sheet. */
+export async function visitorCardsPdf(actor: Actor | null, input: unknown, opts: RenderOpts = {}) {
+	const vc = await import('./visitorCards');
+	const a = requireAny(actor, 'people.view', 'visitation.log');
+	const q = vc.cardsQuerySchema.parse(input);
+	const people = await vc.cardPeople(a, q);
+	const cards = await vc.cardData(a, people);
+	const layout = await vc.cardLayoutFor(a, q.layout);
+	const church = await getChurch();
+	const extra: Record<string, string> = {};
+	const list = [];
+	for (const [i, c] of cards.entries()) {
+		extra[`qr-${i}.svg`] = await vc.qrSvg(c.qr);
+		list.push({
+			...c,
+			qrFile: `qr-${i}.svg`,
+			firstVisitText: c.firstVisit ? longDate(c.firstVisit) : null,
+			lastVisit: c.lastVisit ? { ...c.lastVisit, dateText: longDate(c.lastVisit.date) } : null,
+			household: c.household.map((m) => (m.age !== null ? `${m.name} (${m.age})` : m.name))
+		});
+	}
+	const pdf = await renderTypst('visitor-cards.typ', { church, layout, checks: vc.BACK_CHECKS, cards: list }, {}, undefined, { ...opts, inline: extra });
+	if (!opts.pngPage) await vc.auditCardPrint(a, cards, layout);
+	return { pdf, fileName: cards.length === 1 ? `visitor-card-${cards[0].name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.pdf` : 'visitor-cards.pdf', count: cards.length };
 }

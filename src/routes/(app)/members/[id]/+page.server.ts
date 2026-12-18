@@ -27,7 +27,8 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 			spiritualEdit: can(a, 'spiritual.edit'),
 			pastoralEdit: can(a, 'pastoral.edit'),
 			history: can(a, 'people.view'),
-			visit: can(a, 'visitation.log')
+			visit: can(a, 'visitation.log'),
+			cards: can(a, 'people.view')
 		}
 	};
 };
