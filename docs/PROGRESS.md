@@ -9,7 +9,7 @@ Plan: `docs/PLAN.md`. Tests run with `scripts/test.sh` (Docker only).
 - **M3 Auth and roles** (server side): Argon2id passwords, TOTP via Better Auth, giving roles forced to set up TOTP before anything else, per-role idle timeout (30 minutes for giving roles), admin reset links, built-in roles from the PRD matrix, custom roles cloned from built-ins, sign-in throttling, equal-time answers for unknown emails, sign-in and failed sign-in logging.
 - **Audit history visibility**: without the audit-log permission, users read only one record's history, for record types they can already open, without IP addresses.
 
-Tests at this checkpoint: 6 unit, 28 integration, all passing.
+Tests at this checkpoint: 6 unit, 23 integration, all passing. Type check not yet part of the gate.
 
 ## Next
 
