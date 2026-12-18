@@ -668,6 +668,8 @@ export const contribution = pgTable(
 export const statementRun = pgTable('statement_run', {
 	id: uuid().primaryKey().defaultRandom(),
 	year: integer().notNull(),
+	/** Set for a statement issued to one giver (a run of one); null for a run over every giving unit. */
+	givingUnitId: uuid().references(() => givingUnit.id),
 	periodStart: day().notNull(),
 	periodEnd: day().notNull(),
 	/** The wording, church details and signer used, as issued. */

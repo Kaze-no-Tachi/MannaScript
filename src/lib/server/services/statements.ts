@@ -18,7 +18,7 @@ import { can, requireAny, type Actor } from '../actor';
 import { isMailConfigured, sendMailDetailed } from '../mail';
 import { getChurch, type ChurchSettings } from './settings';
 import { COUNTED, envelopeOn, unitMailing } from './giving';
-import { today } from './common';
+import { isoDate, today } from './common';
 import { benefitStatus } from '$lib/givingRules';
 
 // ---------------------------------------------------------------------------
@@ -73,10 +73,24 @@ function shortDate(d: string) {
 }
 
 export function periodFor(year: number, period: (typeof PERIODS)[number]) {
-	const start = `${year}-01-01`;
-	const end = `${year}-${PERIOD_END[period]}`;
-	const text = period === 'year' ? `January 1 to December 31, ${year}` : `January 1 to ${longDate(end).replace(`, ${year}`, '')}, ${year} (year to date)`;
-	return { start, end, text };
+	return rangeFor(`${year}-01-01`, `${year}-${PERIOD_END[period]}`);
+}
+
+/**
+ * The period text and title for a date range. A full calendar year is the year-end "Contribution
+ * statement"; anything else is titled "Contribution statement for <start> to <end>" so it is not
+ * mistaken for the year-end statement.
+ */
+export function rangeFor(start: string, end: string) {
+	const fullYear = start.slice(5) === '01-01' && end.slice(5) === '12-31' && start.slice(0, 4) === end.slice(0, 4);
+	const text = `${longDate(start)} to ${longDate(end)}`;
+	return { start, end, text, fullYear, title: fullYear ? 'Contribution statement' : `Contribution statement for ${text}` };
+}
+
+/** The default year for a one-giver statement: last year in January through April, otherwise this year. */
+export function defaultStatementYear(on = today()) {
+	const y = Number(on.slice(0, 4));
+	return Number(on.slice(5, 7)) <= 4 ? y - 1 : y;
 }
 
 function daysBetween(a: string, b: string) {
@@ -167,11 +181,18 @@ interface RunSettings extends StatementSettings {
 	church: ChurchSettings;
 	periodText: string;
 	issuedText: string;
+	/** Missing on runs issued before titles were added: the template then says "Contribution statement". */
+	title?: string;
 }
 
-async function renderStatements(settings: RunSettings, statements: StatementData[], preview = false) {
+/** Issued statements carry the run's time as the PDF date, so a reprint is byte for byte the same. */
+async function renderStatements(settings: RunSettings, statements: StatementData[], preview = false, issuedAt?: Date) {
 	const { renderTypst } = await import('./pdf');
-	return renderTypst('statement.typ', { settings, statements, preview });
+	return renderTypst('statement.typ', { settings, statements, preview }, {}, issuedAt ? issuedAt.getTime() / 1000 : undefined);
+}
+
+async function settingsFor(p: { text: string; title: string }): Promise<RunSettings> {
+	return { ...(await readSettings()), church: await getChurch(), periodText: p.text, title: p.title, issuedText: longDate(today()) };
 }
 
 // ---------------------------------------------------------------------------
@@ -182,7 +203,7 @@ export async function createRun(actor: Actor | null, input: unknown) {
 	const a = requireAny(actor, 'giving.edit');
 	const { year, period } = runSchema.parse(input);
 	const p = periodFor(year, period);
-	const settings: RunSettings = { ...(await readSettings()), church: await getChurch(), periodText: p.text, issuedText: longDate(today()) };
+	const settings = await settingsFor(p);
 	return db.transaction(async (tx) => {
 		const built = await build(tx, p.start, p.end, p.text);
 		if (!built.length) error(409, `No deductible gifts are recorded for ${p.text}.`);
@@ -205,6 +226,7 @@ export async function listRuns(actor: Actor | null) {
 			(select count(*)::int from statement s where s.run_id = r.id and s.email_error is not null and s.emailed_at is null) as failed,
 			(select coalesce(sum(s.total_cents), 0) from statement s where s.run_id = r.id) as total_cents
 		from statement_run r left join "user" u on u.id = r.created_by
+		where r.giving_unit_id is null
 		order by r.created_at desc limit 100`);
 	return rows.rows.map(runRow);
 }
@@ -264,7 +286,7 @@ export async function runPdf(actor: Actor | null, id: string) {
 	const a = requireAny(actor, 'giving.view');
 	const run = await loadRun(id);
 	const rows = await db.select().from(schema.statement).where(eq(schema.statement.runId, id)).orderBy(schema.statement.name);
-	const pdf = await renderStatements(run.settings as RunSettings, rows.map((r) => r.data as StatementData));
+	const pdf = await renderStatements(run.settings as RunSettings, rows.map((r) => r.data as StatementData), false, run.createdAt);
 	await audit(db, a, { action: 'pdf', entity: 'pdf', entityId: 'statements', meta: { runId: id, statements: rows.length } });
 	return { pdf, fileName: `statements-${run.year}${run.periodEnd.endsWith('12-31') ? '' : '-through-' + run.periodEnd}.pdf` };
 }
@@ -285,31 +307,118 @@ function fileNameFor(name: string, run: { year: number }) {
 export async function statementPdf(actor: Actor | null, id: string) {
 	const a = requireAny(actor, 'giving.view');
 	const { s, run } = await loadStatement(id);
-	const pdf = await renderStatements(run.settings as RunSettings, [s.data as StatementData]);
+	const pdf = await renderStatements(run.settings as RunSettings, [s.data as StatementData], false, run.createdAt);
 	await audit(db, a, { action: 'pdf', entity: 'pdf', entityId: 'statement', meta: { statementId: id, runId: run.id, givingUnitId: s.givingUnitId } });
 	return { pdf, fileName: fileNameFor(s.name, run) };
 }
 
-/** A preview for one unit from the gifts as they stand now, marked as a preview. Nothing is issued. */
-export async function previewPdf(actor: Actor | null, unitId: string, year: number) {
-	const a = requireAny(actor, 'giving.view');
-	if (!Number.isInteger(year)) error(400, 'Pick a year.');
+export const statementRangeSchema = z
+	.object({ year: z.coerce.number().int().min(2000).max(2100).optional(), from: isoDate.optional(), to: isoDate.optional() })
+	.refine((r) => r.year !== undefined || (r.from && r.to), { message: 'Pick a year or a date range.', path: ['from'] })
+	.refine((r) => !r.from || !r.to || r.from <= r.to, { message: 'The start date must be on or before the end date.', path: ['to'] })
+	.transform((r) => (r.from && r.to ? rangeFor(r.from, r.to) : periodFor(r.year!, 'year')));
+
+async function loadUnit(unitId: string) {
+	if (!z.string().uuid().safeParse(unitId).success) error(404, 'Giving unit not found.');
 	const [u] = await db.select().from(schema.givingUnit).where(and(eq(schema.givingUnit.id, unitId), isNull(schema.givingUnit.deletedAt)));
 	if (!u) error(404, 'Giving unit not found.');
-	const p = periodFor(year, 'year');
+	return u;
+}
+
+/** What a one-giver statement for a range would hold, and how many pending gifts it leaves out. */
+export async function statementCheck(actor: Actor | null, unitId: string, input: unknown) {
+	const a = requireAny(actor, 'giving.view');
+	const u = await loadUnit(unitId);
+	const p = statementRangeSchema.parse(input);
 	const built = await build(db, p.start, p.end, p.text, unitId);
-	if (!built.length) error(409, `No deductible gifts are recorded for ${u.name} in ${year}.`);
-	const settings: RunSettings = { ...(await readSettings()), church: await getChurch(), periodText: p.text, issuedText: longDate(today()) };
-	const pdf = await renderStatements(settings, [built[0].data], true);
-	await audit(db, a, { action: 'pdf', entity: 'pdf', entityId: 'statement_preview', meta: { givingUnitId: unitId, year } });
-	return { pdf, fileName: fileNameFor(u.name, { year }).replace('.pdf', '-preview.pdf') };
+	const [pending] = (await db.execute<{ n: number; cents: string | null }>(sql`
+		select count(*)::int as n, sum(c.amount_cents) as cents from contribution c join giving_batch gb on gb.id = c.batch_id join fund f on f.id = c.fund_id
+		where c.giving_unit_id = ${unitId} and c.deleted_at is null and gb.status = 'open' and f.deductible and c.gift_date between ${p.start} and ${p.end}`)).rows;
+	const mailing = await unitMailing(db, u);
+	const d = built[0]?.data;
+	return {
+		from: p.start,
+		to: p.end,
+		title: p.title,
+		periodText: p.text,
+		gifts: d ? d.gifts.length + d.benefits.length : 0,
+		noncash: d?.noncash.length ?? 0,
+		totalCents: d?.totalCents ?? 0,
+		deductibleCents: d?.deductibleCents ?? 0,
+		pendingGifts: pending.n,
+		pendingCents: Number(pending.cents ?? 0),
+		email: mailing.email,
+		mailConfigured: await isMailConfigured(),
+		canIssue: can(a, 'giving.edit')
+	};
+}
+
+/** A preview for one unit from the gifts as they stand now, marked as a preview. Nothing is issued. */
+export async function previewPdf(actor: Actor | null, unitId: string, input: unknown) {
+	const a = requireAny(actor, 'giving.view');
+	const u = await loadUnit(unitId);
+	const p = statementRangeSchema.parse(input);
+	const built = await build(db, p.start, p.end, p.text, unitId);
+	if (!built.length) error(409, `No deductible gifts are recorded for ${u.name} from ${p.text}.`);
+	const pdf = await renderStatements(await settingsFor(p), [built[0].data], true);
+	await audit(db, a, { action: 'pdf', entity: 'pdf', entityId: 'statement_preview', meta: { givingUnitId: unitId, from: p.start, to: p.end } });
+	return { pdf, fileName: fileNameFor(u.name, { year: Number(p.start.slice(0, 4)) }).replace('.pdf', '-preview.pdf') };
+}
+
+/**
+ * Issues a statement to one giver for a year or any date range: the same PDF and rules as the year-end
+ * run, recorded as a run of one so it reprints exactly as issued and shows in the unit's history.
+ */
+export async function issueStatement(actor: Actor | null, unitId: string, input: unknown) {
+	const a = requireAny(actor, 'giving.edit');
+	const u = await loadUnit(unitId);
+	const p = statementRangeSchema.parse(input);
+	const settings = await settingsFor(p);
+	return db.transaction(async (tx) => {
+		const built = await build(tx, p.start, p.end, p.text, unitId);
+		if (!built.length) error(409, `No deductible gifts are recorded for ${u.name} from ${p.text}.`);
+		const b = built[0];
+		const [run] = await tx.insert(schema.statementRun).values({ year: Number(p.start.slice(0, 4)), givingUnitId: unitId, periodStart: p.start, periodEnd: p.end, settings, statementCount: 1, createdBy: a.userId }).returning();
+		const [st] = await tx.insert(schema.statement).values({ runId: run.id, givingUnitId: unitId, name: b.data.name, email: b.email, data: b.data, totalCents: b.data.totalCents }).returning();
+		await audit(tx, a, { action: 'create', entity: 'statement_run', entityId: run.id, after: { givingUnitId: unitId, statementId: st.id, periodStart: p.start, periodEnd: p.end, statements: 1, totalCents: b.data.totalCents } });
+		return { runId: run.id, statementId: st.id, title: p.title, email: b.email, totalCents: b.data.totalCents, deductibleCents: b.data.deductibleCents };
+	});
+}
+
+/** One issued statement's snapshot (what was printed), for the giving unit page and checks. */
+export async function getStatement(actor: Actor | null, id: string) {
+	requireAny(actor, 'giving.view');
+	const { s, run } = await loadStatement(id);
+	return { id: s.id, runId: run.id, givingUnitId: s.givingUnitId, name: s.name, email: s.email, periodStart: run.periodStart, periodEnd: run.periodEnd, title: (run.settings as RunSettings).title ?? 'Contribution statement', issuedAt: run.createdAt, emailedAt: s.emailedAt, data: s.data as StatementData };
+}
+
+/** Emails one issued statement to the unit's address on file. */
+export async function emailStatement(actor: Actor | null, id: string) {
+	const a = requireAny(actor, 'giving.edit');
+	const { s, run } = await loadStatement(id);
+	if (!(await isMailConfigured())) error(409, 'Set up email first (Administration → Settings → Email).');
+	if (!s.email) error(409, 'This giver has no email address on file. Download or print the statement instead.');
+	const settings = run.settings as RunSettings;
+	const pdf = await renderStatements(settings, [s.data as StatementData], false, run.createdAt);
+	const r = await sendMailDetailed({
+		to: s.email,
+		subject: `Your giving statement from ${settings.church.name}`,
+		text: `${s.name},\n\n${settings.message}\n\nYour statement for ${settings.periodText} is attached as a PDF.\n\n${settings.signerName ? settings.signerName + '\n' : ''}${settings.signerTitle ? settings.signerTitle + ', ' : ''}${settings.church.name}\n`,
+		attachments: [{ filename: fileNameFor(s.name, run), content: pdf, contentType: 'application/pdf' }]
+	});
+	await db.transaction(async (tx) => {
+		await tx.update(schema.statement).set(r.ok ? { emailedAt: new Date(), emailError: null } : { emailError: r.error ?? 'Not sent.' }).where(eq(schema.statement.id, id));
+		await audit(tx, a, { action: 'email', entity: 'statement', entityId: id, meta: { runId: run.id, to: s.email, ok: r.ok, error: r.ok ? undefined : r.error } });
+	});
+	if (!r.ok) error(502, `The mail server did not accept the message: ${r.error}`);
+	return { ok: true, to: s.email };
 }
 
 /** Statements already issued to a unit, newest first. */
 export async function unitStatements(actor: Actor | null, unitId: string) {
 	requireAny(actor, 'giving.view');
 	const rows = await db
-		.select({ id: schema.statement.id, year: schema.statementRun.year, periodEnd: schema.statementRun.periodEnd, issuedAt: schema.statementRun.createdAt, totalCents: schema.statement.totalCents, emailedAt: schema.statement.emailedAt })
+		.select({ id: schema.statement.id, year: schema.statementRun.year, periodStart: schema.statementRun.periodStart, periodEnd: schema.statementRun.periodEnd, single: sql<boolean>`${schema.statementRun.givingUnitId} is not null`, issuedAt: schema.statementRun.createdAt, totalCents: schema.statement.totalCents, email: schema.statement.email, emailedAt: schema.statement.emailedAt })
 		.from(schema.statement)
 		.innerJoin(schema.statementRun, eq(schema.statementRun.id, schema.statement.runId))
 		.where(eq(schema.statement.givingUnitId, unitId))
@@ -347,7 +456,7 @@ export async function sendRunEmails(id: string) {
 	try {
 		for (const s of pending) {
 			try {
-				const pdf = await renderStatements(settings, [s.data as StatementData]);
+				const pdf = await renderStatements(settings, [s.data as StatementData], false, run.createdAt);
 				const year = run.periodEnd.endsWith('12-31') ? String(run.year) : `${run.year} (year to date)`;
 				const r = await sendMailDetailed({
 					to: s.email!,

@@ -34,8 +34,8 @@
     align(right)[#s.issuedText#if st.envelope != none [ \ #text(fill: muted)[Envelope #st.envelope]]]
   )
   v(14pt)
-  heading(level: 1)[Contribution statement]
-  text(fill: muted)[#s.periodText]
+  heading(level: 1)[#s.at("title", default: "Contribution statement")]
+  if s.at("title", default: "Contribution statement") == "Contribution statement" { text(fill: muted)[#s.periodText] }
   v(4pt)
   if s.message != "" { par(s.message) }
   v(6pt)

@@ -1,0 +1,2 @@
+ALTER TABLE "statement_run" ADD COLUMN "giving_unit_id" uuid;--> statement-breakpoint
+ALTER TABLE "statement_run" ADD CONSTRAINT "statement_run_giving_unit_id_giving_unit_id_fk" FOREIGN KEY ("giving_unit_id") REFERENCES "public"."giving_unit"("id") ON DELETE no action ON UPDATE no action;

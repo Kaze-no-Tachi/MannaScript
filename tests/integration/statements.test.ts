@@ -124,7 +124,9 @@ describe('year-end statements', () => {
 		expect(r).toMatchObject({ periodStart: `${YEAR}-01-01`, periodEnd: `${YEAR}-03-31` });
 		const [stmt] = await q(`select data from statement where run_id = $1 and giving_unit_id = $2`, [r.id, unitA]);
 		expect(stmt.data.gifts.map((g: any) => g.date)).toEqual([`${YEAR}-02-03`]);
-		expect(stmt.data.periodText).toMatch(/January 1 to March 31, 2019 \(year to date\)/);
+		expect(stmt.data.periodText).toBe('January 1, 2019 to March 31, 2019');
+		const [run] = await q(`select settings from statement_run where id = $1`, [r.id]);
+		expect(run.settings.title).toBe('Contribution statement for January 1, 2019 to March 31, 2019');
 		expect((await t.post('/api/v1/statement-runs', { year: 2001 })).status).toBe(409);
 	});
 

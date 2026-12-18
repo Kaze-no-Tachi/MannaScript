@@ -25,7 +25,11 @@ function longDate(d: string | Date) {
 	return dt.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: typeof d === 'string' ? 'UTC' : config.timeZone });
 }
 
-export async function renderTypst(template: string, data: unknown, files: Record<string, string> = {}): Promise<Buffer> {
+/**
+ * Renders a template. Pass creationTimestamp (Unix seconds) for documents that must reprint byte for
+ * byte, such as issued statements: otherwise Typst stamps the PDF with the current date.
+ */
+export async function renderTypst(template: string, data: unknown, files: Record<string, string> = {}, creationTimestamp?: number): Promise<Buffer> {
 	const dir = await mkdtemp(path.join(tmpdir(), 'ms-pdf-'));
 	try {
 		for (const f of await readdir(config.templatesDir)) await copyFile(path.join(config.templatesDir, f), path.join(dir, f));
@@ -36,7 +40,7 @@ export async function renderTypst(template: string, data: unknown, files: Record
 		await writeFile(path.join(dir, 'data.json'), JSON.stringify(data));
 		const out = path.join(dir, 'out.pdf');
 		await new Promise<void>((resolve, reject) => {
-			const p = spawn(config.typstBin, ['compile', '--root', dir, '--font-path', config.fontsDir, '--ignore-system-fonts', path.join(dir, template), out], { stdio: ['ignore', 'ignore', 'pipe'] });
+			const p = spawn(config.typstBin, ['compile', '--root', dir, '--font-path', config.fontsDir, '--ignore-system-fonts', ...(creationTimestamp !== undefined ? ['--creation-timestamp', String(Math.floor(creationTimestamp))] : []), path.join(dir, template), out], { stdio: ['ignore', 'ignore', 'pipe'] });
 			let stderr = '';
 			p.stderr.on('data', (b) => (stderr += b));
 			const timer = setTimeout(() => p.kill('SIGKILL'), 120_000);
