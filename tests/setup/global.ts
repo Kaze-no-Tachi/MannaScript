@@ -17,7 +17,7 @@ declare module 'vitest' {
 
 const PORT = 5199;
 const BASE = `http://127.0.0.1:${PORT}`;
-const ROLES = ['pastor', 'clerk', 'treasurer', 'counter', 'superintendent', 'teacher', 'deacon'];
+const ROLES = ['pastor', 'clerk', 'treasurer', 'counter', 'superintendent', 'teacher', 'deacon', 'visitation'];
 const GIVING_ROLES = new Set(['pastor', 'treasurer', 'counter']);
 
 export async function resetDatabase(url: string) {

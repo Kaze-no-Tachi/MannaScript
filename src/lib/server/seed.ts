@@ -224,7 +224,8 @@ async function seedDemo(tx: Tx) {
 		['counter', 'Demo Counter', 'counter'],
 		['superintendent', 'Demo Superintendent', 'superintendent'],
 		['teacher', 'Demo Teacher', 'teacher'],
-		['deacon', 'Demo Deacon', 'deacon']
+		['deacon', 'Demo Deacon', 'deacon'],
+		['visitation', 'Demo Soul-winner', 'visitation']
 	];
 	for (const [local, name, role] of demo) {
 		const email = `${local}@example.org`;

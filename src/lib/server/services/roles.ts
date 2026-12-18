@@ -23,7 +23,8 @@ const DESCRIPTIONS: Record<string, string> = {
 	counter: 'Counts offerings and enters the gifts; sees only the offering they are entering.',
 	superintendent: 'Sunday school, with read access to members.',
 	teacher: 'Their own class only.',
-	deacon: 'Read-only members and spiritual records.'
+	deacon: 'Read-only members and spiritual records.',
+	visitation: 'Soul-winning and visitation: sees people, records visits. No giving, no pastoral notes.'
 };
 
 /** Creates or refreshes the built-in roles from the PRD matrix. Built-ins cannot be edited in the app. */

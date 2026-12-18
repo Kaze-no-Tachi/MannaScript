@@ -53,3 +53,13 @@ Plan: `docs/PLAN.md`. Run everything with `scripts/test.sh` (needs only Docker) 
 | 9 | Every name is a link | Done |
 | 10 | Small fixes | Done |
 | 11 | Members and Visitors as separate pages | Done |
+
+## Visitation (prompts/visitation.md)
+
+| # | Milestone | Status |
+| --- | --- | --- |
+| V2 | Permission visitation.log and the Visitation team role | Done |
+| V1 | Visit records, Saved writes the salvation record | |
+| V3 | The Visitors page filled in | |
+| V4 | Follow-up lists and the dashboard | |
+| V5 | Visitation night sheet | |

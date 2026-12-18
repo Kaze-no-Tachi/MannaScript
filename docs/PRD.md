@@ -66,16 +66,17 @@ One codebase ships two ways: a self-hosted Docker stack and a hosted instance we
 
 Access is role-based, built from granular permissions, and enforced at the API layer so the web app, PWA, exports and reports all obey the same rules. Built-in roles cover most churches; an admin can clone one into a custom role.
 
-| Role | Members | Spiritual records | Pastoral notes | Giving entry | Giving history and statements | Sunday school | Users and settings |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| Administrator | Edit | Edit | None | None | None | Edit | Edit |
-| Pastor | Edit | Edit | Edit | None | View | View | None |
-| Clerk | Edit | Edit | None | None | None | View | None |
-| Treasurer | View | None | None | Edit | Edit | None | None |
-| Counter | Name and envelope only | None | None | Open batch only | None | None | None |
-| Superintendent | View | View | None | None | None | Edit | None |
-| Teacher | Own class only | None | None | None | None | Own class attendance | None |
-| Deacon (read-only) | View | View | None | None | None | View | None |
+| Role | Members | Spiritual records | Pastoral notes | Giving entry | Giving history and statements | Sunday school | Users and settings | Visitation |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Administrator | Edit | Edit | None | None | None | Edit | Edit | Record |
+| Pastor | Edit | Edit | Edit | None | View | View | None | Record |
+| Clerk | Edit | Edit | None | None | None | View | None | Record |
+| Treasurer | View | None | None | Edit | Edit | None | None | View |
+| Counter | Name and envelope only | None | None | Open batch only | None | None | None | None |
+| Superintendent | View | View | None | None | None | Edit | None | View |
+| Teacher | Own class only | None | None | None | None | Own class attendance | None | Own class |
+| Deacon (read-only) | View | View | None | None | None | View | None | View |
+| Visitation team | View | Salvation from a Saved visit only | None | None | None | None | None | Record |
 
 **Rules**
 
@@ -84,6 +85,7 @@ Access is role-based, built from granular permissions, and enforced at the API l
 - Pastoral notes (counseling, discipline) are visible only to roles granted that permission; they never appear in exports.
 - Counters see only the batch they are entering; they cannot look up a member’s past giving.
 - Teachers see only their own class roster and attendance.
+- Visits are read by anyone who can see the person; recording them needs the visitation permission (Pastor, Clerk, Administrator, Visitation team). A Saved visit writes the salvation record even for the Visitation team, which otherwise cannot edit spiritual records.
 
 **Audit log**
 
