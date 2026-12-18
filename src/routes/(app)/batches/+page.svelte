@@ -14,7 +14,7 @@
 <svelte:head><title>Batches · MannaScript</title></svelte:head>
 <div class="spread page-head">
 	<div><h1>Batches</h1><p>{data.seesAll ? 'Each count of the offering, open and closed.' : 'Your open counts. A count disappears from your list once it is closed.'}</p></div>
-	{#if data.canOpen}<button class="btn primary" type="button" onclick={() => (open = true)}>Record an offering</button>{/if}
+	{#if data.canOpen}<button class="btn primary" type="button" onclick={() => (open = true)}>Record a gift</button>{/if}
 </div>
 {#if data.canSettings}
 	<label class="checkbox"><input type="checkbox" checked={data.settings.secondCounterRequired} onchange={(e) => setSecond((e.target as HTMLInputElement).checked)} /> Require a second counter to sign off before a batch closes</label>
@@ -35,7 +35,7 @@
 					<td class="num">{fmtMoney(b.checkCents)}</td>
 					<td class="num">{fmtMoney(b.totalCents)}</td>
 				</tr>
-			{:else}<tr><td colspan="8" class="muted">No batches yet.{#if data.canOpen} Press “Start a count”.{/if}</td></tr>{/each}
+			{:else}<tr><td colspan="8" class="muted">No batches yet.{#if data.canOpen}{" "}Press “Record a gift”.{/if}</td></tr>{/each}
 		</tbody>
 	</table>
 </div>

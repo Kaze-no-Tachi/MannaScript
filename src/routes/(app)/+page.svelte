@@ -23,7 +23,7 @@
 </div>
 
 <div class="row">
-	{#if has('giving.batch') || has('giving.entry')}<button class="btn primary" type="button" onclick={() => (recording = true)}>Record an offering</button>{/if}
+	{#if has('giving.batch') || has('giving.entry')}<button class="btn primary" type="button" onclick={() => (recording = true)}>Record a gift</button>{/if}
 	{#if has('people.edit')}<a class="btn primary" href="/members/new">Add member</a>{/if}
 	{#if has('people.view') || has('people.class') || has('people.names')}<a class="btn" href="/members">Members</a>{/if}
 	{#if has('people.view')}<a class="btn" href="/directory">Directory</a>{/if}

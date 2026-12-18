@@ -1,9 +1,9 @@
 <script lang="ts">
-	/** "Record an offering": enter the counted cash and checks, then go to the entry screen. */
+	/** "Record a gift": enter the counted cash and checks for one offering or a single gift, then go to the entry screen. */
 	import { goto } from '$app/navigation';
 	import Modal from './Modal.svelte';
 	import { call } from '$lib/api';
-	let { open = $bindable(false), title = 'Record an offering' }: { open?: boolean; title?: string } = $props();
+	let { open = $bindable(false), title = 'Record a gift' }: { open?: boolean; title?: string } = $props();
 	let error = $state('');
 	const now = new Date();
 	const iso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
