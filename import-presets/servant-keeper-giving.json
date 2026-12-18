@@ -1,0 +1,23 @@
+{
+	"id": "servant-keeper-giving",
+	"name": "Servant Keeper: giving history",
+	"target": "giving",
+	"source": "servant-keeper",
+	"verified": false,
+	"note": "NOT VERIFIED. These column names were written before we had a real Servant Keeper export. They match fixtures/servant-keeper-giving-SAMPLE-not-real.csv, which we made up. Check them against Maranatha's real export and correct this file (see docs/OPEN-ITEMS.md).",
+	"dateOrder": "MDY",
+	"defaultBatchRef": "SK import",
+	"columns": {
+		"Family ID": "unit.externalRef",
+		"Envelope Number": "unit.envelopeNumber",
+		"Name": "unit.name",
+		"Date": "gift.date",
+		"Fund": "gift.fund",
+		"Amount": "gift.amount",
+		"Payment Type": "gift.method",
+		"Check Number": "gift.checkNumber",
+		"Batch": "gift.batchRef",
+		"Memo": "gift.memo"
+	},
+	"values": {}
+}

@@ -17,17 +17,17 @@ async function makeUnit(envelopeNumber = nextEnvelope(), startDate = '2025-01-01
 
 describe('giving units and envelope numbers', () => {
 	it('keeps the envelope history when a unit gets a new number', async () => {
-		const { unit } = await makeUnit('187', '2025-01-01');
+		const { unit } = await makeUnit('G187', '2025-01-01');
 		const t = await as('treasurer');
-		expect((await t.post(`/api/v1/giving-units/${unit.id}/envelopes`, { envelopeNumber: '214', startDate: '2026-01-01' })).status).toBe(201);
+		expect((await t.post(`/api/v1/giving-units/${unit.id}/envelopes`, { envelopeNumber: 'G214', startDate: '2026-01-01' })).status).toBe(201);
 		const u = await t.get(`/api/v1/giving-units/${unit.id}`);
-		expect(u.body.currentEnvelope).toBe('214');
+		expect(u.body.currentEnvelope).toBe('G214');
 		expect(u.body.assignments.map((a: any) => [a.envelopeNumber, a.startDate, a.endDate])).toEqual([
-			['214', '2026-01-01', null],
-			['187', '2025-01-01', '2025-12-31']
+			['G214', '2026-01-01', null],
+			['G187', '2025-01-01', '2025-12-31']
 		]);
-		expect((await t.get('/api/v1/envelopes/187?date=2025-06-01')).body.name).toBe(unit.name);
-		expect((await t.get('/api/v1/envelopes/187?date=2026-06-01')).status).toBe(404);
+		expect((await t.get('/api/v1/envelopes/G187?date=2025-06-01')).body.name).toBe(unit.name);
+		expect((await t.get('/api/v1/envelopes/G187?date=2026-06-01')).status).toBe(404);
 	});
 
 	it('does not reissue a retired number in the same calendar year or share a live one', async () => {

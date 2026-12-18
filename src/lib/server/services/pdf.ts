@@ -1,0 +1,155 @@
+/**
+ * PDFs with Typst. Data goes to the template as JSON (never spliced into markup), templates and
+ * photos are copied into a private temporary folder, and Typst runs with only the bundled fonts.
+ */
+import { error } from '@sveltejs/kit';
+import { and, eq, isNull } from 'drizzle-orm';
+import { spawn } from 'node:child_process';
+import { copyFile, mkdtemp, readFile, rm, writeFile, mkdir, readdir } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { db, schema } from '../db';
+import { audit } from '../audit';
+import { requireAny, type Actor } from '../actor';
+import { config } from '../config';
+import { getChurch } from './settings';
+import { clerkReport, directory } from './reports';
+import { DISMISSED_TYPES, EVENT_LABEL, RECEIVED_TYPES } from '$lib/churchbook';
+
+function longDate(d: string | Date) {
+	const dt = typeof d === 'string' ? new Date(d + 'T12:00:00Z') : d;
+	return dt.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: typeof d === 'string' ? 'UTC' : config.timeZone });
+}
+
+export async function renderTypst(template: string, data: unknown, files: Record<string, string> = {}): Promise<Buffer> {
+	const dir = await mkdtemp(path.join(tmpdir(), 'ms-pdf-'));
+	try {
+		for (const f of await readdir(config.templatesDir)) await copyFile(path.join(config.templatesDir, f), path.join(dir, f));
+		for (const [dest, src] of Object.entries(files)) {
+			await mkdir(path.dirname(path.join(dir, dest)), { recursive: true });
+			await copyFile(src, path.join(dir, dest));
+		}
+		await writeFile(path.join(dir, 'data.json'), JSON.stringify(data));
+		const out = path.join(dir, 'out.pdf');
+		await new Promise<void>((resolve, reject) => {
+			const p = spawn(config.typstBin, ['compile', '--root', dir, '--font-path', config.fontsDir, '--ignore-system-fonts', path.join(dir, template), out], { stdio: ['ignore', 'ignore', 'pipe'] });
+			let stderr = '';
+			p.stderr.on('data', (b) => (stderr += b));
+			const timer = setTimeout(() => p.kill('SIGKILL'), 120_000);
+			p.on('error', (e) => {
+				clearTimeout(timer);
+				reject(e);
+			});
+			p.on('close', (code) => {
+				clearTimeout(timer);
+				if (code === 0) resolve();
+				else reject(new Error(`typst failed (${code}): ${stderr.slice(0, 2000)}`));
+			});
+		});
+		return await readFile(out);
+	} finally {
+		await rm(dir, { recursive: true, force: true });
+	}
+}
+
+async function logPdf(actor: Actor, kind: string, meta: Record<string, unknown> = {}) {
+	await audit(db, actor, { action: 'pdf', entity: 'pdf', entityId: kind, meta });
+}
+
+export async function directoryPdf(actor: Actor | null) {
+	const a = requireAny(actor, 'people.view');
+	const church = await getChurch();
+	const households = await directory(a);
+	const files: Record<string, string> = {};
+	const rows = households.map((h) => {
+		const key = h.photoKey ?? h.people.find((p) => p.photoKey)?.photoKey ?? null;
+		let photo: string | null = null;
+		if (key) {
+			photo = `photos/${key}.jpg`;
+			files[photo] = path.join(config.photosDir, `${key}.jpg`);
+		}
+		const names = h.people.map((p) => p.name.split(' ')[0]);
+		return {
+			name: h.name.replace(/ household$/i, ''),
+			initials: h.name.charAt(0),
+			people: names,
+			address: h.address,
+			phone: h.homePhone ?? h.people.find((p) => p.mobilePhone)?.mobilePhone ?? null,
+			photo
+		};
+	});
+	// Skip photos whose file is missing rather than failing the whole directory.
+	for (const [dest, src] of Object.entries(files)) {
+		try {
+			await readFile(src);
+		} catch {
+			delete files[dest];
+			for (const r of rows) if (r.photo === dest) r.photo = null;
+		}
+	}
+	const pdf = await renderTypst('directory.typ', { church, date: longDate(new Date()), households: rows }, files);
+	await logPdf(a, 'directory', { households: rows.length });
+	return pdf;
+}
+
+export async function letterOfTransferPdf(actor: Actor | null, eventId: string) {
+	const a = requireAny(actor, 'people.view');
+	const [ev] = await db.select().from(schema.membershipEvent).where(and(eq(schema.membershipEvent.id, eventId), isNull(schema.membershipEvent.deletedAt)));
+	if (!ev) error(404, 'Event not found.');
+	if (ev.type !== 'dismissed_letter') error(400, 'A letter of transfer is made from a "Dismissed by letter" event.');
+	const [p] = await db.select().from(schema.person).where(eq(schema.person.id, ev.personId));
+	const [received] = await db
+		.select()
+		.from(schema.membershipEvent)
+		.where(and(eq(schema.membershipEvent.personId, ev.personId), isNull(schema.membershipEvent.deletedAt)))
+		.then((rows) => rows.filter((r) => r.type.startsWith('received_') && r.eventDate <= ev.eventDate).sort((x, y) => y.eventDate.localeCompare(x.eventDate)));
+	const church = await getChurch();
+	const how: Record<string, string> = {
+		received_experience_baptism: 'by experience and baptism',
+		received_letter: 'by letter',
+		received_statement: 'by statement',
+		received_restored: 'by restoration'
+	};
+	const data = {
+		church,
+		date: longDate(new Date()),
+		name: [p.firstName, p.middleName, p.lastName, p.suffix].filter(Boolean).join(' '),
+		toChurch: ev.church,
+		receivedDate: received?.eventDate ?? null,
+		receivedDateText: received ? longDate(received.eventDate) : null,
+		receivedHow: received ? how[received.type] : null,
+		meetingDateText: ev.businessMeetingDate ? longDate(ev.businessMeetingDate) : null,
+		dismissedDateText: longDate(ev.eventDate)
+	};
+	const pdf = await renderTypst('letter-of-transfer.typ', data);
+	await logPdf(a, 'letter_of_transfer', { personId: p.id, eventId });
+	return { pdf, fileName: `letter-of-transfer-${p.lastName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.pdf` };
+}
+
+export async function clerkReportPdf(actor: Actor | null, year: number) {
+	const a = requireAny(actor, 'people.view');
+	const r = await clerkReport(a, year);
+	const church = await getChurch();
+	const group = (t: string, list: { name: string; date: string; church: string | null }[]) => ({
+		label: EVENT_LABEL[t].replace(/^Received /, '').replace(/^Restored$/, 'restored'),
+		title: EVENT_LABEL[t],
+		count: list.length,
+		names: list.map((n) => ({ name: n.name, dateText: longDate(n.date), church: n.church }))
+	});
+	const data = {
+		church,
+		year,
+		date: longDate(new Date()),
+		received: RECEIVED_TYPES.map((t) => group(t, r.received[t])),
+		dismissed: DISMISSED_TYPES.map((t) => group(t, r.dismissed[t])),
+		totalReceived: r.totalReceived,
+		totalDismissed: r.totalDismissed,
+		netText: (r.netChange > 0 ? '+' : '') + r.netChange,
+		rollAtStart: r.rollAtStart,
+		rollAtEnd: r.rollAtEnd,
+		baptismsHere: r.baptismsHere
+	};
+	const pdf = await renderTypst('clerk-report.typ', data);
+	await logPdf(a, 'clerk_report', { year });
+	return pdf;
+}
