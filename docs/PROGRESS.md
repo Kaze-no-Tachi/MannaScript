@@ -23,9 +23,9 @@ Plan: `docs/PLAN.md`. Run everything with `scripts/test.sh` (needs only Docker) 
 ## Test counts at the last full run
 
 - Type check: 0 errors.
-- Unit: 15 tests in 3 files.
-- Integration: 345 tests in 31 files (includes the permission matrix over every API route and page for all 9 roles, the Giving panel check on member and household pages, and audit coverage of every mutating route).
-- End to end (Playwright, Chromium): 10 tests (plus an optional screenshot pass, `SCREENSHOTS=1`).
+- Unit: 103 tests in 4 files (88 of them the WCAG contrast check of every token pair, both themes).
+- Integration: 352 tests in 33 files (includes the permission matrix over every API route and page for all 9 roles, the Giving panel check on member and household pages, and audit coverage of every mutating route).
+- End to end (Playwright, Chromium): 14 tests (plus an optional screenshot pass, `SCREENSHOTS=1`).
 - `scripts/smoke.sh`: passes from clean volumes.
 
 ## Phase 2 (plan: `docs/PLAN-phase-2.md`)
@@ -80,4 +80,15 @@ Plan: `docs/PLAN.md`. Run everything with `scripts/test.sh` (needs only Docker) 
 | 2 | Shell and building blocks: navy sidebar card, top bar under 900px, Section, buttons, fields, tables, tiles, pills, Modal | Done |
 | 3 | Forms: named sections, stacked fields, sticky footer; person form status fix | Done |
 | 4 | Pages reworked into section cards | Done |
-| 5 | Checks: contrast, screenshots, theme tests, keyboard | Next |
+| 5 | Checks: contrast, screenshots, theme tests, keyboard | Done |
+
+Restyle screenshots (light and dark, 1440px and 390px) are in `docs/screenshots/restyle/`; recapture with `RESTYLE_SHOTS=1` and `tests/e2e/restyle-shots.spec.ts`.
+
+**Left out of the restyle, and why**
+
+- Mobile is kept simple, as the prompt allows: under 900px the sidebar becomes a top bar with a menu button and everything stacks; there is no phone-specific layout beyond that.
+- A folded section hides its header actions too (they live inside the fold so they come after the title in tab order); unfolding brings them back.
+- List pages (Members, Visitors, Households, roll, funds, offerings, users, audit) keep one table on a card rather than folding sections: a list is one piece of content, and a fold would only add a click.
+- The keyboard-first offering entry screen keeps its compact single row and the "Blank for cash" placeholder; counters type through it without the mouse, and stacking it would slow them down.
+- The bundled font is the Latin subset of Atkinson Hyperlegible Next; a name with letters outside it (Greek, Cyrillic) falls back to the system font for those letters.
+- Screenshots cover the six mockup screens plus the dashboard, Members list and sign-in; the other pages were checked by eye in the test runs, not saved.
