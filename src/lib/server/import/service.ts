@@ -39,6 +39,7 @@ export async function inspectUpload(actor: Actor | null, form: FormData) {
 }
 
 export async function importUpload(actor: Actor | null, form: FormData) {
+	requireAny(actor, 'people.edit', 'giving.edit');
 	const target = String(form.get('target') ?? '') as ImportTarget;
 	if (target !== 'people' && target !== 'giving') error(400, 'Pick what the file contains.');
 	requireAny(actor, target === 'people' ? 'people.edit' : 'giving.edit');

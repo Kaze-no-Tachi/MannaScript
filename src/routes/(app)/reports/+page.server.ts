@@ -1,10 +1,10 @@
-import { can } from '$lib/server/actor';
+import { can, requireAny } from '$lib/server/actor';
 import { birthdaysAndAnniversaries, clerkReport, listSavedLists } from '$lib/server/services/reports';
 import { fundReport } from '$lib/server/services/giving';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url }) => {
-	const a = locals.actor;
+	const a = requireAny(locals.actor, 'people.view', 'giving.view');
 	const now = new Date();
 	const month = Number(url.searchParams.get('month') ?? now.getMonth() + 1);
 	const year = Number(url.searchParams.get('year') ?? now.getFullYear());

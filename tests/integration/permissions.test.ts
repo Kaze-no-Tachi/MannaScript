@@ -1,0 +1,289 @@
+/**
+ * The permission matrix: every API route and every page, for every built-in role.
+ *
+ * One table (ROUTES and PAGES below) says which permissions open each route. Which permissions each
+ * role holds comes from the PRD access table in src/lib/permissions.ts. The test checks both
+ * directions: roles that should get in are not refused, and roles that should not get in are refused.
+ * A last test fails if any route or page file is missing from the table.
+ *
+ * Allowed requests use bodies or ids that cannot change data (invalid fields, unknown ids), so the
+ * matrix can run against shared test data.
+ */
+import { describe, it, expect, beforeAll } from 'vitest';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import path from 'node:path';
+import sharp from 'sharp';
+import { as, ROLES, type RoleKey } from '../helpers/session';
+import { one, q } from '../helpers/db';
+import { makeHousehold, makePerson, addEvent } from '../helpers/fixtures';
+import { builtinPermissions, type Permission } from '../../src/lib/permissions';
+import type { Client } from '../helpers/client';
+
+const NONE = '00000000-0000-4000-8000-000000000000';
+type Access = Permission[] | 'signedIn';
+interface Entry {
+	method: 'GET' | 'POST' | 'PATCH' | 'DELETE';
+	/** Route file pattern, e.g. /api/v1/people/[id] */
+	route: string;
+	/** Concrete path, with ids filled in from fixtures. */
+	path: (f: Fx) => string;
+	any: Access;
+	body?: unknown;
+	multipart?: boolean;
+	/** Roles that hold a permission but only for their own class: this record is outside it, so they are refused. */
+	scoped?: boolean;
+}
+interface Fx {
+	person: string;
+	household: string;
+	event: string;
+	spiritual: string;
+	note: string;
+	unit: string;
+	envelope: string;
+	contribution: string;
+	list: string;
+	photo: string;
+}
+
+const peopleView: Permission[] = ['people.view'];
+const peopleEdit: Permission[] = ['people.edit'];
+const givingView: Permission[] = ['giving.view'];
+const givingEdit: Permission[] = ['giving.edit'];
+const admin: Permission[] = ['admin.users'];
+const settings: Permission[] = ['admin.settings'];
+
+const ROUTES: Entry[] = [
+	{ method: 'GET', route: '/api/v1/me', path: () => '/api/v1/me', any: 'signedIn' },
+	{ method: 'PATCH', route: '/api/v1/me/preferences', path: () => '/api/v1/me/preferences', any: 'signedIn', body: {} },
+	{ method: 'GET', route: '/api/v1/settings/church', path: () => '/api/v1/settings/church', any: 'signedIn' },
+	{ method: 'PATCH', route: '/api/v1/settings/church', path: () => '/api/v1/settings/church', any: settings, body: { name: '' } },
+	{ method: 'GET', route: '/api/v1/audit', path: () => '/api/v1/audit', any: ['audit.view'] },
+
+	{ method: 'GET', route: '/api/v1/people', path: () => '/api/v1/people', any: ['people.view', 'people.class', 'people.names'] },
+	{ method: 'POST', route: '/api/v1/people', path: () => '/api/v1/people', any: peopleEdit, body: {} },
+	{ method: 'GET', route: '/api/v1/people/[id]', path: (f) => `/api/v1/people/${f.person}`, any: ['people.view', 'people.class'], scoped: true },
+	{ method: 'PATCH', route: '/api/v1/people/[id]', path: (f) => `/api/v1/people/${f.person}`, any: peopleEdit, body: { firstName: '' } },
+	{ method: 'DELETE', route: '/api/v1/people/[id]', path: () => `/api/v1/people/${NONE}`, any: peopleEdit },
+	{ method: 'POST', route: '/api/v1/people/[id]/move', path: (f) => `/api/v1/people/${f.person}/move`, any: peopleEdit, body: {} },
+	{ method: 'GET', route: '/api/v1/people/[id]/membership-events', path: (f) => `/api/v1/people/${f.person}/membership-events`, any: ['people.view', 'people.class'], scoped: true },
+	{ method: 'POST', route: '/api/v1/people/[id]/membership-events', path: (f) => `/api/v1/people/${f.person}/membership-events`, any: peopleEdit, body: {} },
+	{ method: 'GET', route: '/api/v1/people/[id]/spiritual-records', path: (f) => `/api/v1/people/${f.person}/spiritual-records`, any: ['spiritual.view'] },
+	{ method: 'POST', route: '/api/v1/people/[id]/spiritual-records', path: (f) => `/api/v1/people/${f.person}/spiritual-records`, any: ['spiritual.edit'], body: {} },
+	{ method: 'GET', route: '/api/v1/people/[id]/pastoral-notes', path: (f) => `/api/v1/people/${f.person}/pastoral-notes`, any: ['pastoral.view'] },
+	{ method: 'POST', route: '/api/v1/people/[id]/pastoral-notes', path: (f) => `/api/v1/people/${f.person}/pastoral-notes`, any: ['pastoral.edit'], body: {} },
+	{ method: 'POST', route: '/api/v1/people/[id]/photo', path: (f) => `/api/v1/people/${f.person}/photo`, any: peopleEdit, multipart: true },
+	{ method: 'DELETE', route: '/api/v1/people/[id]/photo', path: () => `/api/v1/people/${NONE}/photo`, any: peopleEdit },
+	{ method: 'PATCH', route: '/api/v1/membership-events/[id]', path: () => `/api/v1/membership-events/${NONE}`, any: peopleEdit, body: {} },
+	{ method: 'DELETE', route: '/api/v1/membership-events/[id]', path: () => `/api/v1/membership-events/${NONE}`, any: peopleEdit },
+	{ method: 'PATCH', route: '/api/v1/spiritual-records/[id]', path: () => `/api/v1/spiritual-records/${NONE}`, any: ['spiritual.edit'], body: {} },
+	{ method: 'DELETE', route: '/api/v1/spiritual-records/[id]', path: () => `/api/v1/spiritual-records/${NONE}`, any: ['spiritual.edit'] },
+	{ method: 'DELETE', route: '/api/v1/pastoral-notes/[id]', path: () => `/api/v1/pastoral-notes/${NONE}`, any: ['pastoral.edit'] },
+	{ method: 'POST', route: '/api/v1/relationships', path: () => '/api/v1/relationships', any: peopleEdit, body: {} },
+	{ method: 'DELETE', route: '/api/v1/relationships/[id]', path: () => `/api/v1/relationships/${NONE}`, any: peopleEdit },
+
+	{ method: 'GET', route: '/api/v1/households', path: () => '/api/v1/households', any: peopleView },
+	{ method: 'POST', route: '/api/v1/households', path: () => '/api/v1/households', any: peopleEdit, body: {} },
+	{ method: 'GET', route: '/api/v1/households/[id]', path: (f) => `/api/v1/households/${f.household}`, any: peopleView },
+	{ method: 'PATCH', route: '/api/v1/households/[id]', path: (f) => `/api/v1/households/${f.household}`, any: peopleEdit, body: { name: '' } },
+	{ method: 'DELETE', route: '/api/v1/households/[id]', path: () => `/api/v1/households/${NONE}`, any: peopleEdit },
+	{ method: 'POST', route: '/api/v1/households/[id]/photo', path: (f) => `/api/v1/households/${f.household}/photo`, any: peopleEdit, multipart: true },
+	{ method: 'DELETE', route: '/api/v1/households/[id]/photo', path: () => `/api/v1/households/${NONE}/photo`, any: peopleEdit },
+
+	{ method: 'GET', route: '/api/v1/custom-fields', path: () => '/api/v1/custom-fields', any: ['people.view', 'people.class', 'admin.settings'] },
+	{ method: 'POST', route: '/api/v1/custom-fields', path: () => '/api/v1/custom-fields', any: settings, body: {} },
+	{ method: 'PATCH', route: '/api/v1/custom-fields/[id]', path: () => `/api/v1/custom-fields/${NONE}`, any: settings, body: {} },
+	{ method: 'DELETE', route: '/api/v1/custom-fields/[id]', path: () => `/api/v1/custom-fields/${NONE}`, any: settings },
+
+	{ method: 'GET', route: '/api/v1/roll', path: () => '/api/v1/roll', any: peopleView },
+	{ method: 'GET', route: '/api/v1/directory', path: () => '/api/v1/directory', any: ['people.view', 'people.class'] },
+	{ method: 'GET', route: '/api/v1/reports/clerk', path: () => '/api/v1/reports/clerk?year=2026', any: peopleView },
+	{ method: 'GET', route: '/api/v1/reports/birthdays', path: () => '/api/v1/reports/birthdays?month=4', any: peopleView },
+	{ method: 'GET', route: '/api/v1/reports/needs-baptism', path: () => '/api/v1/reports/needs-baptism', any: ['spiritual.view'] },
+	{ method: 'GET', route: '/api/v1/reports/funds', path: () => '/api/v1/reports/funds?year=2026', any: givingView },
+	{ method: 'GET', route: '/api/v1/lists', path: () => '/api/v1/lists', any: peopleView },
+	{ method: 'POST', route: '/api/v1/lists', path: () => '/api/v1/lists', any: peopleView, body: {} },
+	{ method: 'GET', route: '/api/v1/lists/[id]', path: (f) => `/api/v1/lists/${f.list}`, any: peopleView },
+	{ method: 'DELETE', route: '/api/v1/lists/[id]', path: () => `/api/v1/lists/${NONE}`, any: peopleView },
+	{ method: 'GET', route: '/api/v1/pdf/directory', path: () => '/api/v1/pdf/directory', any: peopleView },
+	{ method: 'GET', route: '/api/v1/pdf/clerk-report', path: () => '/api/v1/pdf/clerk-report?year=2026', any: peopleView },
+	{ method: 'GET', route: '/api/v1/pdf/letter-of-transfer/[eventId]', path: (f) => `/api/v1/pdf/letter-of-transfer/${f.event}`, any: peopleView },
+	{ method: 'GET', route: '/photos/[key]', path: (f) => `/photos/${f.photo}?size=thumb`, any: ['people.view', 'people.class'], scoped: true },
+
+	{ method: 'GET', route: '/api/v1/giving-units', path: () => '/api/v1/giving-units', any: givingView },
+	{ method: 'POST', route: '/api/v1/giving-units', path: () => '/api/v1/giving-units', any: givingEdit, body: {} },
+	{ method: 'GET', route: '/api/v1/giving-units/[id]', path: (f) => `/api/v1/giving-units/${f.unit}`, any: givingView },
+	{ method: 'PATCH', route: '/api/v1/giving-units/[id]', path: (f) => `/api/v1/giving-units/${f.unit}`, any: givingEdit, body: { name: '' } },
+	{ method: 'DELETE', route: '/api/v1/giving-units/[id]', path: () => `/api/v1/giving-units/${NONE}`, any: givingEdit },
+	{ method: 'POST', route: '/api/v1/giving-units/[id]/envelopes', path: (f) => `/api/v1/giving-units/${f.unit}/envelopes`, any: givingEdit, body: {} },
+	{ method: 'GET', route: '/api/v1/envelopes/[number]', path: (f) => `/api/v1/envelopes/${f.envelope}`, any: ['giving.batch', 'giving.entry', 'giving.view'] },
+	{ method: 'GET', route: '/api/v1/funds', path: () => '/api/v1/funds', any: ['giving.view', 'giving.batch', 'giving.entry'] },
+	{ method: 'POST', route: '/api/v1/funds', path: () => '/api/v1/funds', any: givingEdit, body: {} },
+	{ method: 'PATCH', route: '/api/v1/funds/[id]', path: () => `/api/v1/funds/${NONE}`, any: givingEdit, body: {} },
+	{ method: 'DELETE', route: '/api/v1/funds/[id]', path: () => `/api/v1/funds/${NONE}`, any: givingEdit },
+	{ method: 'GET', route: '/api/v1/contributions/[id]', path: (f) => `/api/v1/contributions/${f.contribution}`, any: givingView },
+	{ method: 'PATCH', route: '/api/v1/contributions/[id]', path: (f) => `/api/v1/contributions/${f.contribution}`, any: givingEdit, body: { amountCents: 'x' } },
+	{ method: 'DELETE', route: '/api/v1/contributions/[id]', path: () => `/api/v1/contributions/${NONE}`, any: givingEdit },
+
+	{ method: 'GET', route: '/api/v1/import/presets', path: () => '/api/v1/import/presets', any: ['people.edit', 'giving.edit'] },
+	{ method: 'POST', route: '/api/v1/import/inspect', path: () => '/api/v1/import/inspect', any: ['people.edit', 'giving.edit'], multipart: true },
+	{ method: 'POST', route: '/api/v1/import', path: () => '/api/v1/import', any: ['people.edit', 'giving.edit'], multipart: true },
+	{ method: 'GET', route: '/api/v1/export', path: () => '/api/v1/export', any: ['people.view', 'giving.view', 'admin.settings'] },
+
+	{ method: 'GET', route: '/api/v1/users', path: () => '/api/v1/users', any: admin },
+	{ method: 'POST', route: '/api/v1/users', path: () => '/api/v1/users', any: admin, body: {} },
+	{ method: 'PATCH', route: '/api/v1/users/[id]', path: () => `/api/v1/users/${NONE}`, any: admin, body: {} },
+	{ method: 'POST', route: '/api/v1/users/[id]/reset-link', path: () => `/api/v1/users/${NONE}/reset-link`, any: admin },
+	{ method: 'GET', route: '/api/v1/roles', path: () => '/api/v1/roles', any: admin },
+	{ method: 'POST', route: '/api/v1/roles', path: () => '/api/v1/roles', any: admin, body: {} },
+	{ method: 'PATCH', route: '/api/v1/roles/[id]', path: () => `/api/v1/roles/${NONE}`, any: admin, body: {} },
+	{ method: 'DELETE', route: '/api/v1/roles/[id]', path: () => `/api/v1/roles/${NONE}`, any: admin },
+	{ method: 'GET', route: '/api/v1/backups', path: () => '/api/v1/backups', any: settings },
+	{ method: 'POST', route: '/api/v1/backups', path: () => '/api/v1/backups', any: settings },
+	{ method: 'POST', route: '/api/v1/backups/[name]/restore', path: () => '/api/v1/backups/mannascript-20000101-000000/restore', any: settings, body: { confirm: 'no' } }
+];
+
+interface Page {
+	route: string;
+	path: (f: Fx) => string;
+	any: Access;
+	scoped?: boolean;
+}
+const PAGES: Page[] = [
+	{ route: '/', path: () => '/', any: 'signedIn' },
+	{ route: '/settings', path: () => '/settings', any: 'signedIn' },
+	{ route: '/members', path: () => '/members', any: ['people.view', 'people.class', 'people.names'] },
+	{ route: '/members/new', path: () => '/members/new', any: peopleEdit },
+	{ route: '/members/[id]', path: (f) => `/members/${f.person}`, any: ['people.view', 'people.class'], scoped: true },
+	{ route: '/members/[id]/edit', path: (f) => `/members/${f.person}/edit`, any: peopleEdit },
+	{ route: '/members/[id]/history', path: (f) => `/members/${f.person}/history`, any: peopleView, scoped: true },
+	{ route: '/households', path: () => '/households', any: peopleView },
+	{ route: '/households/[id]', path: (f) => `/households/${f.household}`, any: peopleView },
+	{ route: '/roll', path: () => '/roll', any: peopleView },
+	{ route: '/spiritual', path: () => '/spiritual', any: ['spiritual.view'] },
+	{ route: '/directory', path: () => '/directory', any: ['people.view', 'people.class'] },
+	{ route: '/reports', path: () => '/reports', any: ['people.view', 'giving.view'] },
+	{ route: '/giving', path: () => '/giving', any: givingView },
+	{ route: '/giving/[id]', path: (f) => `/giving/${f.unit}`, any: givingView },
+	{ route: '/funds', path: () => '/funds', any: givingView },
+	{ route: '/import', path: () => '/import', any: ['people.edit', 'giving.edit'] },
+	{ route: '/admin/users', path: () => '/admin/users', any: admin },
+	{ route: '/admin/roles', path: () => '/admin/roles', any: admin },
+	{ route: '/admin/church', path: () => '/admin/church', any: settings },
+	{ route: '/admin/fields', path: () => '/admin/fields', any: settings },
+	{ route: '/admin/backups', path: () => '/admin/backups', any: settings },
+	{ route: '/admin/audit', path: () => '/admin/audit', any: ['audit.view'] }
+];
+
+function expected(role: RoleKey, e: { any: Access; scoped?: boolean }) {
+	if (e.any === 'signedIn') return true;
+	const perms = builtinPermissions(role);
+	const hits = e.any.filter((p) => perms.includes(p));
+	if (!hits.length) return false;
+	// A teacher's access is only their own class; the fixture person is outside it.
+	if (e.scoped && hits.every((p) => p === 'people.class')) return false;
+	return true;
+}
+
+let fx: Fx;
+const clients = {} as Record<RoleKey, Client>;
+
+beforeAll(async () => {
+	for (const r of ROLES) clients[r] = await as(r, true);
+	const h = await makeHousehold('Matrix');
+	const p = await makePerson({ householdId: h.id, householdRole: 'head' });
+	const ev = (await addEvent(p.id, 'received_statement', '2001-01-07')).body;
+	const clerk = clients.clerk;
+	const sp = (await clerk.post(`/api/v1/people/${p.id}/spiritual-records`, { type: 'salvation', eventDate: '1990-05-05' })).body;
+	const note = (await clients.pastor.post(`/api/v1/people/${p.id}/pastoral-notes`, { body: 'matrix' })).body;
+	const img = await sharp({ create: { width: 64, height: 64, channels: 3, background: '#1F4E79' } }).jpeg().toBuffer();
+	const photo = (await clerk.upload(`/api/v1/people/${p.id}/photo`, 'photo', new Blob([new Uint8Array(img)], { type: 'image/jpeg' }), 'p.jpg')).body.photoKey;
+	const list = (await clerk.post('/api/v1/lists', { name: 'Matrix list', filters: { status: 'members' } })).body;
+	const envelope = 'MX' + Date.now().toString().slice(-6);
+	const unit = (await clients.treasurer.post('/api/v1/giving-units', { kind: 'household', householdId: h.id, name: 'Matrix family', envelopeNumber: envelope, startDate: '2026-01-01' })).body;
+	const f = await one(`select id from fund where deleted_at is null limit 1`).catch(() => null);
+	const fundId = f?.id ?? (await clients.treasurer.post('/api/v1/funds', { name: 'Matrix fund' })).body.id;
+	const [c] = await q(`insert into contribution (giving_unit_id, fund_id, gift_date, amount_cents, method, source, envelope_number) values ($1, $2, '2026-02-01', 1000, 'cash', 'test', $3) returning id`, [unit.id, fundId, envelope]);
+	fx = { person: p.id, household: h.id, event: ev.id, spiritual: sp.id, note: note.id, unit: unit.id, envelope, contribution: c.id, list: list.id, photo };
+	for (const k of Object.keys(fx) as (keyof Fx)[]) if (!fx[k]) throw new Error('fixture missing: ' + k);
+});
+
+async function request(c: Client, e: Entry, f: Fx) {
+	if (e.multipart) {
+		const res = await c.fetch(e.path(f), { method: e.method, body: new FormData(), headers: { accept: 'application/json' } });
+		await res.arrayBuffer();
+		return res.status;
+	}
+	if (e.method === 'GET') {
+		const res = await c.fetch(e.path(f), { headers: { accept: 'application/json' } });
+		await res.arrayBuffer();
+		return res.status;
+	}
+	return (await c.api(e.method, e.path(f), e.body)).status;
+}
+
+describe('permission matrix: API routes', () => {
+	for (const e of ROUTES) {
+		it(`${e.method} ${e.route}`, async () => {
+			for (const role of ROLES) {
+				const status = await request(clients[role], e, fx);
+				const allow = expected(role, e);
+				if (allow) expect([401, 403], `${role} should be allowed ${e.method} ${e.route} (got ${status})`).not.toContain(status);
+				else expect(e.scoped ? [403, 404] : [403], `${role} should be refused ${e.method} ${e.route} (got ${status})`).toContain(status);
+				expect(status, `${role} ${e.method} ${e.route} server error`).toBeLessThan(500);
+			}
+		});
+	}
+});
+
+describe('permission matrix: pages', () => {
+	for (const p of PAGES) {
+		it(`page ${p.route}`, async () => {
+			for (const role of ROLES) {
+				const res = await clients[role].fetch(p.path(fx), { headers: { accept: 'text/html' } });
+				await res.arrayBuffer();
+				const allow = expected(role, p);
+				if (allow) expect(res.status, `${role} should open ${p.route}`).toBe(200);
+				else expect(p.scoped ? [403, 404] : [403], `${role} should be refused page ${p.route} (got ${res.status})`).toContain(res.status);
+			}
+		});
+	}
+});
+
+describe('permission matrix: coverage', () => {
+	function walk(dir: string, out: string[] = []) {
+		for (const name of readdirSync(dir)) {
+			const p = path.join(dir, name);
+			if (statSync(p).isDirectory()) walk(p, out);
+			else out.push(p);
+		}
+		return out;
+	}
+	it('lists every API route and method', () => {
+		const files = walk('src/routes').filter((f) => f.endsWith('+server.ts') && (f.includes(`${path.sep}api${path.sep}v1`) || f.includes(`${path.sep}photos${path.sep}`)));
+		const found = new Set<string>();
+		for (const f of files) {
+			const route = '/' + path.dirname(path.relative('src/routes', f)).split(path.sep).join('/');
+			for (const m of readFileSync(f, 'utf8').matchAll(/export const (GET|POST|PATCH|DELETE|PUT)\b/g)) found.add(`${m[1]} ${route}`);
+		}
+		const table = new Set(ROUTES.map((r) => `${r.method} ${r.route}`));
+		expect([...found].filter((x) => !table.has(x)), 'routes missing from the matrix').toEqual([]);
+		expect([...table].filter((x) => !found.has(x)), 'matrix rows with no route').toEqual([]);
+	});
+
+	it('lists every signed-in page', () => {
+		const base = path.join('src', 'routes', '(app)');
+		const pages = walk(base)
+			.filter((f) => f.endsWith('+page.svelte'))
+			.map((f) => '/' + path.dirname(path.relative(base, f)).split(path.sep).join('/'))
+			.map((r) => (r === '/.' ? '/' : r));
+		expect(pages.filter((p) => !PAGES.some((x) => x.route === p)), 'pages missing from the matrix').toEqual([]);
+	});
+
+	it('mirrors the PRD: the clerk and the administrator hold no giving permission; only the pastor has pastoral notes', () => {
+		expect(builtinPermissions('clerk').some((p) => p.startsWith('giving.'))).toBe(false);
+		expect(builtinPermissions('administrator').some((p) => p.startsWith('giving.') || p.startsWith('pastoral.'))).toBe(false);
+		expect(ROLES.filter((r) => builtinPermissions(r).includes('pastoral.view'))).toEqual(['pastor']);
+		expect(ROLES.filter((r) => builtinPermissions(r).includes('giving.view'))).toEqual(['pastor', 'treasurer']);
+	});
+});

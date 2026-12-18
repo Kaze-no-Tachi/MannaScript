@@ -1,3 +1,235 @@
+/**
+ * The demo church: entirely fictional people with obviously made-up surnames, 555-01xx phone
+ * numbers and example.org email addresses. Loaded on first start when SEED_DEMO=true.
+ */
+import { sql } from 'drizzle-orm';
+import { db, schema, type Tx } from './db';
+import { audit } from './audit';
+import { config } from './config';
+import { insertUser } from './services/users';
+import { churchSettingsSchema } from './services/settings';
+
+/** Small deterministic random generator so every demo install looks the same. */
+function rng(seed: number) {
+	let s = seed >>> 0;
+	return () => {
+		s = (s * 1664525 + 1013904223) >>> 0;
+		return s / 2 ** 32;
+	};
+}
+
+const SURNAMES = [
+	'Sampleton', 'Demoford', 'Testwell', 'Mockley', 'Fauxberg', 'Fictionson', 'Pretendworth', 'Dummyfield', 'Placeholder', 'Notreal',
+	'Inventon', 'Madeupson', 'Seedwell', 'Fixturely', 'Exampleton', 'Mockingdale', 'Loremson', 'Ipsumford', 'Figmentine', 'Phantomly',
+	'Simulacre', 'Imaginary', 'Fablesworth', 'Storybook', 'Lookalike'
+];
+const MEN = ['Aaron', 'Caleb', 'Daniel', 'Elijah', 'Gideon', 'Hosea', 'Isaac', 'Jonah', 'Levi', 'Micah', 'Nathan', 'Silas', 'Timothy', 'Amos', 'Boaz', 'Ezra', 'Jesse', 'Joel', 'Luke', 'Philip', 'Reuben', 'Seth', 'Titus', 'Asa', 'Barnabas'];
+const WOMEN = ['Abigail', 'Bethany', 'Deborah', 'Esther', 'Hannah', 'Joanna', 'Leah', 'Lydia', 'Martha', 'Naomi', 'Priscilla', 'Rachel', 'Rebekah', 'Ruth', 'Sarah', 'Tabitha', 'Anna', 'Dorcas', 'Eunice', 'Lois', 'Miriam', 'Phoebe', 'Rhoda', 'Susanna', 'Zipporah'];
+const KIDS_M = ['Andrew', 'Benjamin', 'Gabriel', 'James', 'John', 'Josiah', 'Matthew', 'Noah', 'Peter', 'Samuel', 'Stephen', 'Thomas'];
+const KIDS_F = ['Anna', 'Elisabeth', 'Grace', 'Hope', 'Joy', 'Julia', 'Mary', 'Faith', 'Charity', 'Claire', 'Lily', 'Rose'];
+const STREETS = ['Sample St', 'Example Ave', 'Demo Dr', 'Placeholder Ln', 'Mockingbird Ct', 'Pretend Pl', 'Fiction Rd', 'Fable Way'];
+const OTHER_CHURCHES = ['Calvary Fictional Baptist Church, Sampleville, KY', 'First Example Baptist Church, Demotown, IN', 'Grace Placeholder Baptist Church, Mockton, IL', 'Bible Baptist Tabernacle (sample), Exampleburg, OH'];
+
+const pad = (n: number) => String(n).padStart(2, '0');
+const day = (y: number, m: number, d: number) => `${y}-${pad(m)}-${pad(Math.min(d, 28))}`;
+
 export async function seedDemoIfEmpty(): Promise<boolean> {
-	return false;
+	const [{ n }] = (await db.execute<{ n: number }>(sql`select count(*)::int as n from person`)).rows;
+	if (n > 0) return false;
+	await db.transaction((tx) => seedDemo(tx));
+	return true;
+}
+
+async function seedDemo(tx: Tx) {
+	const r = rng(1611);
+	const pick = <T>(a: T[]) => a[Math.floor(r() * a.length)];
+	const between = (a: number, b: number) => a + Math.floor(r() * (b - a + 1));
+	const phone = (i: number) => `(812) 555-01${pad(i % 100)}`;
+	let phoneN = 10;
+
+	const church = churchSettingsSchema.parse({
+		name: config.churchName === 'Our Church' ? 'Example Baptist Church' : config.churchName,
+		address: '100 Sample Street',
+		city: 'Sampletown, IN 47700',
+		phone: '(812) 555-0100',
+		pastorName: 'Bro. Example Pastor',
+		clerkName: 'Sis. Example Clerk'
+	});
+	await tx.insert(schema.setting).values({ key: 'church', value: church }).onConflictDoUpdate({ target: schema.setting.key, set: { value: church } });
+
+	type P = typeof schema.person.$inferInsert & { id?: string };
+	const people: { id: string; householdId: string; role: string; gender: string; birthYear: number; status: 'member' | 'attender' | 'visitor' }[] = [];
+	const households: { id: string; name: string; surname: string }[] = [];
+
+	for (let i = 0; i < SURNAMES.length; i++) {
+		const surname = SURNAMES[i];
+		const [h] = await tx
+			.insert(schema.household)
+			.values({ name: `${surname} household`, address1: `${100 + i * 12} ${pick(STREETS)}`, city: i % 7 === 3 ? 'Exampleton' : 'Sampletown', state: i % 7 === 3 ? 'KY' : 'IN', postalCode: i % 7 === 3 ? '42400' : '47700', homePhone: i % 3 === 0 ? phone(phoneN++) : null })
+			.returning();
+		households.push({ id: h.id, name: h.name, surname });
+		const shape = i % 5; // 0,1: couple + kids; 2: couple; 3: single adult; 4: widow(er) or single parent
+		const headYear = between(1945, 1995);
+		const add = async (p: P, role: string, status: 'member' | 'attender' | 'visitor') => {
+			const [row] = await tx.insert(schema.person).values({ ...p, householdId: h.id, householdRole: role, nonMemberStatus: status === 'visitor' ? 'visitor' : 'attender' }).returning();
+			await tx.insert(schema.householdHistory).values({ personId: row.id, householdId: h.id, role, startDate: day(headYear + 22, 1, 1) });
+			people.push({ id: row.id, householdId: h.id, role, gender: p.gender as string, birthYear: Number(String(p.birthDate).slice(0, 4)), status });
+			return row;
+		};
+		const status: 'member' | 'attender' | 'visitor' = i < 18 ? 'member' : i < 22 ? 'attender' : 'visitor';
+		const wedding = day(headYear + between(20, 28), between(1, 12), between(1, 28));
+		const female = shape === 4 && i % 2 === 0;
+		const headFirst = female ? WOMEN[i % WOMEN.length] : MEN[i % MEN.length];
+		const head = await add(
+			{ firstName: headFirst, lastName: surname, gender: female ? 'female' : 'male', birthDate: day(headYear, between(1, 12), between(1, 28)), mobilePhone: phone(phoneN++), email: `${headFirst.toLowerCase()}.${surname.toLowerCase()}@example.org`, weddingDate: shape <= 2 ? wedding : null, firstVisitDate: status === 'visitor' ? day(2026, between(8, 11), between(1, 28)) : null },
+			'head',
+			status
+		);
+		if (shape <= 2) {
+			const wf = WOMEN[(i + 7) % WOMEN.length];
+			await add({ firstName: wf, lastName: surname, gender: 'female', birthDate: day(headYear + between(-2, 3), between(1, 12), between(1, 28)), mobilePhone: phone(phoneN++), email: r() > 0.4 ? `${wf.toLowerCase()}.${surname.toLowerCase()}@example.org` : null, weddingDate: wedding, firstVisitDate: head.firstVisitDate }, 'spouse', status);
+		}
+		if (shape <= 1 || (shape === 4 && i % 2 === 1)) {
+			const kids = between(1, 3);
+			for (let k = 0; k < kids; k++) {
+				const girl = r() > 0.5;
+				const by = Math.min(headYear + 24 + k * 3, 2022);
+				await add({ firstName: girl ? KIDS_F[(i + k) % KIDS_F.length] : KIDS_M[(i + k) % KIDS_M.length], lastName: surname, gender: girl ? 'female' : 'male', birthDate: day(by, between(1, 12), between(1, 28)) }, 'child', by < 2014 ? status : 'attender');
+			}
+		}
+	}
+
+	// Church book: received, some dismissed, one excluded and restored, one death, one letter out.
+	const events: (typeof schema.membershipEvent.$inferInsert)[] = [];
+	const spiritual: (typeof schema.spiritualRecord.$inferInsert)[] = [];
+	const methods = ['received_experience_baptism', 'received_letter', 'received_statement'] as const;
+	let idx = 0;
+	for (const p of people) {
+		idx++;
+		const adultYear = p.birthYear + 12;
+		if (p.status === 'member') {
+			// People with scripted dismissals joined early; a few others joined this year.
+			const scripted = [7, 12, 20, 27].includes(idx) && p.role !== 'child';
+			const y = scripted ? Math.max(adultYear, between(1985, 2010)) : idx % 9 === 4 && adultYear <= 2026 ? 2026 : Math.min(2024, Math.max(adultYear, between(1985, 2022)));
+			const type = p.birthYear > 2000 ? 'received_experience_baptism' : methods[idx % 3];
+			const date = y === 2026 ? day(2026, between(1, 11), between(1, 28)) : day(y, between(1, 12), between(1, 28));
+			events.push({ personId: p.id, type, eventDate: date, church: type === 'received_letter' ? pick(OTHER_CHURCHES) : null, businessMeetingDate: idx % 4 === 0 ? date : null });
+			const savedYear = type === 'received_experience_baptism' ? y : Math.max(p.birthYear + 8, y - between(1, 15));
+			spiritual.push({ personId: p.id, type: 'salvation', eventDate: day(savedYear, between(1, 12), between(1, 28)), place: pick(['Sunday morning service', 'Revival meeting', 'Home visitation', 'Vacation Bible School', 'Sunday evening service']), byWhom: pick(['Bro. Example Pastor', 'Bro. Sample Deacon', 'a Sunday school teacher', null]) });
+			if (type === 'received_experience_baptism') spiritual.push({ personId: p.id, type: 'baptism', eventDate: date, place: church.name, byWhom: 'Bro. Example Pastor' });
+			else spiritual.push({ personId: p.id, type: 'baptism', eventDate: day(savedYear, between(1, 12), between(1, 28)), place: pick(OTHER_CHURCHES), elsewhere: true });
+			if (scripted && idx === 7) {
+				events.push({ personId: p.id, type: 'dismissed_exclusion', eventDate: day(y + 3, 6, 14) });
+				events.push({ personId: p.id, type: 'received_restored', eventDate: day(y + 6, 1, 7) });
+			}
+			if (scripted && idx === 12) events.push({ personId: p.id, type: 'dismissed_death', eventDate: '2025-02-03' });
+			if (scripted && idx === 20) {
+				events.push({ personId: p.id, type: 'letter_requested', eventDate: '2026-08-02', church: OTHER_CHURCHES[3] });
+				events.push({ personId: p.id, type: 'dismissed_letter', eventDate: '2026-09-13', church: OTHER_CHURCHES[3], businessMeetingDate: '2026-09-09' });
+			}
+			if (scripted && idx === 27) events.push({ personId: p.id, type: 'dismissed_own_request', eventDate: '2024-05-05' });
+		} else if (p.status === 'attender' && idx % 3 === 0 && p.birthYear < 2012) {
+			spiritual.push({ personId: p.id, type: 'salvation', eventDate: day(2026, between(1, 10), between(1, 28)), place: 'Sunday evening service', byWhom: 'Bro. Example Pastor' });
+		}
+	}
+	await tx.insert(schema.membershipEvent).values(events);
+	await tx.insert(schema.spiritualRecord).values(spiritual);
+	const dead = events.find((e) => e.type === 'dismissed_death');
+	if (dead) await tx.update(schema.person).set({ deceasedDate: dead.eventDate }).where(sql`id = ${dead.personId}`);
+	const firstHead = people.find((p) => p.role === 'head' && p.status === 'member');
+	const firstKid = people.find((p) => p.role === 'child' && p.householdId === firstHead?.householdId);
+	if (firstHead && firstKid) await tx.insert(schema.relationship).values({ personId: firstHead.id, relatedPersonId: firstKid.id, kind: 'parent' });
+
+	// Funds
+	const fundRows = await tx
+		.insert(schema.fund)
+		.values([
+			{ name: 'Tithes and offerings', code: 'TITHE', deductible: true, sortOrder: 1 },
+			{ name: 'Missions (faith promise)', code: 'MISSIONS', deductible: true, sortOrder: 2 },
+			{ name: 'Building', code: 'BUILDING', deductible: true, sortOrder: 3 },
+			{ name: 'Benevolence', code: 'BENEV', deductible: true, sortOrder: 4 },
+			{ name: 'Designated gift to an individual', code: 'DESIG', deductible: false, sortOrder: 5 }
+		])
+		.returning();
+	const fund = Object.fromEntries(fundRows.map((f) => [f.code!, f.id]));
+
+	// Giving units: 20 households plus one individual, envelopes renumbered for 2026.
+	const units: { id: string; env2025: string; env2026: string; weekly: number; check: boolean }[] = [];
+	for (let i = 0; i < 20; i++) {
+		const h = households[i];
+		const heads = people.filter((p) => p.householdId === h.id && (p.role === 'head' || p.role === 'spouse'));
+		const names = await tx.execute<{ first_name: string }>(sql`select first_name from person where id in (${sql.join(heads.map((x) => sql`${x.id}::uuid`), sql`, `)}) order by household_role`);
+		const [u] = await tx
+			.insert(schema.givingUnit)
+			.values({ kind: 'household', householdId: h.id, name: `${names.rows.map((x) => x.first_name).join(' and ')} ${h.surname}` })
+			.returning();
+		const env2025 = String(160 + i * 3);
+		const env2026 = i === 0 ? '214' : String(200 + i);
+		units.push({ id: u.id, env2025, env2026, weekly: [12000, 24000, 5000, 8000, 15000, 3000, 20000][i % 7], check: i % 3 !== 1 });
+	}
+	const indiv = people.find((p) => p.role === 'child' && p.birthYear <= 2008);
+	if (indiv) {
+		const [u] = await tx.insert(schema.givingUnit).values({ kind: 'individual', personId: indiv.id, name: 'Working teen (sample)' }).returning();
+		units.push({ id: u.id, env2025: '301', env2026: '301', weekly: 1000, check: false });
+	}
+	for (const u of units) {
+		if (u.env2025 === u.env2026) {
+			await tx.insert(schema.envelopeAssignment).values({ givingUnitId: u.id, envelopeNumber: u.env2025, startDate: '2025-01-01' });
+		} else {
+			await tx.insert(schema.envelopeAssignment).values([
+				{ givingUnitId: u.id, envelopeNumber: u.env2025, startDate: '2025-01-01', endDate: '2025-12-31' },
+				{ givingUnitId: u.id, envelopeNumber: u.env2026, startDate: '2026-01-01' }
+			]);
+		}
+	}
+
+	// One year of imported giving (Sundays of 2026 through Dec 14).
+	const gifts: (typeof schema.contribution.$inferInsert)[] = [];
+	const start = new Date(Date.UTC(2026, 0, 4));
+	let checkNo = 4000;
+	for (let d = new Date(start); d <= new Date(Date.UTC(2026, 11, 14)); d.setUTCDate(d.getUTCDate() + 7)) {
+		const date = d.toISOString().slice(0, 10);
+		for (const [k, u] of units.entries()) {
+			if (r() < 0.12) continue; // away some Sundays
+			const method = u.check ? 'check' : 'cash';
+			const cn = u.check ? String(checkNo + k * 7 + d.getUTCMonth()) : null;
+			const amt = Math.round((u.weekly * (0.85 + r() * 0.3)) / 500) * 500;
+			gifts.push({ givingUnitId: u.id, fundId: fund.TITHE, giftDate: date, amountCents: amt, method, checkNumber: cn, batchRef: 'SK import', source: 'import:servant-keeper', envelopeNumber: u.env2026 });
+			if (k % 4 === 0 && d.getUTCDate() <= 7) gifts.push({ givingUnitId: u.id, fundId: fund.MISSIONS, giftDate: date, amountCents: 10000, method, checkNumber: cn, batchRef: 'SK import', source: 'import:servant-keeper', envelopeNumber: u.env2026 });
+			if (k % 5 === 1 && r() < 0.15) gifts.push({ givingUnitId: u.id, fundId: fund.BUILDING, giftDate: date, amountCents: 5000, method, checkNumber: cn, batchRef: 'SK import', source: 'import:servant-keeper', envelopeNumber: u.env2026 });
+		}
+		if (r() < 0.5) gifts.push({ givingUnitId: null, fundId: fund.TITHE, giftDate: date, amountCents: between(10, 80) * 100, method: 'cash', batchRef: 'SK import', source: 'import:servant-keeper' });
+	}
+	// 2025 history for the first units, under their old envelope numbers.
+	for (const u of units.slice(0, 5)) {
+		for (let m = 1; m <= 12; m++) gifts.push({ givingUnitId: u.id, fundId: fund.TITHE, giftDate: day(2025, m, 7), amountCents: u.weekly * 4, method: 'check', checkNumber: String(3000 + m), batchRef: 'SK import', source: 'import:servant-keeper', envelopeNumber: u.env2025 });
+	}
+	for (let i = 0; i < gifts.length; i += 500) await tx.insert(schema.contribution).values(gifts.slice(i, i + 500));
+
+	// Sunday school stub: one class for the demo teacher.
+	const [cls] = await tx.insert(schema.ssClass).values({ name: 'Junior boys and girls (sample)' }).returning();
+	const kids = people.filter((p) => p.role === 'child' && p.birthYear >= 2012).slice(0, 6);
+	if (kids.length) await tx.insert(schema.ssEnrollment).values(kids.map((k) => ({ classId: cls.id, personId: k.id })));
+
+	// Demo users, one per built-in role.
+	const demo: [string, string, string][] = [
+		['admin', 'Demo Administrator', 'administrator'],
+		['pastor', 'Demo Pastor', 'pastor'],
+		['clerk', 'Demo Clerk', 'clerk'],
+		['treasurer', 'Demo Treasurer', 'treasurer'],
+		['counter', 'Demo Counter', 'counter'],
+		['superintendent', 'Demo Superintendent', 'superintendent'],
+		['teacher', 'Demo Teacher', 'teacher'],
+		['deacon', 'Demo Deacon', 'deacon']
+	];
+	for (const [local, name, role] of demo) {
+		const email = `${local}@example.org`;
+		const exists = await tx.execute(sql`select 1 from "user" where email = ${email}`);
+		if (exists.rows.length) continue;
+		const u = await insertUser(tx, { name, email, password: config.demoPassword, roleKeys: [role] }, null);
+		if (role === 'teacher') await tx.insert(schema.ssClassTeacher).values({ classId: cls.id, userId: u.id });
+	}
+	if (firstHead) await tx.insert(schema.pastoralNote).values({ personId: firstHead.id, body: 'Sample note: visited in the hospital; recovering well.' });
+
+	await audit(tx, null, { action: 'import', entity: 'seed', meta: { demo: true, people: people.length, households: households.length, gifts: gifts.length } });
 }

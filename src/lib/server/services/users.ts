@@ -217,7 +217,11 @@ export async function resetPassword(token: string, password: string, ip: string 
 
 export async function setLargeType(actor: Actor | null, largeType: boolean) {
 	const a = requireAny(actor);
-	await db.update(schema.user).set({ largeType, updatedAt: new Date() }).where(eq(schema.user.id, a.userId));
+	await db.transaction(async (tx) => {
+		const [before] = await tx.select({ largeType: schema.user.largeType }).from(schema.user).where(eq(schema.user.id, a.userId));
+		await tx.update(schema.user).set({ largeType, updatedAt: new Date() }).where(eq(schema.user.id, a.userId));
+		await audit(tx, a, { action: 'update', entity: 'user', entityId: a.userId, before, after: { largeType } });
+	});
 	return { largeType };
 }
 

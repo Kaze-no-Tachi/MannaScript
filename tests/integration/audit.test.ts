@@ -1,0 +1,160 @@
+/**
+ * Every mutating API route writes exactly one audit row, with the right entity and before/after.
+ * The coverage test at the end fails if a mutating route is added without a scenario here.
+ */
+import { describe, it, expect } from 'vitest';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import path from 'node:path';
+import sharp from 'sharp';
+import { as, ROLES, type RoleKey } from '../helpers/session';
+import { maxAuditId, auditSince, q } from '../helpers/db';
+import { fake } from '../helpers/fixtures';
+
+/** Routes that write many rows by design, or none, and where that is tested. */
+const EXEMPT: Record<string, string> = {
+	'POST /api/v1/import': 'one audit row per record created or changed plus an import summary (import.test.ts)',
+	'POST /api/v1/import/inspect': 'reads the file only; writes nothing',
+	'POST /api/v1/backups/[name]/restore': 'replaces the data; writes one restore row and keeps later rows (backup.test.ts)'
+};
+
+const covered = new Set<string>();
+const ids: Record<string, string> = {};
+
+async function step(
+	route: string,
+	role: RoleKey,
+	method: string,
+	url: string,
+	body: unknown,
+	expectRow: { entity: string; action: string; entityId?: string; before?: Record<string, unknown> | null; after?: Record<string, unknown> | null },
+	opts: { multipart?: Blob; status?: number } = {}
+) {
+	covered.add(`${method} ${route}`);
+	const c = await as(role);
+	const mark = await maxAuditId();
+	let res: { status: number; body: any };
+	if (opts.multipart) res = await c.upload(url, 'photo', opts.multipart, 'p.jpg');
+	else res = await c.api(method, url, body);
+	expect(res.status, `${method} ${url}: ${JSON.stringify(res.body)}`).toBe(opts.status ?? (method === 'POST' ? 201 : 200));
+	const rows = await auditSince(mark);
+	expect(rows, `${method} ${route} wrote ${rows.length} audit rows: ${JSON.stringify(rows.map((r) => r.action + ' ' + r.entity))}`).toHaveLength(1);
+	const row = rows[0];
+	expect(row.entity).toBe(expectRow.entity);
+	expect(row.action).toBe(expectRow.action);
+	expect(row.user_id).toBeTruthy();
+	if (expectRow.entityId) expect(row.entity_id).toBe(expectRow.entityId);
+	if (expectRow.before === null) expect(row.before).toBeNull();
+	else if (expectRow.before) expect(row.before).toMatchObject(expectRow.before);
+	if (expectRow.after === null) expect(row.after).toBeNull();
+	else if (expectRow.after) expect(row.after).toMatchObject(expectRow.after);
+	return res.body;
+}
+
+const jpeg = async () => new Blob([new Uint8Array(await sharp({ create: { width: 50, height: 50, channels: 3, background: '#B07A1F' } }).jpeg().toBuffer())], { type: 'image/jpeg' });
+
+describe('audit log: one row per change', () => {
+	it('records preferences and church settings', async () => {
+		await step('/api/v1/me/preferences', 'deacon', 'PATCH', '/api/v1/me/preferences', { largeType: true }, { entity: 'user', action: 'update', before: { largeType: false }, after: { largeType: true } });
+		await step('/api/v1/settings/church', 'administrator', 'PATCH', '/api/v1/settings/church', { phone: '(812) 555-0199' }, { entity: 'setting', action: 'update', entityId: 'church', after: { phone: '(812) 555-0199' } });
+	});
+
+	it('records households', async () => {
+		const name = fake('Audit') + ' household';
+		const h = await step('/api/v1/households', 'clerk', 'POST', '/api/v1/households', { name }, { entity: 'household', action: 'create', before: null, after: { name } });
+		ids.household = h.id;
+		await step('/api/v1/households/[id]', 'clerk', 'PATCH', `/api/v1/households/${h.id}`, { city: 'Sampletown' }, { entity: 'household', action: 'update', entityId: h.id, before: { city: null }, after: { city: 'Sampletown' } });
+		const p = await step('/api/v1/households/[id]/photo', 'clerk', 'POST', `/api/v1/households/${h.id}/photo`, null, { entity: 'household', action: 'update', before: { photoKey: null } }, { multipart: await jpeg() });
+		expect(p.photoKey).toBeTruthy();
+		await step('/api/v1/households/[id]/photo', 'clerk', 'DELETE', `/api/v1/households/${h.id}/photo`, undefined, { entity: 'household', action: 'update', before: { photoKey: p.photoKey }, after: { photoKey: null } });
+		ids.household2 = (await (await as('clerk')).post('/api/v1/households', { name: fake('Audit') + ' household' })).body.id;
+	});
+
+	it('records people, moves, photos and family links', async () => {
+		const last = fake('Audit');
+		const p = await step('/api/v1/people', 'clerk', 'POST', '/api/v1/people', { firstName: 'Audit', lastName: last, householdId: ids.household, householdRole: 'head' }, { entity: 'person', action: 'create', before: null, after: { firstName: 'Audit', lastName: last } });
+		ids.person = p.id;
+		await step('/api/v1/people/[id]', 'clerk', 'PATCH', `/api/v1/people/${p.id}`, { firstName: 'Audited' }, { entity: 'person', action: 'update', entityId: p.id, before: { firstName: 'Audit' }, after: { firstName: 'Audited' } });
+		await step('/api/v1/people/[id]/move', 'clerk', 'POST', `/api/v1/people/${p.id}/move`, { householdId: ids.household2, householdRole: 'head' }, { entity: 'person', action: 'move', before: { householdId: ids.household }, after: { householdId: ids.household2 } }, { status: 200 });
+		const ph = await step('/api/v1/people/[id]/photo', 'clerk', 'POST', `/api/v1/people/${p.id}/photo`, null, { entity: 'person', action: 'update', before: { photoKey: null } }, { multipart: await jpeg() });
+		await step('/api/v1/people/[id]/photo', 'clerk', 'DELETE', `/api/v1/people/${p.id}/photo`, undefined, { entity: 'person', action: 'update', before: { photoKey: ph.photoKey }, after: { photoKey: null } });
+		const other = (await (await as('clerk')).post('/api/v1/people', { firstName: 'Kin', lastName: last })).body;
+		const rel = await step('/api/v1/relationships', 'clerk', 'POST', '/api/v1/relationships', { personId: p.id, relatedPersonId: other.id, kind: 'sibling' }, { entity: 'relationship', action: 'create', after: { kind: 'sibling' } });
+		await step('/api/v1/relationships/[id]', 'clerk', 'DELETE', `/api/v1/relationships/${rel.id}`, undefined, { entity: 'relationship', action: 'delete', before: { kind: 'sibling' }, after: null });
+		await step('/api/v1/households/[id]', 'clerk', 'DELETE', `/api/v1/households/${ids.household}`, undefined, { entity: 'household', action: 'delete', before: { deletedAt: null } });
+		ids.other = other.id;
+	});
+
+	it('records the church book, spiritual records and pastoral notes', async () => {
+		const ev = await step('/api/v1/people/[id]/membership-events', 'clerk', 'POST', `/api/v1/people/${ids.person}/membership-events`, { type: 'received_letter', eventDate: '2011-04-03', church: 'Fictional Baptist Church' }, { entity: 'membership_event', action: 'create', after: { type: 'received_letter', eventDate: '2011-04-03' } });
+		await step('/api/v1/membership-events/[id]', 'clerk', 'PATCH', `/api/v1/membership-events/${ev.id}`, { church: 'Example Baptist Church' }, { entity: 'membership_event', action: 'update', before: { church: 'Fictional Baptist Church' }, after: { church: 'Example Baptist Church' } });
+		await step('/api/v1/membership-events/[id]', 'clerk', 'DELETE', `/api/v1/membership-events/${ev.id}`, undefined, { entity: 'membership_event', action: 'delete', before: { deletedAt: null } });
+		const sp = await step('/api/v1/people/[id]/spiritual-records', 'clerk', 'POST', `/api/v1/people/${ids.person}/spiritual-records`, { type: 'baptism', eventDate: '2011-05-01', elsewhere: true }, { entity: 'spiritual_record', action: 'create', after: { type: 'baptism', elsewhere: true } });
+		await step('/api/v1/spiritual-records/[id]', 'clerk', 'PATCH', `/api/v1/spiritual-records/${sp.id}`, { byWhom: 'Bro. Sample' }, { entity: 'spiritual_record', action: 'update', before: { byWhom: null }, after: { byWhom: 'Bro. Sample' } });
+		await step('/api/v1/spiritual-records/[id]', 'clerk', 'DELETE', `/api/v1/spiritual-records/${sp.id}`, undefined, { entity: 'spiritual_record', action: 'delete' });
+		const n = await step('/api/v1/people/[id]/pastoral-notes', 'pastor', 'POST', `/api/v1/people/${ids.person}/pastoral-notes`, { body: 'Prayed together.' }, { entity: 'pastoral_note', action: 'create', after: { body: 'Prayed together.' } });
+		await step('/api/v1/pastoral-notes/[id]', 'pastor', 'DELETE', `/api/v1/pastoral-notes/${n.id}`, undefined, { entity: 'pastoral_note', action: 'delete', before: { body: 'Prayed together.' } });
+		await step('/api/v1/people/[id]', 'clerk', 'DELETE', `/api/v1/people/${ids.other}`, undefined, { entity: 'person', action: 'delete', before: { deletedAt: null } });
+	});
+
+	it('records custom fields and saved lists', async () => {
+		const f = await step('/api/v1/custom-fields', 'administrator', 'POST', '/api/v1/custom-fields', { label: 'Audit field ' + fake('f'), type: 'text' }, { entity: 'custom_field', action: 'create', after: { type: 'text' } });
+		await step('/api/v1/custom-fields/[id]', 'administrator', 'PATCH', `/api/v1/custom-fields/${f.id}`, { sortOrder: 5 }, { entity: 'custom_field', action: 'update', before: { sortOrder: 0 }, after: { sortOrder: 5 } });
+		await step('/api/v1/custom-fields/[id]', 'administrator', 'DELETE', `/api/v1/custom-fields/${f.id}`, undefined, { entity: 'custom_field', action: 'delete', before: { active: true }, after: { active: false } });
+		const l = await step('/api/v1/lists', 'clerk', 'POST', '/api/v1/lists', { name: 'Audit list', filters: { status: 'members' } }, { entity: 'saved_list', action: 'create', after: { name: 'Audit list' } });
+		await step('/api/v1/lists/[id]', 'clerk', 'DELETE', `/api/v1/lists/${l.id}`, undefined, { entity: 'saved_list', action: 'delete', before: { name: 'Audit list' } });
+	});
+
+	it('records giving units, envelopes, funds and contributions', async () => {
+		const u = await step('/api/v1/giving-units', 'treasurer', 'POST', '/api/v1/giving-units', { kind: 'household', householdId: ids.household2, name: 'Audit family' }, { entity: 'giving_unit', action: 'create', after: { name: 'Audit family' } });
+		await step('/api/v1/giving-units/[id]', 'treasurer', 'PATCH', `/api/v1/giving-units/${u.id}`, { name: 'Audit family (renamed)' }, { entity: 'giving_unit', action: 'update', before: { name: 'Audit family' }, after: { name: 'Audit family (renamed)' } });
+		await step('/api/v1/giving-units/[id]/envelopes', 'treasurer', 'POST', `/api/v1/giving-units/${u.id}/envelopes`, { envelopeNumber: 'AU' + Date.now().toString().slice(-6), startDate: '2026-01-01' }, { entity: 'envelope_assignment', action: 'create', before: null, after: { startDate: '2026-01-01' } });
+		const f = await step('/api/v1/funds', 'treasurer', 'POST', '/api/v1/funds', { name: 'Audit fund ' + fake('x') }, { entity: 'fund', action: 'create', after: { deductible: true } });
+		await step('/api/v1/funds/[id]', 'treasurer', 'PATCH', `/api/v1/funds/${f.id}`, { deductible: false }, { entity: 'fund', action: 'update', before: { deductible: true }, after: { deductible: false } });
+		const [c] = await q(`insert into contribution (giving_unit_id, fund_id, gift_date, amount_cents, method, source) values ($1, $2, '2026-03-01', 2500, 'cash', 'test') returning id`, [u.id, f.id]);
+		await step('/api/v1/contributions/[id]', 'treasurer', 'PATCH', `/api/v1/contributions/${c.id}`, { amountCents: 2600 }, { entity: 'contribution', action: 'update', before: { amountCents: 2500 }, after: { amountCents: 2600 } });
+		await step('/api/v1/contributions/[id]', 'treasurer', 'DELETE', `/api/v1/contributions/${c.id}`, undefined, { entity: 'contribution', action: 'delete', before: { deletedAt: null } });
+		const f2 = (await (await as('treasurer')).post('/api/v1/funds', { name: 'Audit empty fund ' + fake('x') })).body;
+		await step('/api/v1/funds/[id]', 'treasurer', 'DELETE', `/api/v1/funds/${f2.id}`, undefined, { entity: 'fund', action: 'delete', before: { active: true }, after: { active: false } });
+		await step('/api/v1/giving-units/[id]', 'treasurer', 'DELETE', `/api/v1/giving-units/${u.id}`, undefined, { entity: 'giving_unit', action: 'delete', before: { active: true } });
+	});
+
+	it('records users, roles, reset links and backups', async () => {
+		const email = fake('audit').toLowerCase() + '@test.example';
+		const u = await step('/api/v1/users', 'administrator', 'POST', '/api/v1/users', { name: 'Audit User', email, password: 'audit-password-1', roleKeys: ['deacon'] }, { entity: 'user', action: 'create', after: { email, roles: ['deacon'] } });
+		await step('/api/v1/users/[id]', 'administrator', 'PATCH', `/api/v1/users/${u.user.id}`, { roleKeys: ['deacon', 'clerk'] }, { entity: 'user', action: 'update', before: { roles: ['deacon'] }, after: { roles: ['clerk', 'deacon'] } });
+		await step('/api/v1/users/[id]/reset-link', 'administrator', 'POST', `/api/v1/users/${u.user.id}/reset-link`, undefined, { entity: 'user', action: 'password_reset_link', entityId: u.user.id });
+		const r = await step('/api/v1/roles', 'administrator', 'POST', '/api/v1/roles', { name: 'Audit role ' + fake('r'), cloneFrom: 'deacon' }, { entity: 'role', action: 'create', after: { clonedFrom: 'deacon' } });
+		await step('/api/v1/roles/[id]', 'administrator', 'PATCH', `/api/v1/roles/${r.id}`, { idleTimeoutMinutes: 60 }, { entity: 'role', action: 'update', before: { idleTimeoutMinutes: 120 }, after: { idleTimeoutMinutes: 60 } });
+		await step('/api/v1/roles/[id]', 'administrator', 'DELETE', `/api/v1/roles/${r.id}`, undefined, { entity: 'role', action: 'delete', after: null });
+		await step('/api/v1/backups', 'administrator', 'POST', '/api/v1/backups', undefined, { entity: 'backup', action: 'backup' });
+	});
+
+	it('cannot be changed or removed through the API by any role', async () => {
+		for (const role of ROLES) {
+			const c = await as(role);
+			for (const m of ['PATCH', 'DELETE', 'PUT', 'POST'] as const) {
+				const r = await c.api(m, '/api/v1/audit', {});
+				expect([403, 405], `${role} ${m} /api/v1/audit`).toContain(r.status);
+			}
+		}
+	});
+
+	it('has a scenario for every mutating route', () => {
+		const files: string[] = [];
+		const walk = (d: string) => {
+			for (const n of readdirSync(d)) {
+				const p = path.join(d, n);
+				if (statSync(p).isDirectory()) walk(p);
+				else if (n === '+server.ts') files.push(p);
+			}
+		};
+		walk(path.join('src', 'routes', 'api', 'v1'));
+		const mutating: string[] = [];
+		for (const f of files) {
+			const route = '/' + path.dirname(path.relative('src/routes', f)).split(path.sep).join('/');
+			for (const m of readFileSync(f, 'utf8').matchAll(/export const (POST|PATCH|DELETE|PUT)\b/g)) mutating.push(`${m[1]} ${route}`);
+		}
+		const missing = mutating.filter((r) => !covered.has(r) && !EXEMPT[r]);
+		expect(missing, 'mutating routes without an audit scenario').toEqual([]);
+	});
+});
