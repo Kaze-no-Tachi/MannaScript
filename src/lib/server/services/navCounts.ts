@@ -43,13 +43,8 @@ export async function usersNeedingTwoFactor() {
 
 /** The off-site copy is failing or more than two days old (only when an off-site target is set). */
 export async function offsiteBackupProblem() {
-	if (!config.s3.configured) return false;
-	const [last] = (await db.execute<{ at: string; ok: boolean }>(sql`
-		select at, coalesce((meta->>'uploaded')::boolean, false) as ok from audit_log where action = 'backup' order by id desc limit 1`)).rows;
-	const [good] = (await db.execute<{ at: string }>(sql`
-		select at from audit_log where action = 'backup' and (meta->>'uploaded')::boolean order by id desc limit 1`)).rows;
-	if (!last || !last.ok || !good) return true;
-	return Date.now() - new Date(good.at).getTime() > 48 * 3600_000;
+	const s = await (await import('./backup')).offsiteStatus();
+	return s.configured && s.problem;
 }
 
 export async function navCounts(a: Actor): Promise<NavCounts> {

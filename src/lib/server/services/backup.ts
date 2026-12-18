@@ -9,7 +9,9 @@
 import { error } from '@sveltejs/kit';
 import { sql } from 'drizzle-orm';
 import { spawn } from 'node:child_process';
-import { createReadStream } from 'node:fs';
+import { createReadStream, createWriteStream } from 'node:fs';
+import { Readable } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
 import { mkdir, readdir, rename, rm, stat, writeFile, mkdtemp } from 'node:fs/promises';
 import path from 'node:path';
 import { db } from '../db';
@@ -74,7 +76,7 @@ export async function listBackupsRaw(): Promise<BackupInfo[]> {
 
 export async function listBackups(actor: Actor | null) {
 	requireAny(actor, 'admin.settings');
-	return { backups: await listBackupsRaw(), retentionDays: config.backupRetentionDays, offsite: config.s3.configured };
+	return { backups: await listBackupsRaw(), retentionDays: config.backupRetentionDays, offsite: config.s3.configured, offsiteStatus: await offsiteStatus() };
 }
 
 /** Makes a backup now. kind: scheduled | manual | pre-restore */
@@ -89,31 +91,85 @@ export async function createBackup(kind: 'scheduled' | 'manual' | 'pre-restore' 
 	await rename(`${dump}.partial`, dump);
 	await rename(`${photos}.partial`, photos);
 	let uploaded = false;
+	let offsite: { encrypted: boolean; bytes: number } | null = null;
+	let offsiteError: string | null = null;
 	if (config.s3.configured) {
-		try {
-			await uploadOffsite([dump, photos]);
-			uploaded = true;
-		} catch (e) {
-			console.error('[backup] off-site copy failed:', (e as Error).message);
+		if (!validRecipient(config.s3.ageRecipient)) {
+			// Never send an unencrypted copy of the church book to someone else's storage.
+			offsiteError = 'no_age_recipient';
+			console.error('[backup] off-site copy refused: set BACKUP_AGE_RECIPIENT to an age public key (age1...).');
+		} else {
+			try {
+				offsite = { encrypted: true, bytes: await uploadOffsite([dump, photos], config.s3.ageRecipient) };
+				uploaded = true;
+			} catch (e) {
+				offsiteError = 'upload_failed';
+				console.error('[backup] off-site copy failed:', (e as Error).message);
+			}
 		}
 	}
 	const removed = await pruneBackups();
-	await audit(db, actor ?? { userId: 'system', name: 'Nightly backup', ip: null }, { action: 'backup', entity: 'backup', entityId: name, meta: { kind, uploaded, removed } });
-	return { name, uploaded, removed };
+	await audit(db, actor ?? { userId: 'system', name: 'Nightly backup', ip: null }, { action: 'backup', entity: 'backup', entityId: name, meta: { kind, uploaded, removed, ...(offsite ?? {}), ...(offsiteError ? { offsiteError } : {}) } });
+	return { name, uploaded, removed, offsiteError };
 }
 
-async function uploadOffsite(files: string[]) {
+export const validRecipient = (r: string) => /^age1[02-9ac-hj-np-z]{58}$/.test(r);
+
+/** Encrypts a file to the age recipient, streaming, next to the original as <file>.age. */
+export async function encryptFile(file: string, recipient: string) {
+	const { Encrypter } = await import('age-encryption');
+	const e = new Encrypter();
+	e.addRecipient(recipient);
+	const out = `${file}.age`;
+	const input = Readable.toWeb(createReadStream(file)) as unknown as ReadableStream<Uint8Array>;
+	const encrypted = await e.encrypt(input);
+	await pipeline(Readable.fromWeb(encrypted as unknown as import('node:stream/web').ReadableStream), createWriteStream(out));
+	return out;
+}
+
+/** Encrypts each file and uploads the encrypted copy. Returns the bytes uploaded. */
+async function uploadOffsite(files: string[], recipient: string) {
 	const { S3Client } = await import('@aws-sdk/client-s3');
 	const { Upload } = await import('@aws-sdk/lib-storage');
 	const client = new S3Client({
 		region: config.s3.region,
 		endpoint: config.s3.endpoint || undefined,
 		forcePathStyle: Boolean(config.s3.endpoint),
-		credentials: { accessKeyId: config.s3.accessKeyId, secretAccessKey: config.s3.secretAccessKey }
+		credentials: { accessKeyId: config.s3.accessKeyId, secretAccessKey: config.s3.secretAccessKey },
+		// Plain uploads that every S3-compatible store accepts (R2, B2, MinIO).
+		requestChecksumCalculation: 'WHEN_REQUIRED',
+		responseChecksumValidation: 'WHEN_REQUIRED'
 	});
+	let bytes = 0;
 	for (const f of files) {
-		await new Upload({ client, params: { Bucket: config.s3.bucket, Key: config.s3.prefix + path.basename(f), Body: createReadStream(f) } }).done();
+		const enc = await encryptFile(f, recipient);
+		try {
+			bytes += (await stat(enc)).size;
+			await new Upload({ client, params: { Bucket: config.s3.bucket, Key: config.s3.prefix + path.basename(enc), Body: createReadStream(enc) } }).done();
+		} finally {
+			await rm(enc, { force: true });
+		}
 	}
+	return bytes;
+}
+
+/** For Settings > Backups and the warning: the last off-site copy, and whether there is a problem. */
+export async function offsiteStatus() {
+	if (!config.s3.configured) return { configured: false as const };
+	const [good] = (await db.execute<{ at: string; meta: Record<string, unknown> }>(sql`
+		select at, meta from audit_log where action = 'backup' and (meta->>'uploaded')::boolean order by id desc limit 1`)).rows;
+	const [last] = (await db.execute<{ at: string; meta: Record<string, unknown> }>(sql`select at, meta from audit_log where action = 'backup' order by id desc limit 1`)).rows;
+	const recipientSet = validRecipient(config.s3.ageRecipient);
+	const lastGood = good ? { at: new Date(good.at).toISOString(), bytes: Number(good.meta.bytes ?? 0) || null, encrypted: good.meta.encrypted === true } : null;
+	const stale = !lastGood || Date.now() - Date.parse(lastGood.at) > 48 * 3600_000;
+	const lastFailed = last && !(last.meta.uploaded === true);
+	return {
+		configured: true as const,
+		recipientSet,
+		lastGood,
+		lastError: lastFailed ? String(last.meta.offsiteError ?? 'upload_failed') : null,
+		problem: !recipientSet || stale || Boolean(lastFailed)
+	};
 }
 
 /** Deletes backups older than the retention period. Always keeps the newest one. */
@@ -226,4 +282,37 @@ DELETE FROM public.session;
 export async function restoreBackup(actor: Actor | null, name: string) {
 	const a = requireAny(actor, 'admin.settings');
 	return restoreBackupRaw(name, a);
+}
+
+/**
+ * Once a day while the off-site copy has a problem (no key, failing, or the last good copy more than
+ * two days old), email every active administrator, if email is set up. Returns how many were emailed.
+ */
+export async function backupWarningMail(now = new Date()) {
+	const s = await offsiteStatus();
+	if (!s.configured || !s.problem) return { sent: 0, reason: 'no_problem' as const };
+	const { resolveMailConfig, sendMail } = await import('../mail');
+	if (!(await resolveMailConfig())) return { sent: 0, reason: 'no_email' as const };
+	const day = now.toISOString().slice(0, 10);
+	const [row] = (await db.execute<{ value: { sentOn?: string } }>(sql`select value from setting where key = 'backup_warning'`)).rows;
+	if (row?.value?.sentOn === day) return { sent: 0, reason: 'already_sent' as const };
+	const admins = (await db.execute<{ email: string; name: string }>(sql`
+		select distinct u.email, u.name from "user" u join user_role ur on ur.user_id = u.id join role r on r.id = ur.role_id
+		where u.active and 'admin.settings' = any(r.permissions)`)).rows;
+	const why = !s.recipientSet
+		? 'Off-site copies are not being made because no encryption key is set (BACKUP_AGE_RECIPIENT).'
+		: s.lastGood
+			? `The last good off-site copy was made ${s.lastGood.at.slice(0, 16).replace('T', ' ')} UTC.`
+			: 'No backup has reached off-site storage yet.';
+	let sent = 0;
+	for (const a of admins) {
+		const ok = await sendMail({
+			to: a.email,
+			subject: 'MannaScript: the off-site backup needs attention',
+			text: `${a.name},\n\n${why}\n\nBackups on the server itself are still being made, but a fire or a failed disk would take them too. Open Settings > Backups in MannaScript for details.\n\nYou will get this email once a day until it is fixed.\n`
+		});
+		if (ok) sent++;
+	}
+	await db.execute(sql`insert into setting (key, value) values ('backup_warning', ${JSON.stringify({ sentOn: day })}::jsonb) on conflict (key) do update set value = excluded.value, updated_at = now()`);
+	return { sent, reason: 'sent' as const };
 }

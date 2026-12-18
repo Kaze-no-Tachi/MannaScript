@@ -162,6 +162,10 @@ export const config = {
 		},
 		get configured() {
 			return Boolean(env('S3_BUCKET') && env('S3_ACCESS_KEY_ID') && env('S3_SECRET_ACCESS_KEY'));
+		},
+		/** age public key (age1...) that off-site copies are encrypted to. The private key never comes near the server. */
+		get ageRecipient() {
+			return env('BACKUP_AGE_RECIPIENT');
 		}
 	}
 };

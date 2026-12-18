@@ -68,7 +68,7 @@ COPY drizzle ./drizzle
 COPY fonts ./fonts
 COPY templates ./templates
 COPY import-presets ./import-presets
-COPY scripts/migrate.mjs ./scripts/migrate.mjs
+COPY scripts/migrate.mjs scripts/restore-offsite.mjs ./scripts/
 RUN mkdir -p /data/photos /backups && chown -R node:node /data /backups
 USER node
 EXPOSE 3000

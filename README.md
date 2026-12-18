@@ -119,7 +119,8 @@ Import people first, then giving. Importing envelope numbers with people needs s
 
 - A backup runs **every night at 2 AM** (change with `BACKUP_CRON`) and is kept for **30 days** (`BACKUP_RETENTION_DAYS`). Each backup holds the whole database and every photo, and is stored in the `backups` Docker volume.
 - **Administration → Backups** lists them and has **Back up now**.
-- **Off-site copy (recommended):** fill in the `S3_...` lines in `.env` with a Backblaze B2, Cloudflare R2 or other S3-compatible bucket, and every backup is copied there too.
+- **Off-site copy (recommended):** fill in the `S3_...` lines in `.env` with a Backblaze B2, Cloudflare R2 or other S3-compatible bucket, and set `BACKUP_AGE_RECIPIENT` to an [age](https://age-encryption.org) public key. Every backup is then encrypted to that key and copied there. Without the key MannaScript refuses to upload (the church book never leaves unencrypted) and Settings → Backups says what to set. Make the key pair on your own computer, not the server: `age-keygen -o mannascript-backup-key.txt` prints the public key (`age1...`) for `.env`; keep the key file itself offline, in two places (for example a USB stick in the church safe and a password manager).
+- **Settings → Backups** shows the last off-site copy, its size and whether it was encrypted. If the last good copy is more than 2 days old, it shows a warning (and a mark on the menu), and administrators get an email once a day until it is fixed, if email is set up.
 - To copy backups off the machine by hand:
   ```
   docker compose cp app:/backups ./backups-copy
@@ -131,7 +132,13 @@ Import people first, then giving. Importing envelope numbers with people needs s
 2. Choose **Restore** next to the backup you want, and type its name to confirm.
 3. MannaScript first makes a safety backup of the current data, then puts back everything from the chosen backup. Everyone is signed out. The audit log keeps its record of what happened in between.
 
-**Restoring onto a new computer** (after a disk failure, for example): install MannaScript there as above, copy your backup files into its backups volume, then restore from the admin screen:
+**Restoring an encrypted off-site copy** (the server is gone, or for the quarterly drill): set up a fresh MannaScript folder with the same `.env` (S3 settings, passwords), bring the private key file on a USB stick, and run:
+```
+scripts/restore-offsite.sh /media/usb/mannascript-backup-key.txt latest
+```
+It starts the database, downloads the newest copy (or the one you name), decrypts it in a one-off container with the key mounted read-only, puts back the database and photos, runs migrations and starts MannaScript. The key is never copied onto the server; take the stick away afterwards.
+
+**Restoring onto a new computer from local copies** (after a disk failure, for example): install MannaScript there as above, copy your backup files into its backups volume, then restore from the admin screen:
 ```
 docker compose cp ./backups-copy/. app:/backups/
 ```

@@ -39,6 +39,21 @@
 
 <svelte:head><title>Backups · MannaScript</title></svelte:head>
 <p class="muted">A backup runs every night and is kept for {data.retentionDays} days{data.offsite ? ', with a copy in off-site storage' : ''}. Each backup has the whole database and every photo.</p>
+{#if data.offsiteStatus.configured}
+	{@const o = data.offsiteStatus}
+	{#if !o.recipientSet}
+		<p class="alert error" role="alert"><strong>Off-site copies are not being made.</strong> They are encrypted before they leave this server, and no key is set. Make an age key pair on your own computer (see docs/DEPLOY.md), put the public key (it starts with age1) in <code>BACKUP_AGE_RECIPIENT</code> in <code>.env</code>, and restart. Keep the private key off this server.</p>
+	{:else if o.problem}
+		<p class="alert warn" role="alert"><strong>The off-site copy needs attention.</strong> {o.lastGood ? `The last good copy was made ${fmtDateTime(o.lastGood.at)}.` : 'No copy has reached off-site storage yet.'}{o.lastError === 'upload_failed' ? ' The last upload failed: check the S3 settings and the bucket.' : ''} Administrators get an email about this once a day while it lasts.</p>
+	{/if}
+	<div class="card offsite" aria-label="Off-site copy">
+		<div><div class="lbl">Last off-site copy</div><div>{o.lastGood ? fmtDateTime(o.lastGood.at) : 'None yet'}</div></div>
+		<div><div class="lbl">Size</div><div>{o.lastGood?.bytes ? mb(o.lastGood.bytes) : '–'}</div></div>
+		<div><div class="lbl">Encrypted</div><div>{o.lastGood ? (o.lastGood.encrypted ? 'Yes (age)' : 'No') : '–'}</div></div>
+	</div>
+{:else}
+	<p class="alert info">No off-site storage is set. A fire or a failed disk would take these backups with it. See the S3 and BACKUP_AGE_RECIPIENT settings in docs/DEPLOY.md.</p>
+{/if}
 {#if msg}<p class="alert ok" role="status">{msg}</p>{/if}
 {#if error && !restoring}<p class="alert error" role="alert">{error}</p>{/if}
 <div><button class="btn primary" type="button" onclick={backup} disabled={busy}>{busy ? 'Working…' : 'Back up now'}</button></div>
@@ -61,3 +76,7 @@
 		<button class="btn primary" type="submit" disabled={busy || typed !== restoring}>{busy ? 'Restoring…' : 'Restore'}</button>
 	</form>
 </Modal>
+
+<style>
+	.offsite { display: flex; flex-wrap: wrap; gap: 2rem; margin: 1rem 0; }
+</style>
