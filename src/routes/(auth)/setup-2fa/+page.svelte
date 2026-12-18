@@ -27,9 +27,9 @@
 	</form>
 {:else}
 	{#if data.required}
-		<p class="alert info">Your role can see giving records, so two-factor sign-in is required before you can continue.</p>
+		<p class="alert info">Your administrator requires two-factor sign-in for this account. Set it up to continue.</p>
 	{/if}
-	<p class="muted">You will need a phone with an authenticator app.</p>
+	<p class="muted">Two-factor sign-in asks for a 6-digit code from your phone each time you sign in, so a stolen password alone is not enough. You will need an authenticator app.</p>
 	{#if form?.message}<p class="alert error" role="alert">{form.message}</p>{/if}
 	<form method="POST" action="?/start">
 		<div class="field">
@@ -39,6 +39,7 @@
 		<button class="btn primary" type="submit">Start</button>
 	</form>
 {/if}
+{#if !data.required}<a href="/settings">Back to settings</a>{/if}
 <form method="POST" action="/sign-out"><button class="linkbtn" type="submit">Sign out</button></form>
 
 <style>

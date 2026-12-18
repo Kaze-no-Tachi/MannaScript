@@ -8,3 +8,6 @@ build/
 /photos/
 playwright-report/
 test-results/
+
+test-results/
+playwright-report/

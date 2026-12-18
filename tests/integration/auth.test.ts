@@ -44,26 +44,23 @@ describe('sign-in', () => {
 	});
 });
 
-describe('two-factor for giving roles', () => {
-	it('blocks a giving role that has not set up TOTP from everything but the setup page', async () => {
+describe('two-factor sign-in, chosen per account', () => {
+	it('blocks an account that requires two-factor from everything but the setup page until it is set up', async () => {
 		const admin = await as('administrator');
-		const email = 'new-treasurer@test.example';
-		const password = 'treasurer-two-password';
-		const created = await admin.post('/api/v1/users', { name: 'New Treasurer', email, password, roleKeys: ['treasurer'] });
+		const email = 'required-2fa@test.example';
+		const password = 'required-2fa-password';
+		const created = await admin.post('/api/v1/users', { name: 'Required Twofactor', email, password, roleKeys: ['clerk'], twoFactorRequired: true });
 		expect(created.status).toBe(201);
 
 		const c = new Client(base());
-		const s = await c.signIn(email, password);
-		expect(s.ok).toBe(true);
-		const api = await c.get('/api/v1/giving-units');
+		expect((await c.signIn(email, password)).ok).toBe(true);
+		const api = await c.get('/api/v1/people');
 		expect(api.status).toBe(403);
 		expect(api.body.error).toMatch(/two-factor/i);
 		const page = await c.fetch('/members');
 		expect(page.status).toBe(303);
 		expect(page.headers.get('location')).toBe('/setup-2fa');
-		expect((await c.get('/api/v1/me')).status).toBe(403);
 
-		// Once enrolled, sign-in requires the code and then works.
 		const secret = await enrollTotp(email, password);
 		const c2 = new Client(base());
 		const noCode = await c2.signIn(email, password);
@@ -72,7 +69,37 @@ describe('two-factor for giving roles', () => {
 		expect((await c2.get('/api/v1/me')).status).toBe(401);
 		const c3 = new Client(base());
 		expect((await c3.signIn(email, password, secret)).ok).toBe(true);
-		expect((await c3.get('/api/v1/me')).status).toBe(200);
+		expect((await c3.get('/api/v1/people')).status).toBe(200);
+		// A required account cannot turn it off.
+		const off = await c3.form('/settings?/disableTwoFactor', { password });
+		expect(off.status).toBe(403);
+	});
+
+	it('lets an account without the requirement sign in without two-factor, even with a giving role', async () => {
+		const admin = await as('administrator');
+		const email = 'optional-2fa@test.example';
+		const password = 'optional-2fa-password';
+		expect((await admin.post('/api/v1/users', { name: 'Optional Twofactor', email, password, roleKeys: ['treasurer'] })).status).toBe(201);
+		const c = new Client(base());
+		const s = await c.signIn(email, password);
+		expect(s).toMatchObject({ ok: true, location: '/' });
+		expect((await c.get('/api/v1/giving-units')).status).toBe(200);
+		expect((await c.get('/api/v1/me')).body.twoFactorEnabled).toBe(false);
+	});
+
+	it('lets anyone turn two-factor on, and off again with their password', async () => {
+		const admin = await as('administrator');
+		const email = 'toggle-2fa@test.example';
+		const password = 'toggle-2fa-password';
+		await admin.post('/api/v1/users', { name: 'Toggle Twofactor', email, password, roleKeys: ['deacon'] });
+		const secret = await enrollTotp(email, password);
+		const c = new Client(base());
+		expect((await c.signIn(email, password, secret)).ok).toBe(true);
+		expect((await c.form('/settings?/disableTwoFactor', { password: 'wrong-password' })).status).toBe(400);
+		const off = await c.form('/settings?/disableTwoFactor', { password });
+		expect(off.status).toBe(303);
+		const again = new Client(base());
+		expect(await again.signIn(email, password)).toMatchObject({ ok: true, location: '/' });
 	});
 
 	it('refuses a wrong TOTP code', async () => {

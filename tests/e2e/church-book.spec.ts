@@ -1,0 +1,163 @@
+/**
+ * End to end, in a real browser, against the demo church (SEED_DEMO=true):
+ * 1. the clerk adds a member with a new household and a cropped photo;
+ * 2. the clerk records "received by letter" and a baptism;
+ * 3. the treasurer imports giving history and sees fund totals;
+ * 4. the clerk generates the pictorial directory PDF.
+ */
+import { test, expect, type Page } from '@playwright/test';
+import sharp from 'sharp';
+import * as OTPAuth from 'otpauth';
+import { writeFile, mkdir } from 'node:fs/promises';
+import path from 'node:path';
+import os from 'node:os';
+
+const PASSWORD = 'demo-password-1';
+const lastName = 'Playwrightson';
+
+async function signIn(page: Page, email: string) {
+	await page.goto('/sign-in');
+	await page.getByLabel('Email').fill(email);
+	await page.getByLabel('Password').fill(PASSWORD);
+	await page.getByRole('button', { name: 'Sign in' }).click();
+	await page.waitForURL((u) => !u.pathname.startsWith('/sign-in'));
+	await page.waitForLoadState('networkidle');
+}
+
+test.describe.configure({ mode: 'serial' });
+
+/** Clicks a button until its dialog opens (the first click can land before the page has finished loading). */
+async function openDialog(page: Page, button: string, dialog: string, exact = false) {
+	const dlg = page.getByRole('dialog', { name: dialog });
+	await expect(async () => {
+		if (!(await dlg.isVisible())) await page.getByRole('button', { name: button, exact }).click();
+		await expect(dlg).toBeVisible({ timeout: 2000 });
+	}).toPass({ timeout: 30_000 });
+	return dlg;
+}
+
+test('clerk adds a member with a household and a photo', async ({ page }) => {
+	const dir = path.join(os.tmpdir(), 'ms-e2e');
+	await mkdir(dir, { recursive: true });
+	const photo = path.join(dir, 'portrait.jpg');
+	await writeFile(photo, await sharp({ create: { width: 900, height: 600, channels: 3, background: { r: 176, g: 122, b: 31 } } }).jpeg().toBuffer());
+
+	await signIn(page, 'clerk@example.org');
+	await expect(page.getByRole('heading', { name: /Welcome/ })).toBeVisible();
+	await page.getByRole('link', { name: 'Members', exact: true }).first().click();
+	await expect(page.getByRole('heading', { name: 'Members' })).toBeVisible();
+	await page.getByRole('link', { name: 'Add member' }).click();
+
+	await page.waitForLoadState('networkidle');
+	await page.getByLabel('First name').fill('Tobias');
+	await page.getByLabel('Last name').fill(lastName);
+	await page.getByLabel('Mobile phone').fill('(812) 555-0190');
+	await page.getByLabel('Birth date').fill('1984-03-11');
+	await page.getByLabel('Gender').selectOption('male');
+	await page.getByLabel('Household name').fill(`${lastName} household`);
+	await page.getByLabel('Street').last().fill('12 Sample St');
+	await page.getByLabel('City').last().fill('Sampletown');
+
+	await page.getByLabel('Choose a photo').setInputFiles(photo);
+	await page.getByLabel('Zoom').fill('1.5');
+	await page.getByRole('button', { name: 'Save photo' }).click();
+	await expect(page.getByAltText('Cropped preview')).toBeVisible();
+
+	await page.getByRole('button', { name: 'Add person' }).click();
+	await expect(page.getByRole('heading', { name: `Tobias ${lastName}` })).toBeVisible();
+	await expect(page.getByText(`${lastName} household`).first()).toBeVisible();
+	const img = page.getByRole('img', { name: `Tobias ${lastName}` });
+	await expect(img).toHaveAttribute('src', /\/photos\/[0-9a-f-]+/);
+	const src = await img.getAttribute('src');
+	const res = await page.request.get(src!);
+	expect(res.headers()['content-type']).toBe('image/jpeg');
+});
+
+test('clerk records received by letter and a baptism', async ({ page }) => {
+	await signIn(page, 'clerk@example.org');
+	await page.goto('/members?q=' + lastName);
+	await page.getByRole('link', { name: `Tobias ${lastName}` }).click();
+
+	const dlg = await openDialog(page, 'Record an event', 'Record an event');
+	await dlg.getByLabel('What happened').selectOption('received_letter');
+	await dlg.getByLabel('Date', { exact: true }).fill('2026-11-08');
+	await dlg.getByLabel('Business meeting date (optional)').fill('2026-11-04');
+	await dlg.getByLabel('From which church').fill('Calvary Fictional Baptist Church, Sampleville, KY');
+	await dlg.getByRole('button', { name: 'Save to the church book' }).click();
+	await expect(page.getByText('Received by letter').first()).toBeVisible();
+	await expect(page.getByText('Voted at the business meeting of Nov 4, 2026')).toBeVisible();
+	await expect(page.locator('.chip', { hasText: 'Member' }).first()).toBeVisible();
+
+	const sp = await openDialog(page, 'Add', 'Add a spiritual record', true);
+	await sp.getByLabel('Record').selectOption('baptism');
+	await sp.getByLabel('Date', { exact: true }).fill('1999-08-01');
+	await sp.getByLabel('Church', { exact: true }).fill('Calvary Fictional Baptist Church, Sampleville, KY');
+	await sp.getByLabel('Baptized by').fill('Bro. Sample');
+	await sp.getByLabel('Baptized at another church').check();
+	await sp.getByRole('button', { name: 'Save' }).click();
+	await expect(page.getByText('Aug 1, 1999')).toBeVisible();
+	await expect(page.getByText('Baptized by Bro. Sample')).toBeVisible();
+});
+
+test('treasurer imports giving history and sees fund totals', async ({ page }) => {
+	await signIn(page, 'treasurer@example.org');
+	await page.getByRole('link', { name: 'Import', exact: true }).first().click();
+	await page.getByLabel('What is in the file').selectOption('giving');
+	await page.getByLabel('Where it came from').selectOption('servant-keeper-giving');
+	await page.getByLabel('CSV file').setInputFiles(path.join('tests', 'e2e', 'fixtures', 'giving-by-envelope-SAMPLE.csv'));
+	await expect(page.getByRole('heading', { name: '2. Match the columns' })).toBeVisible();
+	await expect(page.getByLabel('Field for Envelope Number')).toHaveValue('unit.envelopeNumber');
+	await page.getByRole('button', { name: 'Preview' }).click();
+	await expect(page.getByRole('heading', { name: '3. Preview' })).toBeVisible();
+	const contributions = page.getByRole('row', { name: /Contributions/ });
+	await expect(contributions).toContainText('5');
+	await page.getByRole('button', { name: /Import 5 rows/ }).click();
+	await expect(page.getByRole('heading', { name: 'Import finished' })).toBeVisible();
+
+	await page.goto('/reports?givingYear=2026#giving');
+	const row = page.getByRole('row', { name: /Christmas offering \(sample\)/ });
+	await expect(row).toContainText('$175.00');
+	await page.goto('/giving?q=214');
+	await page.getByRole('link', { name: /Sampleton/ }).first().click();
+	await expect(page.locator('.env', { hasText: '#214' })).toBeVisible();
+	await expect(page.getByText(/History through .* was imported from Servant Keeper/)).toBeVisible();
+});
+
+test('clerk generates the pictorial directory PDF', async ({ page }) => {
+	await signIn(page, 'clerk@example.org');
+	await page.getByRole('link', { name: 'Directory' }).first().click();
+	await expect(page.getByRole('heading', { name: 'Directory' })).toBeVisible();
+	await expect(page.getByText(`Tobias ${lastName}`)).toBeVisible();
+	const link = page.getByRole('link', { name: 'Pictorial directory (PDF)' });
+	const href = await link.getAttribute('href');
+	const res = await page.request.get(href!);
+	expect(res.status()).toBe(200);
+	expect(res.headers()['content-type']).toBe('application/pdf');
+	const body = await res.body();
+	expect(body.subarray(0, 5).toString()).toBe('%PDF-');
+	expect(body.length).toBeGreaterThan(20_000);
+});
+
+test('a deacon turns on two-factor sign-in from Settings', async ({ page }) => {
+	await signIn(page, 'deacon@example.org');
+	await page.goto('/settings');
+	await page.getByRole('link', { name: 'Turn on two-factor sign-in' }).click();
+	await page.getByLabel('Confirm your password').fill(PASSWORD);
+	await page.getByRole('button', { name: 'Start' }).click();
+	const secret = (await page.locator('code').first().textContent())!.trim();
+	const code = new OTPAuth.TOTP({ secret: OTPAuth.Secret.fromBase32(secret), digits: 6, period: 30 }).generate();
+	await page.getByLabel(/6-digit code/).fill(code);
+	await page.getByRole('button', { name: 'Turn on two-factor sign-in' }).click();
+	await expect(page.getByText('Two-factor sign-in is on.', { exact: false }).first()).toBeVisible();
+});
+
+test('the clerk never sees giving, and a phone-sized screen still works', async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	await signIn(page, 'clerk@example.org');
+	await page.getByRole('button', { name: 'Menu' }).click();
+	await expect(page.getByRole('link', { name: 'Giving' })).toHaveCount(0);
+	const res = await page.request.get('/giving');
+	expect(res.status()).toBe(403);
+	await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Members', exact: true }).click();
+	await expect(page.getByRole('heading', { name: 'Members' })).toBeVisible();
+});

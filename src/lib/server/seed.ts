@@ -104,12 +104,16 @@ async function seedDemo(tx: Tx) {
 	const spiritual: (typeof schema.spiritualRecord.$inferInsert)[] = [];
 	const methods = ['received_experience_baptism', 'received_letter', 'received_statement'] as const;
 	let idx = 0;
+	let adult = 0;
 	for (const p of people) {
 		idx++;
+		if (p.status === 'member' && p.role !== 'child') adult++;
 		const adultYear = p.birthYear + 12;
 		if (p.status === 'member') {
 			// People with scripted dismissals joined early; a few others joined this year.
-			const scripted = [7, 12, 20, 27].includes(idx) && p.role !== 'child';
+			// Scripted church book stories, each on a different adult member.
+			const story = p.role === 'child' ? 0 : ({ 3: 7, 6: 12, 9: 20, 12: 27 } as Record<number, number>)[adult] ?? 0;
+			const scripted = story > 0;
 			const y = scripted ? Math.max(adultYear, between(1985, 2010)) : idx % 9 === 4 && adultYear <= 2026 ? 2026 : Math.min(2024, Math.max(adultYear, between(1985, 2022)));
 			const type = p.birthYear > 2000 ? 'received_experience_baptism' : methods[idx % 3];
 			const date = y === 2026 ? day(2026, between(1, 11), between(1, 28)) : day(y, between(1, 12), between(1, 28));
@@ -118,16 +122,16 @@ async function seedDemo(tx: Tx) {
 			spiritual.push({ personId: p.id, type: 'salvation', eventDate: day(savedYear, between(1, 12), between(1, 28)), place: pick(['Sunday morning service', 'Revival meeting', 'Home visitation', 'Vacation Bible School', 'Sunday evening service']), byWhom: pick(['Bro. Example Pastor', 'Bro. Sample Deacon', 'a Sunday school teacher', null]) });
 			if (type === 'received_experience_baptism') spiritual.push({ personId: p.id, type: 'baptism', eventDate: date, place: church.name, byWhom: 'Bro. Example Pastor' });
 			else spiritual.push({ personId: p.id, type: 'baptism', eventDate: day(savedYear, between(1, 12), between(1, 28)), place: pick(OTHER_CHURCHES), elsewhere: true });
-			if (scripted && idx === 7) {
+			if (story === 7) {
 				events.push({ personId: p.id, type: 'dismissed_exclusion', eventDate: day(y + 3, 6, 14) });
 				events.push({ personId: p.id, type: 'received_restored', eventDate: day(y + 6, 1, 7) });
 			}
-			if (scripted && idx === 12) events.push({ personId: p.id, type: 'dismissed_death', eventDate: '2025-02-03' });
-			if (scripted && idx === 20) {
+			if (story === 12) events.push({ personId: p.id, type: 'dismissed_death', eventDate: '2025-02-03' });
+			if (story === 20) {
 				events.push({ personId: p.id, type: 'letter_requested', eventDate: '2026-08-02', church: OTHER_CHURCHES[3] });
 				events.push({ personId: p.id, type: 'dismissed_letter', eventDate: '2026-09-13', church: OTHER_CHURCHES[3], businessMeetingDate: '2026-09-09' });
 			}
-			if (scripted && idx === 27) events.push({ personId: p.id, type: 'dismissed_own_request', eventDate: '2024-05-05' });
+			if (story === 27) events.push({ personId: p.id, type: 'dismissed_own_request', eventDate: '2024-05-05' });
 		} else if (p.status === 'attender' && idx % 3 === 0 && p.birthYear < 2012) {
 			spiritual.push({ personId: p.id, type: 'salvation', eventDate: day(2026, between(1, 10), between(1, 28)), place: 'Sunday evening service', byWhom: 'Bro. Example Pastor' });
 		}
@@ -164,7 +168,7 @@ async function seedDemo(tx: Tx) {
 			.values({ kind: 'household', householdId: h.id, name: `${names.rows.map((x) => x.first_name).join(' and ')} ${h.surname}` })
 			.returning();
 		const env2025 = String(160 + i * 3);
-		const env2026 = i === 0 ? '214' : String(200 + i);
+		const env2026 = i === 0 ? '214' : String(230 + i);
 		units.push({ id: u.id, env2025, env2026, weekly: [12000, 24000, 5000, 8000, 15000, 3000, 20000][i % 7], check: i % 3 !== 1 });
 	}
 	const indiv = people.find((p) => p.role === 'child' && p.birthYear <= 2008);

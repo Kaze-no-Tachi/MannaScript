@@ -15,6 +15,13 @@
       "when": 1797562565192,
       "tag": "0001_audit_append_only",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797566562751,
+      "tag": "0002_two_factor_per_account",
+      "breakpoints": true
     }
   ]
 }

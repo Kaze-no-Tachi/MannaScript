@@ -12,9 +12,9 @@
 #table(
   columns: (1fr, auto),
   stroke: (x, y) => if y > 0 { (top: 0.5pt + line-color) },
-  inset: (x: 6pt, y: 7pt),
+  inset: (x: 6pt, y: 5pt),
   table.header([*On the roll, January 1*], align(right)[*#data.rollAtStart*]),
-  ..data.received.map(r => row([Received #r.label], r.count)).flatten(),
+  ..data.received.map(r => row([#r.label], r.count)).flatten(),
   [*Total received*], align(right)[*#data.totalReceived*],
   ..data.dismissed.map(r => row([#r.label], r.count)).flatten(),
   [*Total dismissed*], align(right)[*#data.totalDismissed*],
@@ -34,5 +34,5 @@
   }
 }
 
-#v(18pt)
+#v(4pt)
 #signature("Church Clerk" + if data.church.clerkName != "" [, #data.church.clerkName] else [])

@@ -16,6 +16,7 @@ export const load: LayoutServerLoad = async ({ locals, url }) => {
 			roleNames: a.roleNames,
 			perms: [...a.perms],
 			twoFactorEnabled: a.twoFactorEnabled,
+			twoFactorRequired: a.twoFactorRequired,
 			largeType: a.largeType,
 			idleMinutes: a.idleMinutes
 		},

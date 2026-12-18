@@ -20,6 +20,7 @@ export async function listUsers(actor: Actor | null) {
 			email: schema.user.email,
 			active: schema.user.active,
 			twoFactorEnabled: schema.user.twoFactorEnabled,
+			twoFactorRequired: schema.user.twoFactorRequired,
 			personId: schema.user.personId,
 			createdAt: schema.user.createdAt
 		})
@@ -45,7 +46,7 @@ async function roleIds(q: Q, keys: string[]) {
 /** Creates a user with an email and password login. No permission check: callers check. */
 export async function insertUser(
 	q: Q,
-	input: { name: string; email: string; password?: string | null; roleKeys: string[]; personId?: string | null },
+	input: { name: string; email: string; password?: string | null; roleKeys: string[]; personId?: string | null; twoFactorRequired?: boolean },
 	grantedBy: string | null
 ) {
 	const email = input.email.trim().toLowerCase();
@@ -54,7 +55,7 @@ export async function insertUser(
 	const id = randomUUID();
 	const [u] = await q
 		.insert(schema.user)
-		.values({ id, name: input.name.trim(), email, emailVerified: true, personId: input.personId ?? null })
+		.values({ id, name: input.name.trim(), email, emailVerified: true, personId: input.personId ?? null, twoFactorRequired: input.twoFactorRequired ?? false })
 		.returning();
 	await q.insert(schema.account).values({
 		id: randomUUID(),
@@ -76,7 +77,8 @@ export const userCreateSchema = z.object({
 	email: z.string().trim().email().max(200),
 	password: z.string().min(10).max(200).optional().nullable(),
 	roleKeys: z.array(z.string()).default([]),
-	personId: z.string().uuid().optional().nullable()
+	personId: z.string().uuid().optional().nullable(),
+	twoFactorRequired: z.boolean().optional()
 });
 
 export async function createUser(actor: Actor | null, input: z.infer<typeof userCreateSchema>) {
@@ -88,7 +90,7 @@ export async function createUser(actor: Actor | null, input: z.infer<typeof user
 			action: 'create',
 			entity: 'user',
 			entityId: u.id,
-			after: { id: u.id, name: u.name, email: u.email, roles: u.roles, active: u.active }
+			after: { id: u.id, name: u.name, email: u.email, roles: u.roles, active: u.active, twoFactorRequired: u.twoFactorRequired }
 		});
 		return u;
 	});
@@ -101,7 +103,8 @@ export const userUpdateSchema = z.object({
 	name: z.string().trim().min(1).max(120).optional(),
 	active: z.boolean().optional(),
 	roleKeys: z.array(z.string()).optional(),
-	personId: z.string().uuid().nullable().optional()
+	personId: z.string().uuid().nullable().optional(),
+	twoFactorRequired: z.boolean().optional()
 });
 
 async function snapshotUser(q: Q, id: string) {
@@ -112,7 +115,7 @@ async function snapshotUser(q: Q, id: string) {
 		.from(schema.userRole)
 		.innerJoin(schema.role, eq(schema.role.id, schema.userRole.roleId))
 		.where(eq(schema.userRole.userId, id));
-	return { id: u.id, name: u.name, email: u.email, active: u.active, personId: u.personId, twoFactorEnabled: u.twoFactorEnabled, roles: roles.map((r) => r.key).sort() };
+	return { id: u.id, name: u.name, email: u.email, active: u.active, personId: u.personId, twoFactorEnabled: u.twoFactorEnabled, twoFactorRequired: u.twoFactorRequired, roles: roles.map((r) => r.key).sort() };
 }
 
 export async function updateUser(actor: Actor | null, id: string, input: z.infer<typeof userUpdateSchema>) {
@@ -127,6 +130,7 @@ export async function updateUser(actor: Actor | null, id: string, input: z.infer
 				...(data.name !== undefined ? { name: data.name } : {}),
 				...(data.active !== undefined ? { active: data.active } : {}),
 				...(data.personId !== undefined ? { personId: data.personId } : {}),
+				...(data.twoFactorRequired !== undefined ? { twoFactorRequired: data.twoFactorRequired } : {}),
 				updatedAt: new Date()
 			})
 			.where(eq(schema.user.id, id));

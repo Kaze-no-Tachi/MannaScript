@@ -2,23 +2,140 @@
 
 The church book, kept for your generations.
 
-MannaScript is web-based church management software for independent Baptist churches: the membership roll, salvation and baptism records, giving by envelope number, and (later) Sunday school. Churches can self-host it with Docker for free or use paid hosting.
+MannaScript is church management software for independent Baptist churches: the membership roll, salvation and baptism records, households and family links, a pictorial directory, and giving records by envelope number. It runs on your own computer or a small server with Docker, and your church's data never leaves it.
 
-## Status
+**Status:** phase 1 (the church book, access control, giving records, Servant Keeper import, backups). Weekly giving entry and year-end statements come in phase 2.
 
-Planning. Phase 1 (membership, access control, giving records, Servant Keeper import, Docker install) has not been built yet.
+---
 
-## What's here
+## What you need
 
-| Path | What it is |
-| --- | --- |
-| `docs/PRD.md` | Product requirements, phases and decisions |
-| `docs/data-model.png` | Core data model |
-| `docs/mockups/` | Screen mockups as HTML (open in a browser) and PNG screenshots |
-| `brand/` | Logo files, colors, fonts and brand rules |
-| `prompts/phase-1-build.md` | The prompt that has Claude build and test phase 1 on its own |
-| `CLAUDE.md` | Standing rules Claude Code reads automatically in this repo |
+- A computer that stays on: a small office PC, a mini PC, or a rented server (1 GB of memory is plenty).
+- **Docker** installed on it. On Windows or a Mac, install *Docker Desktop* from docker.com. On Linux, install *Docker Engine* with the Compose plugin.
+- A copy of this folder.
 
-## Building phase 1
+## Install
 
-Open Claude Code at the root of this folder and paste the contents of `prompts/phase-1-build.md` (everything below the line).
+1. Open a terminal in this folder.
+2. Copy the settings file:
+   ```
+   cp .env.example .env
+   ```
+   (On Windows without Git Bash: copy `.env.example` and name the copy `.env`.)
+3. Open `.env` in a text editor and fill in every line marked **REQUIRED**:
+   - `POSTGRES_PASSWORD` and `APP_DB_PASSWORD`: two different long random passwords. You never type these again; just make them up and keep the file safe.
+   - `AUTH_SECRET`: another long random value (32 characters or more).
+   - `ADMIN_EMAIL` and `ADMIN_PASSWORD`: the first administrator's sign-in.
+   - `CHURCH_NAME`: your church's name.
+   - `BASE_URL`: the address people will use, for example `http://localhost:3000` or `https://book.yourchurch.org`.
+
+   A quick way to make random values: `openssl rand -base64 32`.
+4. Start it:
+   ```
+   docker compose up -d --build
+   ```
+   The first start takes a few minutes. When it is ready, open the `BASE_URL` address in a browser and sign in with `ADMIN_EMAIL` and `ADMIN_PASSWORD`.
+5. In **Administration → Church**, fill in the church address, pastor and clerk (they print on letters and reports). Then in **Administration → Users**, add a user for each person who will use MannaScript and give them a role.
+
+### Want to look around first?
+
+Put `SEED_DEMO=true` in `.env` before the first start. MannaScript then loads a made-up church (every name is obviously fictional) with one user per role, all with the password in `DEMO_PASSWORD`:
+`admin@example.org`, `pastor@example.org`, `clerk@example.org`, `treasurer@example.org`, `counter@example.org`, `superintendent@example.org`, `teacher@example.org`, `deacon@example.org`.
+To start over with real data later: `docker compose down -v` (this erases everything), set `SEED_DEMO=false`, and start again.
+
+### Secure web address (HTTPS)
+
+If people will reach MannaScript over the internet, use the built-in Caddy option, which gets a free certificate automatically:
+
+1. Point your domain (for example `book.yourchurch.org`) at the server, and open ports 80 and 443.
+2. In `.env`, set `DOMAIN=book.yourchurch.org` and `BASE_URL=https://book.yourchurch.org`.
+3. Start with: `docker compose --profile tls up -d --build`
+
+## Everyday use
+
+- **Members**: everyone the church keeps a record of. Add people with **Add member**, then open their page and use **Record an event** for how they were received or dismissed ("by experience and baptism", "by letter", "by statement", "restored"; "dismissed by letter", "death", "exclusion", "at own request"). Membership status and the church roll come from these events.
+- **Church roll**: the roll as of any date. **Reports** has the annual clerk's report (also as a PDF), birthdays and anniversaries, and giving by fund.
+- **Directory**: households with photos, and the pictorial directory PDF. Photos are cropped in the browser and are only ever shown to signed-in users.
+- **Giving**: giving units (households or individuals), envelope numbers by year, funds, and imported giving history. People without a giving role never see any of it.
+- **Settings**: large type, two-factor sign-in, and a download of everything you can see.
+
+Who can see what is set by roles: Administrator, Pastor, Clerk, Treasurer, Counter, Superintendent, Teacher, Deacon (read-only). An administrator can copy a role into a custom role and change it. Every change is written to an audit log that nobody can edit.
+
+### Two-factor sign-in
+
+Anyone can turn on two-factor sign-in in **Settings** (they need an authenticator app on their phone). An administrator can also require it for an account in **Administration → Users**. The Users list flags anyone who can see giving without two-factor. Turning it on for those accounts is strongly recommended.
+
+### Forgotten passwords
+
+In **Administration → Users**, choose **Password link** next to the person. Give them the link (it works once, for 48 hours). If SMTP email is set up in `.env`, the link is also emailed.
+
+## Import from Servant Keeper or a spreadsheet
+
+1. In Servant Keeper (or any program), export your people and families to a **CSV** file. Export giving history to a separate CSV file.
+2. In MannaScript, open **Import**.
+3. Choose what the file holds (*People and households* or *Giving history*) and where it came from (*Servant Keeper*, or *Another program*).
+4. Choose the file. MannaScript shows each column and guesses what it holds; correct any that are wrong, or set them to *Skip*.
+5. Press **Preview**. Nothing is saved yet. You see how many people, households, events and gifts will be added or changed, and any rows with problems, by line number.
+6. Press **Import**. Importing the same file again does not create duplicates, so you can fix problem rows and import again.
+
+Import people first, then giving. Importing envelope numbers with people needs someone with both a member-editing role and a giving role.
+
+> The Servant Keeper column names in `import-presets/` have **not yet been checked against a real Servant Keeper export**. If a column is not recognized, match it by hand on the import screen. See `docs/OPEN-ITEMS.md`.
+
+## Backups
+
+- A backup runs **every night at 2 AM** (change with `BACKUP_CRON`) and is kept for **30 days** (`BACKUP_RETENTION_DAYS`). Each backup holds the whole database and every photo, and is stored in the `backups` Docker volume.
+- **Administration → Backups** lists them and has **Back up now**.
+- **Off-site copy (recommended):** fill in the `S3_...` lines in `.env` with a Backblaze B2, Cloudflare R2 or other S3-compatible bucket, and every backup is copied there too.
+- To copy backups off the machine by hand:
+  ```
+  docker compose cp app:/backups ./backups-copy
+  ```
+
+## Restore
+
+1. Open **Administration → Backups**.
+2. Choose **Restore** next to the backup you want, and type its name to confirm.
+3. MannaScript first makes a safety backup of the current data, then puts back everything from the chosen backup. Everyone is signed out. The audit log keeps its record of what happened in between.
+
+**Restoring onto a new computer** (after a disk failure, for example): install MannaScript there as above, copy your backup files into its backups volume, then restore from the admin screen:
+```
+docker compose cp ./backups-copy/. app:/backups/
+```
+
+## Export everything
+
+**Settings → Download export** (or **Reports → Export**) gives a zip with one CSV file per table and all photos. What is in the zip depends on your role. Pastoral notes are never exported. The church can always leave with its data.
+
+## Upgrade
+
+```
+git pull
+docker compose up -d --build
+```
+Database changes are applied automatically on start. Take a backup first (**Back up now**) if you like a safety net.
+
+## Stop and start
+
+- Stop: `docker compose down` (your data stays in Docker volumes).
+- Start again: `docker compose up -d`.
+- See what is happening: `docker compose logs -f app`.
+
+---
+
+## For developers
+
+- Stack: TypeScript, SvelteKit 3 (adapter-node) serving the pages and a REST API under `/api/v1`, PostgreSQL 17 with Drizzle and versioned migrations, Better Auth with TOTP, pg-boss for jobs, sharp for photos, Typst for PDFs, Vitest and Playwright, pnpm.
+- Docs: `docs/PRD.md` (requirements), `docs/PLAN.md`, `docs/PROGRESS.md`, `docs/DECISIONS.md`, `docs/OPEN-ITEMS.md`.
+- Every permission is enforced in the services under `src/lib/server/services`, which both pages and API routes call. The access matrix is data in `src/lib/permissions.ts`.
+- The app connects to Postgres as a limited user that cannot alter tables or change the audit log. Migrations run separately as the owner (`scripts/migrate.mjs`, the `migrate` service).
+
+### Tests
+
+Everything runs in Linux containers next to a throwaway Postgres 17; you need only Docker.
+
+```
+scripts/test.sh               # type check, unit, integration and end-to-end tests
+scripts/test.sh integration   # one group: unit | integration | e2e | check
+scripts/smoke.sh              # builds the real stack on clean volumes, signs in, loads members, shuts down
+```

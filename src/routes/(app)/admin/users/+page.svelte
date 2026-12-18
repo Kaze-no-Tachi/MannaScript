@@ -6,6 +6,7 @@
 	let open = $state(false);
 	let editing = $state<(typeof data.users)[number] | null>(null);
 	let error = $state('');
+	let givingKeys = $derived(new Set(data.roles.filter((r) => r.giving).map((r) => r.key)));
 	let link = $state<{ url: string; emailed: boolean; who: string } | null>(null);
 
 	function start(u: (typeof data.users)[number] | null) {
@@ -20,9 +21,9 @@
 		const roleKeys = fd.getAll('roles').map(String);
 		try {
 			if (editing) {
-				await call('PATCH', `/api/v1/users/${editing.id}`, { name: String(fd.get('name')), active: fd.get('active') === 'on', roleKeys });
+				await call('PATCH', `/api/v1/users/${editing.id}`, { name: String(fd.get('name')), active: fd.get('active') === 'on', roleKeys, twoFactorRequired: fd.get('tfa') === 'on' });
 			} else {
-				const r = await call('POST', '/api/v1/users', { name: String(fd.get('name')), email: String(fd.get('email')), roleKeys });
+				const r = await call('POST', '/api/v1/users', { name: String(fd.get('name')), email: String(fd.get('email')), roleKeys, twoFactorRequired: fd.get('tfa') === 'on' });
 				link = { url: r.resetLink, emailed: false, who: r.user.name };
 			}
 			open = false;
@@ -46,7 +47,7 @@
 	</div>
 {/if}
 <div class="row" style="justify-content: space-between">
-	<p class="muted">Roles that can see giving require two-factor sign-in. Giving the Administrator a giving or pastoral role is a separate, deliberate grant.</p>
+	<p class="muted">Anyone can turn on two-factor sign-in in their Settings. You can also require it for an account. Giving the Administrator a giving or pastoral role is a separate, deliberate grant.</p>
 	<button class="btn primary" type="button" onclick={() => start(null)}>Add user</button>
 </div>
 <div class="table-wrap">
@@ -58,7 +59,7 @@
 					<th scope="row">{u.name}{#if !u.active} <span class="chip neutral">Disabled</span>{/if}</th>
 					<td>{u.email}</td>
 					<td>{u.roles.map((r) => r.name).join(', ') || '—'}</td>
-					<td>{u.twoFactorEnabled ? 'On' : 'Off'}</td>
+					<td>{u.twoFactorEnabled ? 'On' : 'Off'}{#if u.twoFactorRequired} <span class="chip neutral">Required</span>{/if}{#if !u.twoFactorEnabled && u.roles.some((r) => givingKeys.has(r.key))} <span class="chip warn">Sees giving without two-factor</span>{/if}</td>
 					<td class="row" style="gap: 12px"><button class="linkbtn" type="button" onclick={() => start(u)}>Edit</button><button class="linkbtn" type="button" onclick={() => reset(u)}>Password link</button></td>
 				</tr>
 			{/each}
@@ -74,9 +75,10 @@
 		<fieldset>
 			<legend>Roles</legend>
 			<div class="stack" style="gap: 6px">
-				{#each data.roles as r}<label class="checkbox"><input type="checkbox" name="roles" value={r.key} checked={editing?.roles.some((x) => x.key === r.key) ?? false} /> {r.name}{#if r.giving} <span class="chip warn">Giving: needs two-factor</span>{/if}</label>{/each}
+				{#each data.roles as r}<label class="checkbox"><input type="checkbox" name="roles" value={r.key} checked={editing?.roles.some((x) => x.key === r.key) ?? false} /> {r.name}{#if r.giving} <span class="chip warn">Sees giving</span>{/if}</label>{/each}
 			</div>
 		</fieldset>
+		<label class="checkbox"><input type="checkbox" name="tfa" checked={editing?.twoFactorRequired ?? false} /> Require two-factor sign-in for this account</label>
 		{#if editing}<label class="checkbox"><input type="checkbox" name="active" checked={editing.active} /> Can sign in</label>{/if}
 		<button class="btn primary" type="submit">Save</button>
 	</form>

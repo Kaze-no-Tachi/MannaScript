@@ -32,7 +32,7 @@
 				hid = householdId;
 			} else if (mode === 'new') {
 				const h = await call('POST', '/api/v1/households', {
-					name: String(fd.get('hName') ?? ''),
+					name: String(fd.get('hName') ?? '').trim() || `${String(fd.get('lastName') ?? '').trim()} household`,
 					address1: String(fd.get('hAddress1') ?? ''),
 					address2: String(fd.get('hAddress2') ?? ''),
 					city: String(fd.get('hCity') ?? ''),
@@ -90,7 +90,7 @@
 			</div>
 		{:else if mode === 'new'}
 			<div class="form-grid">
-				<div class="field"><label for="hName">Household name</label><input id="hName" name="hName" required value={lastName ? `${lastName} household` : ''} /></div>
+				<div class="field"><label for="hName">Household name</label><input id="hName" name="hName" placeholder="Uses the last name if left blank" value={lastName ? `${lastName} household` : ''} /></div>
 				<div class="field"><label for="hAddress1">Street</label><input id="hAddress1" name="hAddress1" /></div>
 				<div class="field"><label for="hAddress2">Apartment, unit</label><input id="hAddress2" name="hAddress2" /></div>
 				<div class="field"><label for="hCity">City</label><input id="hCity" name="hCity" /></div>

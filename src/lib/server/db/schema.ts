@@ -45,6 +45,8 @@ export const user = pgTable('user', {
 	createdAt: created(),
 	updatedAt: updated(),
 	twoFactorEnabled: boolean().default(false),
+	/** Set by an administrator: this account must use two-factor sign-in. Anyone may turn it on for themselves. */
+	twoFactorRequired: boolean().notNull().default(false),
 	/** Disabled users cannot sign in. Users are never hard-deleted. */
 	active: boolean().notNull().default(true),
 	/** Optional link to the person record for this user (used for teachers and later self-service). */

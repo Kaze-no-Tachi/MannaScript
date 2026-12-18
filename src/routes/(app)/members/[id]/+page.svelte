@@ -217,7 +217,7 @@
 					</div>
 				</div>
 			{:else}
-				<p class="muted">Nothing recorded yet.{#if data.can.edit} Use “Record an event” when they are received.{/if}</p>
+				<p class="muted">Nothing recorded yet.{#if data.can.edit}{' '}Use “Record an event” when they are received.{/if}</p>
 			{/each}
 		</section>
 
@@ -264,7 +264,7 @@
 		</section>
 
 		{#if data.lastChanged}
-			<p class="small muted">Last changed {fmtDate(new Date(data.lastChanged.at).toISOString().slice(0, 10))} by {data.lastChanged.userName ?? 'the system'}.{#if data.can.history} <a href="/members/{p.id}/history" style="font-weight: 600; text-decoration: none">View history</a>{/if}</p>
+			<p class="small muted">Last changed {fmtDate(new Date(data.lastChanged.at).toISOString().slice(0, 10))} by {data.lastChanged.userName ?? 'the system'}.{#if data.can.history}{' '}<a href="/members/{p.id}/history" style="font-weight: 600; text-decoration: none">View history</a>{/if}</p>
 		{/if}
 	</div>
 </div>

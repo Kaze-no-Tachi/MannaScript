@@ -21,8 +21,10 @@ export interface Actor {
 	roleNames: string[];
 	idleMinutes: number;
 	twoFactorEnabled: boolean;
-	/** Holds a giving permission but has not set up two-factor: only the setup page is allowed. */
+	/** An administrator requires two-factor for this account and it is not set up yet: only the setup page is allowed. */
 	needsTwoFactorSetup: boolean;
+	/** Two-factor is required for this account (set per account by an administrator). */
+	twoFactorRequired: boolean;
 	sessionId: string | null;
 	largeType: boolean;
 	personId: string | null;
@@ -41,6 +43,7 @@ export function systemActor(perms: Permission[] = []): Actor {
 		idleMinutes: 60,
 		twoFactorEnabled: true,
 		needsTwoFactorSetup: false,
+		twoFactorRequired: false,
 		sessionId: null,
 		largeType: false,
 		personId: null,
@@ -75,7 +78,8 @@ export async function loadActor(
 		roleNames: roles.map((r) => r.name),
 		idleMinutes: idle,
 		twoFactorEnabled,
-		needsTwoFactorSetup: giving && !twoFactorEnabled,
+		needsTwoFactorSetup: u.twoFactorRequired && !twoFactorEnabled,
+		twoFactorRequired: u.twoFactorRequired,
 		sessionId: opts.sessionId ?? null,
 		largeType: u.largeType,
 		personId: u.personId,

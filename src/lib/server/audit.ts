@@ -16,6 +16,7 @@ export type AuditAction =
 	| 'sign_in_failed'
 	| 'sign_out'
 	| 'two_factor_enabled'
+	| 'two_factor_disabled'
 	| 'password_reset_link'
 	| 'password_reset'
 	| 'export'

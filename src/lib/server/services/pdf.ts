@@ -131,7 +131,7 @@ export async function clerkReportPdf(actor: Actor | null, year: number) {
 	const r = await clerkReport(a, year);
 	const church = await getChurch();
 	const group = (t: string, list: { name: string; date: string; church: string | null }[]) => ({
-		label: EVENT_LABEL[t].replace(/^Received /, '').replace(/^Restored$/, 'restored'),
+		label: EVENT_LABEL[t],
 		title: EVENT_LABEL[t],
 		count: list.length,
 		names: list.map((n) => ({ name: n.name, dateText: longDate(n.date), church: n.church }))
