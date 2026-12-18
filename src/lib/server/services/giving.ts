@@ -16,6 +16,12 @@ function dayBefore(d: string) {
 	return t.toISOString().slice(0, 10);
 }
 
+/**
+ * A gift counts toward totals, reports and statements once it is in a closed offering (batch), or when
+ * it came from imported history (no batch). Gifts in an open offering are pending. Use with alias c.
+ */
+export const COUNTED = sql.raw(`(c.deleted_at is null and (c.batch_id is null or exists (select 1 from giving_batch gb where gb.id = c.batch_id and gb.status = 'closed')))`);
+
 const envelope = z.string().trim().regex(/^[A-Za-z0-9-]{1,12}$/, 'Envelope numbers are letters, digits or dashes (up to 12).');
 
 // ---------------------------------------------------------------------------
@@ -104,8 +110,8 @@ export async function listUnits(actor: Actor | null, opts: { q?: string; year?: 
 	const rows = await db.execute<{ id: string; name: string; kind: string; active: boolean; envelope_number: string | null; total: string | null; gifts: number }>(sql`
 		select gu.id, gu.name, gu.kind, gu.active,
 			(select ea.envelope_number from envelope_assignment ea where ea.giving_unit_id = gu.id and ea.end_date is null limit 1) as envelope_number,
-			(select sum(c.amount_cents) from contribution c where c.giving_unit_id = gu.id and c.deleted_at is null and extract(year from c.gift_date) = ${year}) as total,
-			(select count(*)::int from contribution c where c.giving_unit_id = gu.id and c.deleted_at is null and extract(year from c.gift_date) = ${year}) as gifts
+			(select sum(c.amount_cents) from contribution c where c.giving_unit_id = gu.id and ${COUNTED} and extract(year from c.gift_date) = ${year}) as total,
+			(select count(*)::int from contribution c where c.giving_unit_id = gu.id and ${COUNTED} and extract(year from c.gift_date) = ${year}) as gifts
 		from giving_unit gu
 		where gu.deleted_at is null ${like ? sql`and (gu.name ilike ${like} or exists (select 1 from envelope_assignment ea where ea.giving_unit_id = gu.id and ea.envelope_number = ${opts.q!.trim()}))` : sql``}
 		order by nullif(regexp_replace(coalesce((select ea.envelope_number from envelope_assignment ea where ea.giving_unit_id = gu.id and ea.end_date is null limit 1), ''), '[^0-9]', '', 'g'), '')::int nulls last, gu.name`);
@@ -126,8 +132,13 @@ export async function getUnit(actor: Actor | null, id: string, year?: number) {
 	const contributions = await db.execute<{ id: string; gift_date: string; fund_id: string; fund_name: string; amount_cents: string; method: string; check_number: string | null; batch_ref: string | null; source: string; envelope_number: string | null; noncash_description: string | null; deductible: boolean }>(sql`
 		select c.id, c.gift_date, c.fund_id, f.name as fund_name, c.amount_cents, c.method, c.check_number, c.batch_ref, c.source, c.envelope_number, c.noncash_description, f.deductible
 		from contribution c join fund f on f.id = c.fund_id
-		where c.giving_unit_id = ${id} and c.deleted_at is null and extract(year from c.gift_date) = ${y}
+		where c.giving_unit_id = ${id} and ${COUNTED} and extract(year from c.gift_date) = ${y}
 		order by c.gift_date desc, f.sort_order, f.name`);
+	const pendingRows = await db.execute<{ id: string; gift_date: string; fund_name: string; amount_cents: string; method: string; check_number: string | null; batch_id: string; label: string }>(sql`
+		select c.id, c.gift_date, f.name as fund_name, c.amount_cents, c.method, c.check_number, c.batch_id, gb.label
+		from contribution c join fund f on f.id = c.fund_id join giving_batch gb on gb.id = c.batch_id
+		where c.giving_unit_id = ${id} and c.deleted_at is null and gb.status = 'open'
+		order by c.gift_date desc`);
 	const list = contributions.rows.map((c) => ({
 		id: c.id, giftDate: c.gift_date, fundId: c.fund_id, fundName: c.fund_name, amountCents: Number(c.amount_cents), method: c.method,
 		checkNumber: c.check_number, batchRef: c.batch_ref, source: c.source, envelopeNumber: c.envelope_number, noncashDescription: c.noncash_description, deductible: c.deductible
@@ -138,7 +149,7 @@ export async function getUnit(actor: Actor | null, id: string, year?: number) {
 		t.cents += c.amountCents;
 		totals.set(c.fundId, t);
 	}
-	const years = await db.execute<{ y: number }>(sql`select distinct extract(year from gift_date)::int as y from contribution where giving_unit_id = ${id} and deleted_at is null order by 1 desc`);
+	const years = await db.execute<{ y: number }>(sql`select distinct extract(year from c.gift_date)::int as y from contribution c where c.giving_unit_id = ${id} and ${COUNTED} order by 1 desc`);
 	const imported = await db.execute<{ through: string | null; at: string | null; source: string | null }>(sql`
 		select max(c.gift_date) as through, max(c.created_at)::date::text as at, min(c.source) as source from contribution c
 		where c.giving_unit_id = ${id} and c.deleted_at is null and c.source like 'import:%'`);
@@ -152,6 +163,8 @@ export async function getUnit(actor: Actor | null, id: string, year?: number) {
 		fundTotals: [...totals.values()].sort((a, b) => b.cents - a.cents),
 		totalCents: list.reduce((n, c) => n + c.amountCents, 0),
 		contributions: list,
+		/** Gifts in offerings that are still open: not in the totals until the offering is closed. */
+		pending: pendingRows.rows.map((r) => ({ id: r.id, giftDate: r.gift_date, fundName: r.fund_name, amountCents: Number(r.amount_cents), method: r.method, checkNumber: r.check_number, batchId: r.batch_id, batchLabel: r.label })),
 		imported: imported.rows[0]?.through ? imported.rows[0] : null
 	};
 }
@@ -326,7 +339,7 @@ export async function fundReport(actor: Actor | null, year: number) {
 	if (!Number.isInteger(year)) error(400, 'Pick a year.');
 	const rows = await db.execute<{ fund_id: string; name: string; deductible: boolean; m: number | null; y: number | null; cents: string | null }>(sql`
 		select f.id as fund_id, f.name, f.deductible, extract(month from c.gift_date)::int as m, extract(year from c.gift_date)::int as y, sum(c.amount_cents) as cents
-		from fund f left join contribution c on c.fund_id = f.id and c.deleted_at is null and extract(year from c.gift_date) in (${year}, ${year - 1})
+		from fund f left join contribution c on c.fund_id = f.id and ${COUNTED} and extract(year from c.gift_date) in (${year}, ${year - 1})
 		where f.deleted_at is null
 		group by f.id, f.name, f.deductible, f.sort_order, m, y
 		order by f.sort_order, f.name`);

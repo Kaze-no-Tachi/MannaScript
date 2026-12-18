@@ -68,6 +68,23 @@
 	<div class="stat"><div class="lbl">Total for {data.year}</div><div class="v">{fmtMoney(data.totalCents)}</div></div>
 </div>
 
+{#if data.pending.length}
+	<section class="card subtle" aria-labelledby="pending-h">
+		<h2 id="pending-h" style="margin-bottom: 4px">Pending (open offering)</h2>
+		<p class="small muted" style="margin-bottom: 12px">These gifts are in an offering that is still being counted. They join the totals when the offering is closed.</p>
+		<div class="table-wrap">
+			<table class="t">
+				<thead><tr><th scope="col">Date</th><th scope="col">Offering</th><th scope="col">Fund</th><th scope="col">Check no.</th><th scope="col" class="num">Amount</th></tr></thead>
+				<tbody>
+					{#each data.pending as g (g.id)}
+						<tr><td>{fmtDate(g.giftDate)}</td><td><a href="/batches/{g.batchId}">{g.batchLabel}</a></td><td>{g.fundName}</td><td>{g.checkNumber ?? ''}</td><td class="num">{fmtMoney(g.amountCents)}</td></tr>
+					{/each}
+				</tbody>
+			</table>
+		</div>
+	</section>
+{/if}
+
 <h2 style="margin: 4px 0 0">Contributions, newest first</h2>
 <div class="table-wrap">
 	<table class="t" style="min-width: 760px">
