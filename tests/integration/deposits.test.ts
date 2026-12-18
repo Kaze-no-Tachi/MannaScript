@@ -1,7 +1,30 @@
 /** Bank deposits: building, one deposit per item, locking, the difference after a void, and who may do what. */
 import { describe, it, expect, beforeAll } from 'vitest';
-import { as } from '../helpers/session';
+import { inflateRawSync } from 'node:zlib';
+import { as, userOf } from '../helpers/session';
 import { makeHousehold, makePerson } from '../helpers/fixtures';
+import { q } from '../helpers/db';
+
+/** One file out of a zip, read through the central directory (archiver streams sizes after the data). */
+function unzipFile(buf: Buffer, name: string): string | null {
+	const eocd = buf.lastIndexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06]));
+	let p = buf.readUInt32LE(eocd + 16);
+	for (let n = buf.readUInt16LE(eocd + 10); n > 0; n--) {
+		const method = buf.readUInt16LE(p + 10);
+		const size = buf.readUInt32LE(p + 20);
+		const nameLen = buf.readUInt16LE(p + 28);
+		const extraLen = buf.readUInt16LE(p + 30);
+		const commentLen = buf.readUInt16LE(p + 32);
+		const local = buf.readUInt32LE(p + 42);
+		if (buf.subarray(p + 46, p + 46 + nameLen).toString() === name) {
+			const start = local + 30 + buf.readUInt16LE(local + 26) + buf.readUInt16LE(local + 28);
+			const data = buf.subarray(start, start + size);
+			return (method === 8 ? inflateRawSync(data) : data).toString();
+		}
+		p += 46 + nameLen + extraLen + commentLen;
+	}
+	return null;
+}
 
 let fund: string;
 let unit: string;
@@ -69,6 +92,49 @@ describe('deposits', () => {
 		expect(after.difference).toMatchObject({ totalCents: -4000, deposited: { totalCents: 4000 } });
 		expect((await t.patch(`/api/v1/deposits/${d}/note`, { note: 'Returned check, see bank statement.' })).status).toBe(200);
 		expect((await counter.patch(`/api/v1/deposits/${d}/note`, { note: 'x' })).status).toBe(403);
+	});
+
+	it('keeps deposit totals, the deposit settings and deposit slips out of the audit log for anyone without giving access', async () => {
+		const t = await as('treasurer');
+		expect((await t.patch('/api/v1/settings/deposits', { accounts: ['General checking', 'Building fund savings'] })).status).toBe(200);
+		const b = await closedOffering(6100, 0);
+		const d = (await t.post('/api/v1/deposits', { depositDate: '2026-12-18', accountName: 'General checking' })).body.id;
+		expect((await t.put(`/api/v1/deposits/${d}/items`, { add: { offerings: [b] } })).status).toBe(200);
+		expect((await t.post(`/api/v1/deposits/${d}/deposited`, { depositDate: '2026-12-18' })).status).toBe(200);
+		// A printed slip writes this row (pdf.ts); written here so the test does not need Typst.
+		await q(`insert into audit_log (user_id, user_name, action, entity, entity_id, meta) values ($1, 'Treasurer', 'pdf', 'pdf', 'deposit_slip', $2)`, [userOf('treasurer').id, { depositId: d }]);
+		// The rows exist, with the totals in them.
+		const written = await q(`select entity, entity_id, after from audit_log where (entity = 'deposit' and entity_id = $1) or (entity = 'setting' and entity_id = 'deposits') or (entity = 'pdf' and entity_id = 'deposit_slip')`, [d]);
+		expect(written.some((r) => r.entity === 'deposit' && r.after?.totalCents === 6100)).toBe(true);
+		expect(written.some((r) => r.entity === 'setting')).toBe(true);
+		expect(written.some((r) => r.entity === 'pdf')).toBe(true);
+
+		// The administrator reads the audit log (audit.view) but holds no giving permission.
+		const admin = await as('administrator');
+		const isGiving = (r: { entity: string; entityId?: string | null; entity_id?: string | null }) => {
+			const id = r.entityId ?? r.entity_id ?? '';
+			return r.entity === 'deposit' || (r.entity === 'setting' && ['deposits', 'giving', 'statements'].includes(id)) || (r.entity === 'pdf' && ['deposit_slip', 'deposit_report', 'benefit_receipt', 'statement', 'statements', 'statement_preview'].includes(id));
+		};
+		const page = await admin.get('/api/v1/audit?limit=500');
+		expect(page.status).toBe(200);
+		expect(page.body.length).toBeGreaterThan(0);
+		expect(page.body.filter(isGiving)).toEqual([]);
+		for (const entity of ['deposit', 'setting', 'pdf']) {
+			const rows = (await admin.get(`/api/v1/audit?entity=${entity}&limit=500`)).body;
+			expect(rows.filter(isGiving), entity).toEqual([]);
+		}
+		expect((await admin.get(`/api/v1/audit?entity=deposit&entityId=${d}`)).body).toEqual([]);
+		// The settings page shows the rest of the log, without the totals.
+		const html = await (await admin.fetch('/settings/audit?entity=deposit')).text();
+		expect(html).not.toContain('6100');
+
+		// Nor in the full export's audit_log.csv.
+		const zip = await admin.fetch('/api/v1/export');
+		expect(zip.status).toBe(200);
+		const csv = unzipFile(Buffer.from(await zip.arrayBuffer()), 'audit_log.csv');
+		expect(csv).not.toBeNull();
+		expect(csv).not.toContain(d);
+		expect(csv).not.toMatch(/,deposit,|,deposit_slip,|,deposits,/);
 	});
 
 	it('keeps deposits to giving roles, and lists them by month', async () => {

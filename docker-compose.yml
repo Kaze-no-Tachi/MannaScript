@@ -31,8 +31,11 @@ services:
       SEED_DEMO: ${SEED_DEMO:-false}
       DEMO_PASSWORD: ${DEMO_PASSWORD:-demo-password-1}
       TZ: ${TZ:-America/Chicago}
-      # Where the real client IP comes from: none (the connection), caddy or cloudflare. See README.
+      # Where the real client IP comes from: none (the connection), caddy, cloudflare or traefik. See README.
       TRUSTED_PROXY: ${TRUSTED_PROXY:-none}
+      # Which proxy to believe: names, IPs or CIDR networks, comma-separated. Empty: the mode's default
+      # (cloudflared, caddy or dokploy-traefik).
+      TRUSTED_PROXY_HOST: ${TRUSTED_PROXY_HOST:-}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       BACKUP_ENABLED: ${BACKUP_ENABLED:-true}
