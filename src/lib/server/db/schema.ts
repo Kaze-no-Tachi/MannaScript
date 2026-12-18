@@ -659,6 +659,33 @@ export const faithPromise = pgTable(
 );
 
 /**
+ * A bank deposit: closed offerings and direct gifts taken to the bank together. Open while it is being
+ * built (items move in and out freely); deposited locks it, with the totals as deposited kept so a later
+ * void shows as a difference to explain.
+ */
+export const deposit = pgTable(
+	'deposit',
+	{
+		id: uuid().primaryKey().defaultRandom(),
+		depositDate: day().notNull(),
+		accountName: text(),
+		/** open | deposited */
+		status: text().notNull().default('open'),
+		bankReference: text(),
+		createdBy: text().notNull(),
+		depositedBy: text(),
+		depositedAt: ts(),
+		/** Totals when marked deposited. */
+		cashCents: bigint({ mode: 'number' }),
+		checkCents: bigint({ mode: 'number' }),
+		differenceNote: text(),
+		createdAt: created(),
+		updatedAt: updated()
+	},
+	(t) => [index().on(t.depositDate), check('deposit_status', sql`${t.status} in ('open','deposited')`)]
+);
+
+/**
  * A count: usually one service. The counter enters the expected cash and check totals first; the batch
  * closes only when the entries match them. Closed batches are locked; only the Treasurer reopens one, with a reason.
  */
@@ -680,6 +707,8 @@ export const givingBatch = pgTable(
 		closedAt: ts(),
 		reopenCount: integer().notNull().default(0),
 		notes: text(),
+		/** The bank deposit this closed offering went into (at most one). */
+		depositId: uuid().references(() => deposit.id),
 		createdAt: created(),
 		updatedAt: updated()
 	},
@@ -725,6 +754,8 @@ export const contribution = pgTable(
 		batchId: uuid().references(() => givingBatch.id),
 		/** Gifts typed as one entry (one envelope, several funds) share an entry id. */
 		entryId: uuid(),
+		/** For a direct gift (no offering): the bank deposit it went into (at most one). Offerings carry their own. */
+		depositId: uuid().references(() => deposit.id),
 		createdAt: created(),
 		updatedAt: updated(),
 		deletedAt: ts()

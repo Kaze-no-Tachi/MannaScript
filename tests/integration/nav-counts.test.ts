@@ -14,6 +14,8 @@ describe('menu badges', () => {
 	it('show the stale visitor count, the same number as the dashboard card', async () => {
 		await makePerson({ nonMemberStatus: 'visitor', firstVisitDate: '2026-01-04' });
 		const c = await as('pastor', true);
+		// Counts are cached for 60 seconds per user; any change the user saves clears theirs.
+		await c.patch('/api/v1/me/preferences', { largeType: false });
 		const html = await (await c.fetch('/', { headers: { accept: 'text/html' } })).text();
 		const card = html.match(/data-count="(\d+)" data-card="stale"/)![1];
 		expect(Number(card)).toBeGreaterThan(0);

@@ -47,6 +47,7 @@ interface Fx {
 	batch: string;
 	run: string;
 	group: string;
+	deposit: string;
 	visitor: string;
 }
 
@@ -166,6 +167,17 @@ const ROUTES: Entry[] = [
 	{ method: 'DELETE', route: '/api/v1/households/[id]/tags/[tagId]', path: (f) => `/api/v1/households/${f.household}/tags/${NONE}`, any: peopleEdit },
 	{ method: 'GET', route: '/api/v1/settings/tags', path: () => '/api/v1/settings/tags', any: peopleView },
 	{ method: 'PATCH', route: '/api/v1/settings/tags', path: () => '/api/v1/settings/tags', any: settings, body: {} },
+	{ method: 'GET', route: '/api/v1/deposits', path: () => '/api/v1/deposits', any: ['giving.batch', 'giving.entry', 'giving.view'] },
+	{ method: 'POST', route: '/api/v1/deposits', path: () => '/api/v1/deposits', any: ['giving.batch', 'giving.entry', 'giving.edit'], body: {} },
+	{ method: 'GET', route: '/api/v1/deposits/undeposited', path: () => '/api/v1/deposits/undeposited', any: ['giving.batch', 'giving.entry', 'giving.view'] },
+	{ method: 'GET', route: '/api/v1/deposits/[id]', path: () => `/api/v1/deposits/${NONE}`, any: ['giving.batch', 'giving.entry', 'giving.view'] },
+	{ method: 'DELETE', route: '/api/v1/deposits/[id]', path: () => `/api/v1/deposits/${NONE}`, any: ['giving.batch', 'giving.entry', 'giving.edit'] },
+	{ method: 'PUT', route: '/api/v1/deposits/[id]/items', path: () => `/api/v1/deposits/${NONE}/items`, any: ['giving.batch', 'giving.entry', 'giving.edit'], body: {} },
+	{ method: 'POST', route: '/api/v1/deposits/[id]/deposited', path: () => `/api/v1/deposits/${NONE}/deposited`, any: givingEdit, body: {} },
+	{ method: 'PATCH', route: '/api/v1/deposits/[id]/note', path: () => `/api/v1/deposits/${NONE}/note`, any: givingEdit, body: {} },
+	{ method: 'GET', route: '/api/v1/deposits/[id]/slip', path: () => `/api/v1/deposits/${NONE}/slip`, any: ['giving.batch', 'giving.entry', 'giving.view'] },
+	{ method: 'GET', route: '/api/v1/settings/deposits', path: () => '/api/v1/settings/deposits', any: ['giving.batch', 'giving.entry', 'giving.view'] },
+	{ method: 'PATCH', route: '/api/v1/settings/deposits', path: () => '/api/v1/settings/deposits', any: givingEdit, body: {} },
 	{ method: 'GET', route: '/api/v1/gifts', path: () => '/api/v1/gifts?from=2026-01-01&to=2026-12-31', any: ['giving.view', 'giving.entry'] },
 	{ method: 'POST', route: '/api/v1/gifts', path: () => '/api/v1/gifts', any: ['giving.entry'], body: {} },
 	{ method: 'GET', route: '/api/v1/givers', path: () => '/api/v1/givers?q=zzzz', any: ['giving.entry', 'giving.view'] },
@@ -268,6 +280,8 @@ const PAGES: Page[] = [
 	{ route: '/giving/funds', path: () => '/giving/funds', any: givingView },
 	{ route: '/groups', path: () => '/groups', any: ['groups.view', 'ss.view', 'ss.class'] },
 	{ route: '/groups/[id]', path: (f) => `/groups/${f.group}`, any: ['groups.view'], scoped: true },
+	{ route: '/giving/deposits', path: () => '/giving/deposits', any: ['giving.batch', 'giving.entry', 'giving.view'] },
+	{ route: '/giving/deposits/[id]', path: (f) => `/giving/deposits/${f.deposit}`, any: ['giving.batch', 'giving.entry', 'giving.view'] },
 	{ route: '/giving/offerings/direct', path: () => '/giving/offerings/direct', any: ['giving.view', 'giving.entry'] },
 	{ route: '/giving/faith-promise', path: () => '/giving/faith-promise', any: givingView },
 	{ route: '/giving/statements', path: () => '/giving/statements', any: givingView },
@@ -316,8 +330,9 @@ beforeAll(async () => {
 	const [c] = await q(`insert into contribution (giving_unit_id, fund_id, gift_date, amount_cents, method, source, envelope_number) values ($1, $2, '2026-02-01', 1000, 'cash', 'test', $3) returning id`, [unit.id, fundId, envelope]);
 	const run = (await clients.treasurer.post('/api/v1/statement-runs', { year: 2026 })).body.id;
 	const group = (await clients.clerk.post('/api/v1/groups', { name: 'Matrix ministry', kind: 'ministry' })).body.id;
+	const deposit = (await clients.treasurer.post('/api/v1/deposits', { depositDate: '2026-12-13' })).body.id;
 	const batch = (await clients.treasurer.post('/api/v1/batches', { batchDate: '2026-12-20', label: 'Matrix batch', expectedCashCents: 100, expectedCheckCents: 0 })).body.id;
-	fx = { person: p.id, household: h.id, event: ev.id, spiritual: sp.id, note: note.id, unit: unit.id, envelope, contribution: c.id, list: list.id, photo, batch, run, group, visitor: (await makePerson({ nonMemberStatus: 'visitor' })).id };
+	fx = { person: p.id, household: h.id, event: ev.id, spiritual: sp.id, note: note.id, unit: unit.id, envelope, contribution: c.id, list: list.id, photo, batch, run, group, deposit, visitor: (await makePerson({ nonMemberStatus: 'visitor' })).id };
 	for (const k of Object.keys(fx) as (keyof Fx)[]) if (!fx[k]) throw new Error('fixture missing: ' + k);
 });
 

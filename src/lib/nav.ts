@@ -1,7 +1,7 @@
 import type { Permission } from './permissions';
 import type { IconName } from './icons';
 
-export type CountKey = 'visitors' | 'followUp' | 'spiritual' | 'offerings' | 'users' | 'backups';
+export type CountKey = 'visitors' | 'followUp' | 'spiritual' | 'offerings' | 'gifts' | 'users' | 'backups';
 
 export interface NavLink {
 	href: string;
@@ -71,10 +71,11 @@ export const NAV_TREE: NavEntry[] = [
 		blurb: 'Giving units, offerings, statements and funds',
 		links: [
 			{ href: '/giving/offerings', label: 'Offerings', icon: 'layers', any: ['giving.batch', 'giving.entry', 'giving.view'], blurb: 'Counting each service’s offering', count: 'offerings', countText: 'open more than two days' },
-			{ href: '/giving/offerings/direct', label: 'Gifts outside offerings', icon: 'mail', any: ['giving.view', 'giving.entry'], blurb: 'Single gifts, for matching to bank deposits' },
+			{ href: '/giving/offerings/direct', label: 'Gifts outside offerings', icon: 'mail', any: ['giving.view', 'giving.entry'], blurb: 'Single gifts, for matching to bank deposits', count: 'gifts', countText: 'not yet in a deposit' },
 			{ href: '/giving/statements', label: 'Statements', icon: 'doc', any: ['giving.view'], blurb: 'Year-end and one-giver contribution statements' },
 			{ href: '/giving/faith-promise', label: 'Faith promise', icon: 'heart', any: ['giving.view'], blurb: 'Missions commitments and progress' },
-			{ href: '/giving/funds', label: 'Funds', icon: 'piggyBank', any: ['giving.view'], blurb: 'Where gifts go, and which are deductible' }
+			{ href: '/giving/funds', label: 'Funds', icon: 'piggyBank', any: ['giving.view'], blurb: 'Where gifts go, and which are deductible' },
+			{ href: '/giving/deposits', label: 'Deposits', icon: 'landmark', any: ['giving.batch', 'giving.entry', 'giving.view'], blurb: 'Counted money grouped for the bank, and what is not yet deposited' }
 		]
 	},
 	{ href: '/reports', label: 'Reports', icon: 'chart', any: ['people.view', 'giving.view'], blurb: 'Birthdays, the clerk’s report, giving by fund' },

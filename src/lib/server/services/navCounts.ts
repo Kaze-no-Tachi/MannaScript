@@ -7,12 +7,13 @@ import { sql } from 'drizzle-orm';
 import { db } from '../db';
 import { can, canAny, type Actor } from '../actor';
 import { followUpSummary } from './visits';
+import { undepositedGiftCount } from './deposits';
 import { needsBaptism } from './reports';
 import { getTwoFactorPolicy, twoFactorRequiredFor } from './securityPolicy';
 import { config } from '../config';
 import { hasGivingPermission } from '$lib/permissions';
 
-export type NavCounts = Partial<Record<'visitors' | 'followUp' | 'spiritual' | 'offerings' | 'users' | 'backups', number | '!'>>;
+export type NavCounts = Partial<Record<'visitors' | 'followUp' | 'spiritual' | 'offerings' | 'gifts' | 'users' | 'backups', number | '!'>>;
 
 const cache = new Map<string, { at: number; counts: NavCounts }>();
 const TTL = 60_000;
@@ -62,6 +63,7 @@ export async function navCounts(a: Actor): Promise<NavCounts> {
 	}
 	if (can(a, 'spiritual.view')) counts.spiritual = (await needsBaptism(a)).length;
 	if (canAny(a, 'giving.batch', 'giving.entry')) counts.offerings = await staleOfferings(a);
+	if (canAny(a, 'giving.batch', 'giving.entry')) counts.gifts = await undepositedGiftCount();
 	if (can(a, 'admin.users')) counts.users = await usersNeedingTwoFactor();
 	if (can(a, 'admin.settings') && (await offsiteBackupProblem())) counts.backups = '!';
 	cache.set(a.userId, { at: Date.now(), counts });

@@ -99,6 +99,13 @@
       "when": 1797610939031,
       "tag": "0013_tags",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1797611631441,
+      "tag": "0014_deposits",
+      "breakpoints": true
     }
   ]
 }

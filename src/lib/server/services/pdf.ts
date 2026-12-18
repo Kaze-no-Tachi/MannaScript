@@ -279,3 +279,23 @@ export async function groupRosterPdf(actor: Actor | null, groupId: string, photo
 	await logPdf(a, 'group_roster', { groupId, people: people.length, photos });
 	return { pdf, fileName: `${r.group.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}-roster.pdf` };
 }
+
+/** The deposit slip: currency, every check by number and amount, and the total, to copy onto the bank's slip. */
+export async function depositSlipPdf(actor: Actor | null, depositId: string) {
+	const { depositSlipData } = await import('./deposits');
+	const d = await depositSlipData(actor, depositId);
+	const church = await getChurch();
+	const pdf = await renderTypst('deposit-slip.typ', {
+		church,
+		dateText: longDate(d.deposit.depositDate),
+		account: d.deposit.accountName ?? '',
+		status: d.deposit.status === 'deposited' ? `Deposited${d.deposit.bankReference ? `, reference ${d.deposit.bankReference}` : ''}` : 'Not yet deposited',
+		cashCents: d.totals.cashCents,
+		checkCents: d.totals.checkCents,
+		totalCents: d.totals.totalCents,
+		checks: d.checks.map((c) => ({ checkNumber: c.checkNumber ?? '', amountCents: c.amountCents })),
+		items: d.items.map((i) => ({ label: i.label, dateText: longDate(i.date), cents: i.cashCents + i.checks.reduce((n, c) => n + c.amountCents, 0) }))
+	});
+	await logPdf(d.actor, 'deposit_slip', { depositId });
+	return { pdf, fileName: `deposit-slip-${d.deposit.depositDate}.pdf` };
+}

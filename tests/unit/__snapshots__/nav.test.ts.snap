@@ -26,7 +26,7 @@ exports[`the menu per role > renders the right tree for counter 1`] = `
 [
   "Dashboard",
   "Members",
-  "Offerings",
+  "Giving > Offerings, Deposits",
   "My account",
 ]
 `;
@@ -48,7 +48,7 @@ exports[`the menu per role > renders the right tree for pastor 1`] = `
   "People > Members, Visitors, Households, Directory, Groups",
   "Church book > Church roll, Spiritual records",
   "Visitation > Visits and follow-up, Visitation night sheet",
-  "Giving > Offerings, Gifts outside offerings, Statements, Faith promise, Funds",
+  "Giving > Offerings, Gifts outside offerings, Statements, Faith promise, Funds, Deposits",
   "Reports",
   "Settings > My account, Tags, Import",
 ]
@@ -79,7 +79,7 @@ exports[`the menu per role > renders the right tree for treasurer 1`] = `
   "People > Members, Visitors, Households, Directory",
   "Church roll",
   "Visits and follow-up",
-  "Giving > Offerings, Gifts outside offerings, Statements, Faith promise, Funds",
+  "Giving > Offerings, Gifts outside offerings, Statements, Faith promise, Funds, Deposits",
   "Reports",
   "Settings > My account, Tags, Import",
 ]

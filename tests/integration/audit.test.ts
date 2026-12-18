@@ -187,6 +187,20 @@ describe('audit log: one row per change', () => {
 		await step('/api/v1/settings/tags', 'administrator', 'PATCH', '/api/v1/settings/tags', { inPrintedDirectory: false }, { entity: 'setting', action: 'update', entityId: 'tags' });
 	});
 
+	it('records deposits: started, items moved, deposited, noted, removed, and the account list', async () => {
+		const t = await as('treasurer');
+		const fund = (await t.post('/api/v1/funds', { name: 'Audit deposit fund ' + fake('x') })).body.id;
+		const u = (await t.post('/api/v1/giving-units', { kind: 'household', householdId: ids.household2, name: 'Audit deposit family' })).body.id;
+		const g = (await t.post('/api/v1/gifts', { givingUnitId: u, giftDate: '2026-12-01', gifts: [{ fundId: fund, amountCents: 1000 }] })).body;
+		await step('/api/v1/settings/deposits', 'treasurer', 'PATCH', '/api/v1/settings/deposits', { accounts: ['General checking'] }, { entity: 'setting', action: 'update', entityId: 'deposits' });
+		const d = await step('/api/v1/deposits', 'treasurer', 'POST', '/api/v1/deposits', { depositDate: '2026-12-02', accountName: 'General checking' }, { entity: 'deposit', action: 'create', before: null });
+		await step('/api/v1/deposits/[id]/items', 'treasurer', 'PUT', `/api/v1/deposits/${d.id}/items`, { add: { gifts: [g.entryId] } }, { entity: 'deposit', action: 'update', entityId: d.id });
+		await step('/api/v1/deposits/[id]/deposited', 'treasurer', 'POST', `/api/v1/deposits/${d.id}/deposited`, { depositDate: '2026-12-02' }, { entity: 'deposit', action: 'close', after: { status: 'deposited' } }, { status: 200 });
+		await step('/api/v1/deposits/[id]/note', 'treasurer', 'PATCH', `/api/v1/deposits/${d.id}/note`, { note: 'Matched to the statement.' }, { entity: 'deposit', action: 'update', after: { differenceNote: 'Matched to the statement.' } });
+		const e = (await t.post('/api/v1/deposits', { depositDate: '2026-12-03' })).body;
+		await step('/api/v1/deposits/[id]', 'treasurer', 'DELETE', `/api/v1/deposits/${e.id}`, undefined, { entity: 'deposit', action: 'delete' });
+	});
+
 	it('records batches, entries, sign-offs, closing and reopening', async () => {
 		const fund = (await (await as('treasurer')).post('/api/v1/funds', { name: 'Audit batch fund ' + fake('x') })).body.id;
 		await step('/api/v1/settings/giving', 'treasurer', 'PATCH', '/api/v1/settings/giving', { secondCounterRequired: false }, { entity: 'setting', action: 'update', entityId: 'giving', after: { secondCounterRequired: false } });
