@@ -47,8 +47,8 @@
 			<h1>{u.name}</h1>
 		</div>
 		<p class="muted" style="margin-top: 6px">
-			Giving unit{#if current} · Envelope {current.envelopeNumber} since {fmtDate(current.startDate)}{#if previous} (was {previous.envelopeNumber} until {fmtDate(previous.endDate)}){/if}{/if}
-			{#if data.people.length} · {#each data.people as p, i}<a href="/members/{p.id}" style="font-weight: 600; text-decoration: none">{p.name}</a>{i < data.people.length - 1 ? ' and ' : ''}{/each}{/if}
+			Giving unit{#if current}{' · '}Envelope {current.envelopeNumber} since {fmtDate(current.startDate)}{#if previous}{' '}(was {previous.envelopeNumber} until {fmtDate(previous.endDate)}){/if}{/if}
+			{#if data.people.length}{' · '}{#each data.people as p, i}<a href="/members/{p.id}" style="font-weight: 600; text-decoration: none">{p.name}</a>{i < data.people.length - 1 ? ' and ' : ''}{/each}{/if}
 		</p>
 	</div>
 	<div class="row">

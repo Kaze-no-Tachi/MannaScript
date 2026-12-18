@@ -9,7 +9,8 @@ export MSYS_NO_PATHCONV=1
 PROJECT=mannascript-smoke
 PORT="${SMOKE_PORT:-3100}"
 BASE="http://localhost:${PORT}"
-WORK="$(mktemp -d)"
+WORK=".smoke"
+rm -rf "$WORK" && mkdir -p "$WORK"
 ENV_FILE="$WORK/smoke.env"
 JAR="$WORK/cookies.txt"
 rand() { head -c 32 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 32; }
@@ -57,7 +58,7 @@ curl -fsS "$BASE/api/health" >/dev/null || fail "health endpoint did not answer"
 echo "healthy"
 
 step "Signing in as the seeded administrator"
-code="$(curl -s -o /dev/null -w '%{http_code}' -c "$JAR" -b "$JAR" \
+code="$(curl -s -o "$WORK/signin.html" -w '%{http_code}' -c "$JAR" -b "$JAR" \
 	-H "Origin: $BASE" -H 'Accept: text/html' \
 	--data-urlencode 'email=admin@example.org' --data-urlencode 'password=smoke-password-1' --data-urlencode 'next=/members' \
 	"$BASE/sign-in")"
@@ -65,13 +66,15 @@ code="$(curl -s -o /dev/null -w '%{http_code}' -c "$JAR" -b "$JAR" \
 echo "signed in"
 
 step "Loading the members list"
-page="$(curl -fsS -b "$JAR" -H 'Accept: text/html' "$BASE/members")" || fail "members page did not load"
-echo "$page" | grep -q '<h1>Members</h1>' || fail "members page has no Members heading"
-count="$(echo "$page" | grep -o '[0-9]* people\.' | head -1)"
+code="$(curl -sS -b "$JAR" -H 'Accept: text/html' -o "$WORK/members.html" -w '%{http_code}' "$BASE/members")" || fail "members page did not load"
+[ "$code" = "200" ] || fail "members page returned $code"
+# Read from files, not pipes: with pipefail, grep -q closing a pipe early counts as a failure.
+grep -q '<title>Members' "$WORK/members.html" || fail "members page did not render"
+count="$(grep -o -m1 '[0-9]* people\.' "$WORK/members.html" || true)"
 [ -n "$count" ] || fail "members page shows no people count"
 echo "members list loaded: $count"
-api="$(curl -fsS -b "$JAR" -H 'Accept: application/json' "$BASE/api/v1/people")" || fail "people API failed"
-echo "$api" | grep -q '"firstName"' || fail "people API returned no people"
+curl -fsS -b "$JAR" -H 'Accept: application/json' -o "$WORK/people.json" "$BASE/api/v1/people" || fail "people API failed"
+grep -q '"firstName"' "$WORK/people.json" || fail "people API returned no people"
 
 step "Memory in use"
 docker stats --no-stream --format '{{.Name}} {{.MemUsage}}' $("${COMPOSE[@]}" ps -q) || true

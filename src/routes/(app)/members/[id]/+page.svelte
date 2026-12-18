@@ -5,7 +5,7 @@
 	import StatusChip from '$lib/components/StatusChip.svelte';
 	import Modal from '$lib/components/Modal.svelte';
 	import PhotoCrop from '$lib/components/PhotoCrop.svelte';
-	import { EVENT_LABEL, RECEIVED_TYPES, DISMISSED_TYPES, ROLE_LABEL } from '$lib/churchbook';
+	import { EVENT_LABEL, RECEIVED_TYPES, DISMISSED_TYPES, ROLE_LABEL, STATUS_LABEL } from '$lib/churchbook';
 	import { fmtDate, fmtDateTime } from '$lib/format';
 	import { call } from '$lib/api';
 
@@ -161,7 +161,7 @@
 				{#each data.householdMembers as m}
 					<div class="row" style="gap: 10px; flex-wrap: nowrap">
 						<Avatar photoKey={m.photoKey} first={m.name} last={m.lastName} />
-						<div><a class="who" href="/members/{m.id}">{m.name}</a><div class="small muted">{[m.relation, ROLE_LABEL[m.householdRole]].filter(Boolean).join(' · ')}</div></div>
+						<div><a class="who" href="/members/{m.id}">{m.name}</a><div class="small muted">{[m.relation ?? ROLE_LABEL[m.householdRole], m.householdRole === 'head' ? 'Head of household' : STATUS_LABEL[m.status]].filter(Boolean).join(' · ')}</div></div>
 					</div>
 				{/each}
 			</div>
@@ -211,7 +211,7 @@
 							<div class="evt">{EVENT_LABEL[ev.type]}</div>
 							{#if data.can.edit}<button class="linkbtn small" type="button" onclick={() => removeEvent(ev.id)} aria-label="Remove {EVENT_LABEL[ev.type]}">Remove</button>{/if}
 						</div>
-						<div class="evd">{fmtDate(ev.eventDate)}{#if ev.church} · {ev.type.startsWith('received') ? 'From' : ev.type === 'letter_requested' ? 'From' : 'To'} {ev.church}{/if}{#if ev.notes} · {ev.notes}{/if}</div>
+						<div class="evd">{fmtDate(ev.eventDate)}{#if ev.church}{' · '}{ev.type.startsWith('received') ? 'From' : ev.type === 'letter_requested' ? 'From' : 'To'} {ev.church}{/if}{#if ev.notes}{' · '}{ev.notes}{/if}</div>
 						{#if ev.businessMeetingDate}<div class="small muted">Voted at the business meeting of {fmtDate(ev.businessMeetingDate)}</div>{/if}
 						{#if ev.type === 'dismissed_letter'}<a class="small" href="/api/v1/pdf/letter-of-transfer/{ev.id}" target="_blank" rel="noopener">Letter of transfer (PDF)</a>{/if}
 					</div>

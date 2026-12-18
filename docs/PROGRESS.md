@@ -1,18 +1,33 @@
 # Progress
 
-Plan: `docs/PLAN.md`. Tests run with `scripts/test.sh` (Docker only).
+Plan: `docs/PLAN.md`. Run everything with `scripts/test.sh` (needs only Docker) and `scripts/smoke.sh`.
 
-## Done
+## Milestones
 
-- **M1 Scaffold and Docker** (partial): SvelteKit 3 + adapter-node, brand tokens, bundled Inter and Libre Caslon Text, Dockerfile (Postgres 17 client, Typst 0.15.1), `docker-compose.yml` (migrate, app, Postgres 17, optional Caddy), test container, health endpoint. Production image build and `scripts/smoke.sh` not yet run.
-- **M2 Schema and migrations**: full phase 1 schema, versioned migrations, audit log trigger. Migrations run as the database owner in a separate `migrate` step; the app uses its own role that owns no tables and holds only SELECT and INSERT on `audit_log`.
-- **M3 Auth and roles** (server side): Argon2id passwords, TOTP via Better Auth, giving roles forced to set up TOTP before anything else, per-role idle timeout (30 minutes for giving roles), admin reset links, built-in roles from the PRD matrix, custom roles cloned from built-ins, sign-in throttling, equal-time answers for unknown emails, sign-in and failed sign-in logging.
-- **Audit history visibility**: without the audit-log permission, users read only one record's history, for record types they can already open, without IP addresses.
+| # | Milestone | Status |
+| --- | --- | --- |
+| M1 | Scaffold and Docker: SvelteKit 3 (adapter-node), bundled Inter and Libre Caslon Text, Dockerfile with Postgres 17 client tools and Typst, `docker-compose.yml` (migrate, app, Postgres 17, optional Caddy), test container | Done |
+| M2 | Schema and versioned migrations; audit log trigger; separate non-owner database user for the app | Done |
+| M3 | Auth and roles: Argon2id, TOTP (chosen per account, can be required per account), per-role idle timeout, admin reset links, sign-in throttling, built-in roles from the PRD matrix, custom roles | Done |
+| M4 | Audit log: one row per change, sign-ins, failed sign-ins, exports, imports, backups, restores, PDFs; append-only for every role; history visibility limited to records the reader can open | Done |
+| M5 | People and households: fields, derived status, households, relationships across households, moves with history, custom fields, soft delete | Done |
+| M6 | Church book: received and dismissed events with the clerk's wording, business meeting date, roll as of any date, salvation and baptism records, baptism elsewhere, pastoral notes | Done |
+| M7 | Photos: crop in browser, sharp thumbnails with metadata stripped, permission-checked serving | Done |
+| M8 | Directory and reports: search, filters, saved lists, directory, birthdays and anniversaries, clerk's report | Done |
+| M9 | Giving records: units, envelope history, funds, contributions, giving unit page, fund report; invisible without a giving permission | Done |
+| M10 | Import: CSV with column mapper, dry-run preview, row errors, no duplicates on re-run; Servant Keeper preset (unverified) with made-up fixtures | Done |
+| M11 | PDFs with Typst: pictorial directory, letter of transfer, clerk's report | Done |
+| M12 | Export zip, nightly pg-boss backups (30 days, optional S3), restore from the admin screen | Done |
+| M13 | Permission matrix test, audit coverage test, Playwright end-to-end, demo seed, smoke test, README, polish against mockups | Done |
 
-- **M5-M9 server side**: people, households, relationships, custom fields, membership events with order checks, church roll as of any date, spiritual records, pastoral notes, photos, directory, birthdays and anniversaries, clerk report, saved lists, giving units, envelope history, funds, contributions, fund report. REST API under /api/v1.
+## Test counts at the last full run
 
-Tests at this checkpoint: 6 unit, 48 integration, type check clean.
+- Type check: 0 errors.
+- Unit: 7 tests.
+- Integration: 183 tests in 12 files (includes the permission matrix over 85 API routes and 23 pages for all 8 roles, and audit coverage of every mutating route).
+- End to end (Playwright, Chromium): 6 tests (plus an optional screenshot pass, `SCREENSHOTS=1`).
+- `scripts/smoke.sh`: passes from clean volumes.
 
-## Next
+## Next (phase 2)
 
-- Import (M10), PDFs (M11), export and backups (M12), then the pages for every screen, the route permission matrix, end-to-end tests, seed data and the Docker smoke test.
+Weekly giving batch entry, year-end statements, faith promise. See `docs/OPEN-ITEMS.md` for what needs Jeremy first.

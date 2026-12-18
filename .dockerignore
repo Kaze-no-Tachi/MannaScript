@@ -11,3 +11,4 @@ playwright-report
 .env.*
 !.env.example
 docs/mockups/screenshots
+.smoke

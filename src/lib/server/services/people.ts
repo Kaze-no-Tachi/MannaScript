@@ -212,6 +212,16 @@ export function relationLabel(role: string, gender: string | null) {
 	return gender === 'male' ? l[0] : gender === 'female' ? l[1] : l[2];
 }
 
+/** Husband, wife, son or daughter from household roles, when no family link says otherwise. */
+function impliedRelation(viewerRole: string, otherRole: string, otherGender: string | null) {
+	const parent = viewerRole === 'head' || viewerRole === 'spouse';
+	if (parent && (otherRole === 'head' || otherRole === 'spouse') && viewerRole !== otherRole) return relationLabel('spouse', otherGender);
+	if (parent && otherRole === 'child') return relationLabel('child', otherGender);
+	if (viewerRole === 'child' && (otherRole === 'head' || otherRole === 'spouse')) return relationLabel('parent', otherGender);
+	if (viewerRole === 'child' && otherRole === 'child') return relationLabel('sibling', otherGender);
+	return null;
+}
+
 async function personStatus(q: Q, id: string): Promise<PersonStatus> {
 	const r = await q.execute<{ status: PersonStatus }>(sql`select ${statusSql()} as status from person p where p.id = ${id}`);
 	return r.rows[0]?.status ?? 'attender';
@@ -306,7 +316,7 @@ export async function getPerson(actor: Actor | null, id: string) {
 			householdRole: m.household_role,
 			status: m.status,
 			photoKey: m.photo_key,
-			relation: relationships.find((r) => r.personId === m.id)?.label ?? null
+			relation: relationships.find((r) => r.personId === m.id)?.label ?? impliedRelation(p.householdRole, m.household_role, m.gender)
 		})),
 		relationships,
 		history,
