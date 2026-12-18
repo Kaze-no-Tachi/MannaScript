@@ -86,13 +86,18 @@ test('clerk records a baptism at another church on the member page', async ({ pa
 
 	await expect(page.getByText('Received by letter').first()).toBeVisible();
 
-	const sp = await openDialog(page, 'Add', 'Add a spiritual record', true);
-	await sp.getByLabel('Record').selectOption('baptism');
+	// Spiritual records' button opens the one Record an event dialog with a spiritual record picked.
+	const sp = page.getByRole('dialog', { name: 'Record an event' });
+	await expect(async () => {
+		if (!(await sp.isVisible())) await page.getByRole('region', { name: 'Spiritual records' }).getByRole('button', { name: 'Record an event' }).click();
+		await expect(sp).toBeVisible({ timeout: 2000 });
+	}).toPass({ timeout: 30_000 });
+	await sp.getByLabel('Baptized', { exact: true }).check();
 	await sp.getByLabel('Date', { exact: true }).fill('1999-08-01');
-	await sp.getByLabel('Church', { exact: true }).fill('Calvary Fictional Baptist Church, Sampleville, KY');
+	await sp.getByLabel('At another church').check();
+	await sp.getByLabel('Which church').fill('Calvary Fictional Baptist Church, Sampleville, KY');
 	await sp.getByLabel('Baptized by').fill('Bro. Sample');
-	await sp.getByLabel('Baptized at another church').check();
-	await sp.getByRole('button', { name: 'Save' }).click();
+	await sp.getByRole('button', { name: 'Save', exact: true }).click();
 	await expect(page.getByText('Aug 1, 1999')).toBeVisible();
 	await expect(page.getByText('Baptized by Bro. Sample')).toBeVisible();
 });

@@ -138,6 +138,8 @@ const ROUTES: Entry[] = [
 	{ method: 'GET', route: '/api/v1/giving-units/[id]', path: (f) => `/api/v1/giving-units/${f.unit}`, any: givingView },
 	{ method: 'PATCH', route: '/api/v1/giving-units/[id]', path: (f) => `/api/v1/giving-units/${f.unit}`, any: givingEdit, body: { name: '' } },
 	{ method: 'DELETE', route: '/api/v1/giving-units/[id]', path: () => `/api/v1/giving-units/${NONE}`, any: givingEdit },
+	{ method: 'POST', route: '/api/v1/people/[id]/events', path: (f) => `/api/v1/people/${f.person}/events`, any: ['people.edit', 'spiritual.edit'], body: {} },
+	{ method: 'GET', route: '/api/v1/people/[id]/events/context', path: (f) => `/api/v1/people/${f.person}/events/context`, any: ['people.view', 'people.class'], scoped: true },
 	{ method: 'GET', route: '/api/v1/gifts', path: () => '/api/v1/gifts?from=2026-01-01&to=2026-12-31', any: ['giving.view', 'giving.entry'] },
 	{ method: 'POST', route: '/api/v1/gifts', path: () => '/api/v1/gifts', any: ['giving.entry'], body: {} },
 	{ method: 'GET', route: '/api/v1/givers', path: () => '/api/v1/givers?q=zzzz', any: ['giving.entry', 'giving.view'] },

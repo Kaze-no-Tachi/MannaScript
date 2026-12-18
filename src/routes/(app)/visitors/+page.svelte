@@ -4,6 +4,8 @@
 	import Avatar from '$lib/components/Avatar.svelte';
 	import StatusChip from '$lib/components/StatusChip.svelte';
 	import Modal from '$lib/components/Modal.svelte';
+	import RecordEvent from '$lib/components/RecordEvent.svelte';
+	let recording = $state<{ id: string; name: string } | null>(null);
 	import { fmtDate } from '$lib/format';
 	import { call } from '$lib/api';
 	import { OUTCOME_LABEL, SOURCES, SOURCE_LABEL } from '$lib/visitation';
@@ -121,6 +123,7 @@
 								<a class="linkbtn small" href="/visits/new?person={p.id}&back=/visitors">Record a visit</a>
 								<button class="linkbtn small" type="button" onclick={() => { error = ''; assigning = { id: p.id, name: `${p.preferredName ?? p.firstName} ${p.lastName}`, assignedToId: p.assignedToId, nextStep: p.nextStep, nextStepDue: p.nextStepDue }; }}>Assign</button>
 							{/if}
+							{#if data.canRecord}<button class="linkbtn small" type="button" onclick={() => (recording = { id: p.id, name: `${p.preferredName ?? p.firstName} ${p.lastName}` })}>Record an event</button>{/if}
 							{#if data.canEdit}<a class="linkbtn small" href="/members/{p.id}/join">Join</a>{/if}
 						</div>
 					</td>
@@ -132,6 +135,8 @@
 	</table>
 </div>
 <p class="small muted">{data.people.length} {data.people.length === 1 ? 'person' : 'people'}.</p>
+
+{#if recording}<RecordEvent bind:open={() => recording !== null, (v) => { if (!v) recording = null; }} personId={recording.id} personName={recording.name} preselect="spiritual" onsaved={() => invalidateAll()} />{/if}
 
 <Modal icon="walk" tint="nv" open={assigning !== null} onclose={() => (assigning = null)} title="Assign follow-up">
 	<form onsubmit={saveAssign}>

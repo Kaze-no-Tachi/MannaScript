@@ -5,23 +5,27 @@
 	import StatusChip from '$lib/components/StatusChip.svelte';
 	import Modal from '$lib/components/Modal.svelte';
 	import PhotoCrop from '$lib/components/PhotoCrop.svelte';
-	import { EVENT_LABEL, RECEIVED_TYPES, DISMISSED_TYPES, ROLE_LABEL, STATUS_LABEL } from '$lib/churchbook';
+	import { EVENT_LABEL, ROLE_LABEL, STATUS_LABEL } from '$lib/churchbook';
 	import { fmtDate, fmtDateTime } from '$lib/format';
 	import { call } from '$lib/api';
 	import { OUTCOME_LABEL, SOURCE_LABEL } from '$lib/visitation';
 	import GivingPanel from '$lib/components/GivingPanel.svelte';
 	import Section from '$lib/components/Section.svelte';
+	import RecordEvent from '$lib/components/RecordEvent.svelte';
 
 	let { data } = $props();
 	let p = $derived(data.person);
 	let name = $derived(`${p.preferredName ?? p.firstName} ${p.lastName}`);
-	let open = $state<'' | 'event' | 'spiritual' | 'link' | 'move' | 'photo' | 'note'>('');
+	let open = $state<'' | 'event' | 'link' | 'move' | 'photo' | 'note'>('');
 	let error = $state('');
 	let busy = $state(false);
-	let eventType = $state('received_experience_baptism');
-	let spiritualType = $state<'salvation' | 'baptism'>('salvation');
-	let elsewhere = $state(false);
-	let receivedByLetter = $derived(data.events.some((e) => e.type === 'received_letter'));
+	/** What Record an event opens with: nothing, a spiritual record, or Dismissed by letter. */
+	let preselect = $state<'' | 'spiritual' | 'dismissed_letter'>('');
+	let canRecord = $derived(data.can.edit || data.can.spiritualEdit);
+	function recordEvent(pre: typeof preselect = '') {
+		preselect = pre;
+		show('event');
+	}
 	let linkQuery = $state('');
 	let linkResults = $state<{ id: string; firstName: string; lastName: string }[]>([]);
 	let linkTarget = $state('');
@@ -58,19 +62,11 @@
 		}
 	}
 	const val = (fd: FormData, k: string) => String(fd.get(k) ?? '');
-	function addEvent(e: SubmitEvent) {
-		e.preventDefault();
-		const fd = new FormData(e.currentTarget as HTMLFormElement);
-		act(() => call('POST', `/api/v1/people/${p.id}/membership-events`, { type: eventType, eventDate: val(fd, 'eventDate'), church: val(fd, 'church'), businessMeetingDate: val(fd, 'meeting'), notes: val(fd, 'notes') }));
-	}
+
 	function removeEvent(id: string) {
 		if (confirm('Remove this entry from the church book? The change is kept in the history.')) act(() => call('DELETE', `/api/v1/membership-events/${id}`));
 	}
-	function addSpiritual(e: SubmitEvent) {
-		e.preventDefault();
-		const fd = new FormData(e.currentTarget as HTMLFormElement);
-		act(() => call('POST', `/api/v1/people/${p.id}/spiritual-records`, { type: spiritualType, eventDate: val(fd, 'date'), place: val(fd, 'place'), byWhom: val(fd, 'byWhom'), elsewhere: fd.get('elsewhere') === 'on', accepted: fd.get('elsewhere') === 'on' ? fd.get('accepted') === 'yes' : null, notes: val(fd, 'notes') }));
-	}
+
 	async function findPeople() {
 		if (linkQuery.trim().length < 2) return;
 		const all = await call<{ id: string; firstName: string; lastName: string }[]>('GET', `/api/v1/people?q=${encodeURIComponent(linkQuery)}&limit=20`);
@@ -127,11 +123,11 @@
 		{#if letterEvent}
 			<a class="btn" href="/api/v1/pdf/letter-of-transfer/{letterEvent.id}" target="_blank" rel="noopener">Letter of transfer</a>
 		{:else if data.can.edit}
-			<button class="btn" type="button" aria-disabled="true" title="Record a dismissal by letter first" onclick={() => { eventType = 'dismissed_letter'; show('event'); }}>Letter of transfer</button>
+			<button class="btn" type="button" aria-disabled="true" title="Record a dismissal by letter first" onclick={() => recordEvent('dismissed_letter')}>Letter of transfer</button>
 		{/if}
 		{#if data.givingUnit && !data.giving}<a class="btn" href="/giving/{data.givingUnit.id}">Giving unit{data.givingUnit.envelopeNumber ? ` #${data.givingUnit.envelopeNumber}` : ''}</a>{/if}
 		{#if data.can.edit && ['attender', 'visitor', 'prospect'].includes(data.status)}<a class="btn" href="/members/{p.id}/join">Join</a>{/if}
-		{#if data.can.edit}<button class="btn primary" type="button" onclick={() => show('event')}>Record an event</button>{/if}
+		{#if canRecord}<button class="btn primary" type="button" onclick={() => recordEvent()}>Record an event</button>{/if}
 	</div>
 </div>
 
@@ -204,7 +200,7 @@
 
 	<div class="main">
 		<Section title="Church book" subtitle="Membership events, newest first" icon="book" tint="gn" id="church-book">
-			{#snippet actions()}{#if data.can.edit}<button class="btn small" type="button" onclick={() => show('event')}>Record an event</button>{/if}{/snippet}
+			{#snippet actions()}{#if canRecord}<button class="btn small" type="button" onclick={() => recordEvent()}>Record an event</button>{/if}{/snippet}
 			{#each rollEvents as ev, i}
 				<div class="ev">
 					<div class="rail"><div class="dot" class:good={ev.type.startsWith('received_')} class:off={!ev.type.startsWith('received_')}></div>{#if i < rollEvents.length - 1}<div class="line"></div>{/if}</div>
@@ -215,6 +211,7 @@
 						</div>
 						<div class="evd">{fmtDate(ev.eventDate)}{#if ev.church}{' · '}{ev.type.startsWith('received') ? 'From' : ev.type === 'letter_requested' ? 'From' : 'To'} {ev.church}{/if}{#if ev.notes}{' · '}{ev.notes}{/if}</div>
 						{#if ev.businessMeetingDate}<div class="small muted">Voted at the business meeting of {fmtDate(ev.businessMeetingDate)}</div>{/if}
+						{#if ev.type === 'received_experience_baptism' && data.spiritual && baptisms.some((b) => !b.elsewhere)}<div class="small muted">Baptism recorded</div>{/if}
 						{#if ev.type === 'dismissed_letter'}<a class="small" href="/api/v1/pdf/letter-of-transfer/{ev.id}" target="_blank" rel="noopener">Letter of transfer (PDF)</a>{/if}
 					</div>
 				</div>
@@ -224,8 +221,8 @@
 		</Section>
 
 		{#if data.spiritual}
-			<Section title="Spiritual records" subtitle="Salvation and baptism" icon="water" tint="gd">
-				{#snippet actions()}{#if data.can.spiritualEdit}<button class="btn small" type="button" onclick={() => show('spiritual')}>Add</button>{/if}{/snippet}
+			<Section title="Spiritual records" subtitle="Salvation and baptism" icon="water" tint="gd" id="spiritual">
+				{#snippet actions()}{#if data.can.spiritualEdit}<button class="btn small" type="button" onclick={() => recordEvent('spiritual')}>Record an event</button>{/if}{/snippet}
 				<div class="grid2">
 					<div class="rec">
 						<p class="lbl">Salvation</p>
@@ -287,51 +284,7 @@
 	</div>
 </div>
 
-<Modal icon="book" tint="gn" open={open === 'event'} onclose={() => (open = '')} title="Record an event" subtitle="Adds a dated entry to {name}'s church book.">
-	<form onsubmit={addEvent}>
-		{#if error}<p class="alert error" role="alert">{error}</p>{/if}
-		<fieldset>
-			<legend>What happened</legend>
-			<div class="choicegrid">
-				{#each [...RECEIVED_TYPES, ...DISMISSED_TYPES, 'letter_requested'] as t}
-					<label class="choice"><input type="radio" name="evtype" value={t} bind:group={eventType} /> {EVENT_LABEL[t]}</label>
-				{/each}
-			</div>
-		</fieldset>
-		<div class="form-grid">
-			<div class="field mid"><label for="ev-date">Date</label><input id="ev-date" name="eventDate" type="date" required /></div>
-			<div class="field mid"><label for="ev-meeting">Business meeting</label><input id="ev-meeting" name="meeting" type="date" aria-describedby="ev-meeting-h" /><span class="hint" id="ev-meeting-h">Optional</span></div>
-		</div>
-		{#if eventType === 'received_letter' || eventType === 'dismissed_letter' || eventType === 'letter_requested'}
-			<div class="field wide"><label for="ev-church">{eventType === 'dismissed_letter' ? 'To which church' : 'From which church'}</label><input id="ev-church" name="church" placeholder="for example Calvary Baptist Church, Henderson, KY" /></div>
-		{/if}
-		<div class="field wide"><label for="ev-notes">Note for the church book</label><input id="ev-notes" name="notes" aria-describedby="ev-notes-h" /><span class="hint" id="ev-notes-h">Optional</span></div>
-		<div class="row foot"><button class="btn" type="button" onclick={() => (open = '')}>Cancel</button><button class="btn primary" type="submit" disabled={busy}>Save to the church book</button></div>
-	</form>
-</Modal>
-
-<Modal icon="water" tint="gd" open={open === 'spiritual'} onclose={() => (open = '')} title="Add a spiritual record">
-	<form onsubmit={addSpiritual}>
-		{#if error}<p class="alert error" role="alert">{error}</p>{/if}
-		<div class="field"><label for="sp-type">Record</label><select id="sp-type" bind:value={spiritualType}><option value="salvation">Salvation</option><option value="baptism">Baptism</option></select></div>
-		<div class="form-grid">
-			<div class="field"><label for="sp-date">Date</label><input id="sp-date" name="date" type="date" /></div>
-			<div class="field"><label for="sp-place">{spiritualType === 'baptism' ? 'Church' : 'Place (service, visitation, home)'}</label><input id="sp-place" name="place" /></div>
-			<div class="field"><label for="sp-by">{spiritualType === 'baptism' ? 'Baptized by' : 'Led to the Lord by'}</label><input id="sp-by" name="byWhom" /></div>
-		</div>
-		{#if spiritualType === 'baptism'}
-			<label class="checkbox"><input type="checkbox" name="elsewhere" bind:checked={elsewhere} /> Baptized at another church</label>
-			{#if elsewhere}
-				<div role="radiogroup" aria-label="Is this baptism accepted?" class="stack" style="gap: 6px">
-					<label class="checkbox"><input type="radio" name="accepted" value="yes" checked={receivedByLetter} /> Accepted (a church of like faith)</label>
-					<label class="checkbox"><input type="radio" name="accepted" value="no" checked={!receivedByLetter} /> Needs baptism here</label>
-				</div>
-			{/if}
-		{/if}
-		<div class="field"><label for="sp-notes">Notes (optional)</label><textarea id="sp-notes" name="notes"></textarea></div>
-		<button class="btn primary" type="submit" disabled={busy}>Save</button>
-	</form>
-</Modal>
+<RecordEvent bind:open={() => open === 'event', (v) => (open = v ? 'event' : '')} personId={p.id} personName={name} {preselect} onsaved={() => invalidateAll()} />
 
 <Modal icon="people" tint="nv" open={open === 'link'} onclose={() => (open = '')} title="Add a family link">
 	<form onsubmit={addLink}>
@@ -392,6 +345,5 @@
 	.big { font-size: 1.0625rem; font-weight: 700; }
 	.visit { border-top: 1px solid var(--ln); padding: .75rem 0; }
 	.visit:first-of-type { border-top: 0; padding-top: 0; }
-	.choicegrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: .5rem; }
 	.note { background: var(--sf2); border-radius: .875rem; padding: .75rem .875rem; }
 </style>

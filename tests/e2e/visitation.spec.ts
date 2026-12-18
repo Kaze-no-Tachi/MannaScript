@@ -74,11 +74,16 @@ test('a visitation worker records a Saved visit on a phone; the clerk baptizes a
 	await expect(clerk.getByRole('row').filter({ hasText: full })).toHaveCount(1);
 	await clerk.getByRole('link', { name: full }).click();
 	await expect(clerk.getByText('Prayed on the porch (sample).')).toBeVisible();
-	const sp = await openDialog(clerk, 'Add', 'Add a spiritual record', true);
-	await sp.getByLabel('Record').selectOption('baptism');
+	// Already saved (from the visit), so the dialog opens on Baptized.
+	const sp = clerk.getByRole('dialog', { name: 'Record an event' });
+	await expect(async () => {
+		if (!(await sp.isVisible())) await clerk.getByRole('region', { name: 'Spiritual records' }).getByRole('button', { name: 'Record an event' }).click();
+		await expect(sp).toBeVisible({ timeout: 2000 });
+	}).toPass({ timeout: 30_000 });
+	await expect(sp.getByLabel('Baptized', { exact: true })).toBeChecked();
 	await sp.getByLabel('Date', { exact: true }).fill('2026-12-13');
 	await sp.getByLabel('Baptized by').fill('Bro. Example Pastor');
-	await sp.getByRole('button', { name: 'Save' }).click();
+	await sp.getByRole('button', { name: 'Save', exact: true }).click();
 	await expect(clerk.getByText('Baptized by Bro. Example Pastor')).toBeVisible();
 
 	await clerk.goto('/visitors?q=' + last);

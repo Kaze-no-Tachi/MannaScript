@@ -8,7 +8,7 @@ import { z } from 'zod';
 import { db, schema, type Q } from '../db';
 import { MEMBERSHIP_EVENT_TYPES } from '../db/schema';
 import { audit } from '../audit';
-import { requireAny, requirePersonVisible, type Actor } from '../actor';
+import { can, requireAny, requirePersonVisible, type Actor } from '../actor';
 import { optDate, optText, isoDate } from './common';
 import { EVENT_LABEL } from '$lib/churchbook';
 
@@ -214,5 +214,119 @@ export async function deletePastoralNote(actor: Actor | null, id: string) {
 		const [after] = await tx.update(schema.pastoralNote).set({ deletedAt: new Date() }).where(eq(schema.pastoralNote.id, id)).returning();
 		await audit(tx, a, { action: 'delete', entity: 'pastoral_note', entityId: id, before, after, meta: { personId: before.personId } });
 		return { ok: true };
+	});
+}
+
+// ---------------------------------------------------------------------------
+// Record an event: one entry point for salvation, baptism and the church book
+// ---------------------------------------------------------------------------
+
+export const SPIRITUAL_KINDS = ['saved', 'baptized'] as const;
+
+const stepSchema = z.object({ eventDate: optDate, byWhom: optText(200) });
+export const recordEventSchema = z.object({
+	kind: z.enum([...SPIRITUAL_KINDS, ...MEMBERSHIP_EVENT_TYPES]),
+	eventDate: isoDate,
+	notes: optText(2000),
+	/** Saved: the place (service, visitation, home). Baptized elsewhere: the church. */
+	place: optText(200),
+	byWhom: optText(200),
+	/** Baptized: at another church, and whether that baptism is accepted. */
+	elsewhere: z.boolean().optional(),
+	accepted: z.boolean().nullable().optional(),
+	/** Church book entries. */
+	church: optText(200),
+	businessMeetingDate: optDate,
+	/** Received by experience and baptism: the baptism (date defaults to the received date) and, optionally, salvation. */
+	baptism: stepSchema.nullable().optional(),
+	salvation: stepSchema.nullable().optional(),
+	/** Received by letter or statement: an optional baptism at another church. */
+	baptismElsewhere: z.object({ church: optText(200), accepted: z.boolean() }).nullable().optional()
+});
+
+/** What the dialog needs to know about the person before it opens. */
+export async function eventContext(actor: Actor | null, personId: string) {
+	const a = await requirePersonVisible(actor, personId);
+	const canSpiritual = can(a, 'spiritual.view');
+	const rows = canSpiritual
+		? await db.select().from(schema.spiritualRecord).where(and(eq(schema.spiritualRecord.personId, personId), isNull(schema.spiritualRecord.deletedAt)))
+		: [];
+	const salvation = rows.find((r) => r.type === 'salvation') ?? null;
+	const here = rows.find((r) => r.type === 'baptism' && !r.elsewhere) ?? null;
+	return {
+		can: { people: can(a, 'people.edit'), spiritual: can(a, 'spiritual.edit') },
+		salvation: salvation ? { id: salvation.id, date: salvation.eventDate } : null,
+		baptismHere: here ? { id: here.id, date: here.eventDate } : null,
+		anyBaptism: rows.some((r) => r.type === 'baptism')
+	};
+}
+
+/**
+ * Records what happened to a person: Saved, Baptized, or a church book entry. Received by experience and
+ * baptism also writes the baptism (and, if given, the salvation) in the same transaction, one audit row
+ * each. Every record checks its own permission: spiritual records need spiritual.edit, church book
+ * entries need people.edit. Without spiritual.edit the church book entry still saves and the baptism is
+ * left for the clerk; the person then shows on the needs-baptism list.
+ */
+export async function recordEvent(actor: Actor | null, personId: string, input: unknown) {
+	const a = requireAny(actor, 'people.edit', 'spiritual.edit');
+	const d = recordEventSchema.parse(input);
+	const spiritualOk = can(a, 'spiritual.edit');
+	const isSpiritual = (SPIRITUAL_KINDS as readonly string[]).includes(d.kind);
+	if (isSpiritual && !spiritualOk) error(403, 'Your role cannot record salvation or baptism.');
+	if (!isSpiritual && !can(a, 'people.edit')) error(403, 'Your role cannot record church book entries.');
+	return db.transaction(async (tx) => {
+		await requireLivePerson(tx, personId);
+		const existing = await tx.select().from(schema.spiritualRecord).where(and(eq(schema.spiritualRecord.personId, personId), isNull(schema.spiritualRecord.deletedAt)));
+		const salvationOnFile = existing.find((r) => r.type === 'salvation');
+		const baptismHereOnFile = existing.find((r) => r.type === 'baptism' && !r.elsewhere);
+		const out: { event: typeof schema.membershipEvent.$inferSelect | null; salvation: typeof schema.spiritualRecord.$inferSelect | null; baptism: typeof schema.spiritualRecord.$inferSelect | null; existingBaptism: { id: string; date: string | null } | null; baptismPending: boolean } = { event: null, salvation: null, baptism: null, existingBaptism: null, baptismPending: false };
+		const writeSpiritual = async (v: typeof schema.spiritualRecord.$inferInsert) => {
+			const [row] = await tx.insert(schema.spiritualRecord).values(v).returning();
+			await audit(tx, a, { action: 'create', entity: 'spiritual_record', entityId: row.id, after: row, meta: { personId } });
+			return row;
+		};
+		const churchName = async () => {
+			const [c] = await tx.select().from(schema.setting).where(eq(schema.setting.key, 'church'));
+			return (c?.value as { name?: string } | undefined)?.name ?? null;
+		};
+
+		if (d.kind === 'saved') {
+			// One salvation per person: a second profession is a profession of assurance (recorded through a visit).
+			if (salvationOnFile) error(409, `Already saved${salvationOnFile.eventDate ? ` on ${fmt(salvationOnFile.eventDate)}` : ''}. A second profession is a profession of assurance; record it with a visit.`);
+			out.salvation = await writeSpiritual({ personId, type: 'salvation', eventDate: d.eventDate, place: d.place, byWhom: d.byWhom, notes: d.notes, elsewhere: false });
+			return out;
+		}
+		if (d.kind === 'baptized') {
+			const elsewhere = Boolean(d.elsewhere);
+			if (!elsewhere && baptismHereOnFile) error(409, `Already baptized here${baptismHereOnFile.eventDate ? ` on ${fmt(baptismHereOnFile.eventDate)}` : ''}.`);
+			const accepted = elsewhere ? (d.accepted ?? (await defaultAccepted(tx, personId))) : null;
+			out.baptism = await writeSpiritual({ personId, type: 'baptism', eventDate: d.eventDate, place: elsewhere ? d.place : (d.place ?? (await churchName())), byWhom: d.byWhom, notes: d.notes, elsewhere, accepted });
+			return out;
+		}
+
+		// A church book entry.
+		const [event] = await tx
+			.insert(schema.membershipEvent)
+			.values({ personId, type: d.kind, eventDate: d.eventDate, church: ['received_letter', 'dismissed_letter', 'letter_requested'].includes(d.kind) ? d.church : null, businessMeetingDate: d.businessMeetingDate, notes: d.notes })
+			.returning();
+		await validateTimeline(tx, personId);
+		await audit(tx, a, { action: 'create', entity: 'membership_event', entityId: event.id, after: event, meta: { personId, label: EVENT_LABEL[event.type] } });
+		out.event = event;
+
+		if (d.kind === 'received_experience_baptism') {
+			if (!spiritualOk) {
+				out.baptismPending = !baptismHereOnFile;
+			} else {
+				if (baptismHereOnFile) out.existingBaptism = { id: baptismHereOnFile.id, date: baptismHereOnFile.eventDate };
+				else out.baptism = await writeSpiritual({ personId, type: 'baptism', eventDate: d.baptism?.eventDate ?? d.eventDate, place: await churchName(), byWhom: d.baptism?.byWhom ?? null, elsewhere: false });
+				const s = d.salvation;
+				if (!salvationOnFile && s && (s.eventDate || s.byWhom)) out.salvation = await writeSpiritual({ personId, type: 'salvation', eventDate: s.eventDate ?? null, byWhom: s.byWhom ?? null, elsewhere: false });
+			}
+		}
+		if ((d.kind === 'received_letter' || d.kind === 'received_statement') && d.baptismElsewhere && spiritualOk && !existing.some((r) => r.type === 'baptism')) {
+			out.baptism = await writeSpiritual({ personId, type: 'baptism', place: d.baptismElsewhere.church, elsewhere: true, accepted: d.baptismElsewhere.accepted });
+		}
+		return out;
 	});
 }

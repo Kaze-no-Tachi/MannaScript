@@ -11,6 +11,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		params,
 		staleDays: await staleDays(),
 		canEdit: can(a, 'people.edit'),
+		canRecord: can(a, 'people.edit') || can(a, 'spiritual.edit'),
 		canVisit: can(a, 'visitation.log'),
 		workers: can(a, 'visitation.log') ? await visitationWorkers(a) : []
 	};

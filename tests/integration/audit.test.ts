@@ -16,6 +16,7 @@ const EXEMPT: Record<string, string> = {
 	'POST /api/v1/import': 'one audit row per record created or changed plus an import summary (import.test.ts)',
 	'POST /api/v1/import/inspect': 'reads the file only; writes nothing',
 	'POST /api/v1/visits#saved': 'a Saved visit also writes the salvation record (visits.test.ts checks both rows)',
+	'POST /api/v1/people/[id]/events#reb': 'received by experience and baptism writes one row per record (record-event.test.ts checks all three)',
 	'POST /api/v1/people/add': 'one audit row for each record it creates: household, person, membership event, baptism (add-person.test.ts)',
 	'POST /api/v1/settings/email/test': 'sends a test message; changes nothing (settings.test.ts)',
 	'POST /api/v1/backups/[name]/restore': 'replaces the data; writes one restore row and keeps later rows (backup.test.ts)'
@@ -108,6 +109,7 @@ describe('audit log: one row per change', () => {
 		const ev = await step('/api/v1/people/[id]/membership-events', 'clerk', 'POST', `/api/v1/people/${ids.person}/membership-events`, { type: 'received_letter', eventDate: '2011-04-03', church: 'Fictional Baptist Church' }, { entity: 'membership_event', action: 'create', after: { type: 'received_letter', eventDate: '2011-04-03' } });
 		await step('/api/v1/membership-events/[id]', 'clerk', 'PATCH', `/api/v1/membership-events/${ev.id}`, { church: 'Example Baptist Church' }, { entity: 'membership_event', action: 'update', before: { church: 'Fictional Baptist Church' }, after: { church: 'Example Baptist Church' } });
 		await step('/api/v1/membership-events/[id]', 'clerk', 'DELETE', `/api/v1/membership-events/${ev.id}`, undefined, { entity: 'membership_event', action: 'delete', before: { deletedAt: null } });
+		await step('/api/v1/people/[id]/events', 'clerk', 'POST', `/api/v1/people/${ids.person}/events`, { kind: 'saved', eventDate: '2010-06-06', place: 'Revival' }, { entity: 'spiritual_record', action: 'create', after: { type: 'salvation', place: 'Revival' } });
 		const sp = await step('/api/v1/people/[id]/spiritual-records', 'clerk', 'POST', `/api/v1/people/${ids.person}/spiritual-records`, { type: 'baptism', eventDate: '2011-05-01', elsewhere: true }, { entity: 'spiritual_record', action: 'create', after: { type: 'baptism', elsewhere: true } });
 		await step('/api/v1/spiritual-records/[id]', 'clerk', 'PATCH', `/api/v1/spiritual-records/${sp.id}`, { byWhom: 'Bro. Sample' }, { entity: 'spiritual_record', action: 'update', before: { byWhom: null }, after: { byWhom: 'Bro. Sample' } });
 		await step('/api/v1/spiritual-records/[id]', 'clerk', 'DELETE', `/api/v1/spiritual-records/${sp.id}`, undefined, { entity: 'spiritual_record', action: 'delete' });

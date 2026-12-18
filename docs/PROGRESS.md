@@ -92,3 +92,10 @@ Restyle screenshots (light and dark, 1440px and 390px) are in `docs/screenshots/
 - The keyboard-first offering entry screen keeps its compact single row and the "Blank for cash" placeholder; counters type through it without the mouse, and stacking it would slow them down.
 - The bundled font is the Latin subset of Atkinson Hyperlegible Next; a name with letters outside it (Greek, Cyrillic) falls back to the system font for those letters.
 - Screenshots cover the six mockup screens plus the dashboard, Members list and sign-in; the other pages were checked by eye in the test runs, not saved.
+
+## Record an event (prompts/record-event.md)
+
+| # | Item | Status |
+| --- | --- | --- |
+| 1 | One "Record an event" dialog for Saved, Baptized and every church book entry, groups shown by permission, fields following the choice; received by experience and baptism records the baptism and an optional salvation in one transaction; letter or statement can add a baptism elsewhere; the old spiritual record dialog removed; Visitors page uses the same dialog | Done |
+
