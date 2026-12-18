@@ -31,7 +31,7 @@ export type AuditAction =
 	| 'void';
 
 /** Entities whose audit rows carry giving data. */
-export const GIVING_ENTITIES = ['giving_unit', 'envelope_assignment', 'fund', 'contribution', 'import:giving', 'giving_batch', 'batch_entry', 'statement_run'];
+export const GIVING_ENTITIES = ['giving_unit', 'envelope_assignment', 'fund', 'contribution', 'import:giving', 'giving_batch', 'batch_entry', 'statement_run', 'faith_promise'];
 /** Entities whose audit rows carry pastoral notes. */
 export const PASTORAL_ENTITIES = ['pastoral_note'];
 

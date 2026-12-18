@@ -165,7 +165,7 @@ Giving is recorded by envelope ID in balanced batches, and every gift belongs to
 
 - Church-defined funds: Tithes and offerings, Missions (faith promise), Building, Benevolence, and designated funds.
 - Each fund has a deductible flag; non-deductible funds (for example, a gift designated to a specific individual) stay off statements.
-- Faith promise: record each unit’s annual commitment and show progress against it.
+- Faith promise: record each unit’s annual commitment and show progress against it (gifts to the fund marked as the faith promise fund, in that year), on the giving unit page and in a faith promise report.
 
 **Batch entry**
 

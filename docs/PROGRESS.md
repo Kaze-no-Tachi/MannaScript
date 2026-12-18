@@ -23,9 +23,9 @@ Plan: `docs/PLAN.md`. Run everything with `scripts/test.sh` (needs only Docker) 
 ## Test counts at the last full run
 
 - Type check: 0 errors.
-- Unit: 7 tests.
-- Integration: 217 tests in 14 files (includes the permission matrix over 103 API routes and 25 pages for all 8 roles, and audit coverage of every mutating route).
-- End to end (Playwright, Chromium): 7 tests (plus an optional screenshot pass, `SCREENSHOTS=1`).
+- Unit: 15 tests in 3 files.
+- Integration: 319 tests in 28 files (includes the permission matrix over every API route and page for all 9 roles, and audit coverage of every mutating route).
+- End to end (Playwright, Chromium): 9 tests (plus an optional screenshot pass, `SCREENSHOTS=1`).
 - `scripts/smoke.sh`: passes from clean volumes.
 
 ## Phase 2 (plan: `docs/PLAN-phase-2.md`)
@@ -35,8 +35,8 @@ Plan: `docs/PLAN.md`. Run everything with `scripts/test.sh` (needs only Docker) 
 | P1 | Batches and the counter's screen: counted totals first, keyboard entry by envelope with the name shown, loose cash line, balance before close, optional second-counter sign-off at the same screen, locked when closed, Treasurer reopens with a reason, deposit report PDF, counters see only their own open batch | Done |
 | P2 | Noncash gifts (Form 8283 note) and quid pro quo (6115 receipt at the time of the gift, low-cost and token exceptions) | Done |
 | P3 | Year-end statements (IRC 170(f)(8)), January 31 target shown | Done |
-| P4 | Faith promise | Next |
-| P5 | Cutover and polish | |
+| P4 | Faith promise | Done |
+| P5 | Cutover and polish | Next |
 
 ## Workflow fixes (prompts/workflow-fixes.md)
 

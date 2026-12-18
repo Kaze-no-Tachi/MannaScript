@@ -6,6 +6,7 @@
 			[
 				['/giving', 'Giving units', data.givingTabs.units],
 				['/giving/offerings', 'Offerings', data.givingTabs.offerings],
+				['/giving/faith-promise', 'Faith promise', data.givingTabs.faithPromise],
 				['/giving/statements', 'Statements', data.givingTabs.statements],
 				['/giving/funds', 'Funds', data.givingTabs.funds]
 			] as [string, string, boolean][]

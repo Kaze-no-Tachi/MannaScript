@@ -545,17 +545,40 @@ export const envelopeAssignment = pgTable(
 	]
 );
 
-export const fund = pgTable('fund', {
-	id: uuid().primaryKey().defaultRandom(),
-	name: text().notNull().unique(),
-	code: text().unique(),
-	deductible: boolean().notNull().default(true),
-	active: boolean().notNull().default(true),
-	sortOrder: integer().notNull().default(0),
-	createdAt: created(),
-	updatedAt: updated(),
-	deletedAt: ts()
-});
+export const fund = pgTable(
+	'fund',
+	{
+		id: uuid().primaryKey().defaultRandom(),
+		name: text().notNull().unique(),
+		code: text().unique(),
+		deductible: boolean().notNull().default(true),
+		active: boolean().notNull().default(true),
+		/** The missions fund that faith promise commitments are measured against (at most one). */
+		faithPromise: boolean().notNull().default(false),
+		sortOrder: integer().notNull().default(0),
+		createdAt: created(),
+		updatedAt: updated(),
+		deletedAt: ts()
+	},
+	(t) => [uniqueIndex('fund_one_faith_promise').on(t.faithPromise).where(sql`${t.faithPromise} and ${t.deletedAt} is null`)]
+);
+
+/** A giving unit's faith promise: its missions commitment for one year. */
+export const faithPromise = pgTable(
+	'faith_promise',
+	{
+		id: uuid().primaryKey().defaultRandom(),
+		givingUnitId: uuid()
+			.notNull()
+			.references(() => givingUnit.id),
+		year: integer().notNull(),
+		amountCents: bigint({ mode: 'number' }).notNull(),
+		notes: text(),
+		createdAt: created(),
+		updatedAt: updated()
+	},
+	(t) => [uniqueIndex('faith_promise_unit_year').on(t.givingUnitId, t.year), index().on(t.year), check('faith_promise_amount', sql`${t.amountCents} > 0`)]
+);
 
 /**
  * A count: usually one service. The counter enters the expected cash and check totals first; the batch

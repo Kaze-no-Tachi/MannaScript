@@ -22,7 +22,7 @@ import type { Client } from '../helpers/client';
 const NONE = '00000000-0000-4000-8000-000000000000';
 type Access = Permission[] | 'signedIn';
 interface Entry {
-	method: 'GET' | 'POST' | 'PATCH' | 'DELETE';
+	method: 'GET' | 'POST' | 'PATCH' | 'DELETE' | 'PUT';
 	/** Route file pattern, e.g. /api/v1/people/[id] */
 	route: string;
 	/** Concrete path, with ids filled in from fixtures. */
@@ -138,6 +138,9 @@ const ROUTES: Entry[] = [
 	{ method: 'GET', route: '/api/v1/giving-units/[id]', path: (f) => `/api/v1/giving-units/${f.unit}`, any: givingView },
 	{ method: 'PATCH', route: '/api/v1/giving-units/[id]', path: (f) => `/api/v1/giving-units/${f.unit}`, any: givingEdit, body: { name: '' } },
 	{ method: 'DELETE', route: '/api/v1/giving-units/[id]', path: () => `/api/v1/giving-units/${NONE}`, any: givingEdit },
+	{ method: 'GET', route: '/api/v1/giving-units/[id]/faith-promise', path: (f) => `/api/v1/giving-units/${f.unit}/faith-promise?year=2026`, any: givingView },
+	{ method: 'PUT', route: '/api/v1/giving-units/[id]/faith-promise', path: (f) => `/api/v1/giving-units/${f.unit}/faith-promise`, any: givingEdit, body: { year: 1 } },
+	{ method: 'GET', route: '/api/v1/reports/faith-promise', path: () => '/api/v1/reports/faith-promise?year=2026', any: givingView },
 	{ method: 'GET', route: '/api/v1/giving-units/[id]/statement', path: (f) => `/api/v1/giving-units/${f.unit}/statement?year=1999`, any: givingView },
 	{ method: 'GET', route: '/api/v1/giving-units/[id]/statements', path: (f) => `/api/v1/giving-units/${f.unit}/statements`, any: givingView },
 	{ method: 'GET', route: '/api/v1/settings/statements', path: () => '/api/v1/settings/statements', any: givingView },
@@ -221,6 +224,7 @@ const PAGES: Page[] = [
 	{ route: '/giving', path: () => '/giving', any: givingView, deniedAs: [403, 303] },
 	{ route: '/giving/[id]', path: (f) => `/giving/${f.unit}`, any: givingView },
 	{ route: '/giving/funds', path: () => '/giving/funds', any: givingView },
+	{ route: '/giving/faith-promise', path: () => '/giving/faith-promise', any: givingView },
 	{ route: '/giving/statements', path: () => '/giving/statements', any: givingView },
 	{ route: '/giving/statements/[id]', path: (f) => `/giving/statements/${f.run}`, any: givingView },
 	{ route: '/giving/offerings', path: () => '/giving/offerings', any: ['giving.batch', 'giving.entry', 'giving.view'] },

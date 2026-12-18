@@ -149,7 +149,7 @@ async function seedDemo(tx: Tx) {
 		.insert(schema.fund)
 		.values([
 			{ name: 'Tithes and offerings', code: 'TITHE', deductible: true, sortOrder: 1 },
-			{ name: 'Missions (faith promise)', code: 'MISSIONS', deductible: true, sortOrder: 2 },
+			{ name: 'Missions (faith promise)', code: 'MISSIONS', deductible: true, faithPromise: true, sortOrder: 2 },
 			{ name: 'Building', code: 'BUILDING', deductible: true, sortOrder: 3 },
 			{ name: 'Benevolence', code: 'BENEV', deductible: true, sortOrder: 4 },
 			{ name: 'Designated gift to an individual', code: 'DESIG', deductible: false, sortOrder: 5 }
@@ -208,7 +208,14 @@ async function seedDemo(tx: Tx) {
 	for (const u of units.slice(0, 5)) {
 		for (let m = 1; m <= 12; m++) gifts.push({ givingUnitId: u.id, fundId: fund.TITHE, giftDate: day(2025, m, 7), amountCents: u.weekly * 4, method: 'check', checkNumber: String(3000 + m), batchRef: 'SK import', source: 'import:servant-keeper', envelopeNumber: u.env2025 });
 	}
+	// A missions banquet ticket (a payment that bought something) and a noncash gift, for the statements.
+	gifts.push({ givingUnitId: units[0].id, fundId: fund.MISSIONS, giftDate: '2026-04-12', amountCents: 10000, method: 'check', checkNumber: '4120', batchRef: 'Missions banquet', source: 'manual', envelopeNumber: units[0].env2026, benefitDescription: 'Two missions banquet dinners', benefitValueCents: 4000 });
+	gifts.push({ givingUnitId: units[1].id, fundId: fund.BUILDING, giftDate: '2026-08-02', amountCents: 0, method: 'noncash', source: 'manual', envelopeNumber: units[1].env2026, noncashDescription: 'Riding lawn mower, used (sample)', noncashEstimate: '500_5000' });
 	for (let i = 0; i < gifts.length; i += 500) await tx.insert(schema.contribution).values(gifts.slice(i, i + 500));
+
+	// Faith promises for 2026: the units that give to missions monthly, and a few who have not started.
+	const promises = units.flatMap((u, k) => (k % 4 === 0 ? [{ givingUnitId: u.id, year: 2026, amountCents: 120000, notes: '$100 a month' }] : k % 4 === 2 && k < 12 ? [{ givingUnitId: u.id, year: 2026, amountCents: 60000 }] : []));
+	if (promises.length) await tx.insert(schema.faithPromise).values(promises);
 
 	// Sunday school stub: one class for the demo teacher.
 	const [cls] = await tx.insert(schema.ssClass).values({ name: 'Junior boys and girls (sample)' }).returning();

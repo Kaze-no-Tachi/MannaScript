@@ -14,7 +14,7 @@
 	async function save(e: SubmitEvent) {
 		e.preventDefault();
 		const fd = new FormData(e.currentTarget as HTMLFormElement);
-		const body = { name: String(fd.get('name')), code: String(fd.get('code') ?? ''), deductible: fd.get('deductible') === 'on', active: fd.get('active') === 'on', sortOrder: Number(fd.get('sort') || 0) };
+		const body = { name: String(fd.get('name')), code: String(fd.get('code') ?? ''), deductible: fd.get('deductible') === 'on', active: fd.get('active') === 'on', faithPromise: fd.get('faithPromise') === 'on', sortOrder: Number(fd.get('sort') || 0) };
 		try {
 			if (editing) await call('PATCH', `/api/v1/funds/${editing.id}`, body);
 			else await call('POST', '/api/v1/funds', body);
@@ -38,7 +38,7 @@
 			{#each data.funds as f (f.id)}
 				<tr>
 					<th scope="row">{f.name}</th><td>{f.code ?? ''}</td>
-					<td>{#if f.deductible}<span class="chip good">Deductible</span>{:else}<span class="chip neutral">Not deductible</span>{/if}</td>
+					<td>{#if f.deductible}<span class="chip good">Deductible</span>{:else}<span class="chip neutral">Not deductible</span>{/if}{#if f.faithPromise}{' '}<span class="chip">Faith promise</span>{/if}</td>
 					<td>{f.active ? 'Active' : 'Inactive'}</td>
 					{#if data.canEdit}<td><button class="linkbtn" type="button" onclick={() => edit(f)}>Edit</button></td>{/if}
 				</tr>
@@ -57,6 +57,7 @@
 		</div>
 		<label class="checkbox"><input type="checkbox" name="deductible" checked={editing ? editing.deductible : true} /> Tax deductible (appears on statements)</label>
 		<label class="checkbox"><input type="checkbox" name="active" checked={editing ? editing.active : true} /> Active</label>
+		<label class="checkbox"><input type="checkbox" name="faithPromise" checked={editing ? editing.faithPromise : false} /> Faith promise fund (missions commitments are measured against it; only one fund)</label>
 		<button class="btn primary" type="submit">Save</button>
 	</form>
 </Modal>

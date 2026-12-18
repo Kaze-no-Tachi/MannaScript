@@ -270,8 +270,10 @@ export const fundSchema = z.object({
 	code: optText(20),
 	deductible: z.boolean().default(true),
 	active: z.boolean().default(true),
+	faithPromise: z.boolean().default(false),
 	sortOrder: z.number().int().optional()
 });
+
 
 /** New funds go to the end of the list unless a position is given. */
 export async function nextFundSortOrder(q: Q) {
@@ -288,20 +290,23 @@ export async function createFund(actor: Actor | null, input: unknown) {
 	const a = requireAny(actor, 'giving.edit');
 	const data = fundSchema.parse(input);
 	return db.transaction(async (tx) => {
+		// Only one fund is the faith promise fund: marking one clears the other (noted on this row).
+		const cleared = data.faithPromise ? await tx.update(schema.fund).set({ faithPromise: false }).where(eq(schema.fund.faithPromise, true)).returning({ id: schema.fund.id }) : [];
 		const [row] = await tx.insert(schema.fund).values({ ...data, sortOrder: data.sortOrder ?? (await nextFundSortOrder(tx)) }).returning();
-		await audit(tx, a, { action: 'create', entity: 'fund', entityId: row.id, after: row });
+		await audit(tx, a, { action: 'create', entity: 'fund', entityId: row.id, after: row, meta: cleared.length ? { faithPromiseClearedFrom: cleared.map((c) => c.id) } : undefined });
 		return row;
 	});
 }
 
 export async function updateFund(actor: Actor | null, id: string, input: unknown) {
 	const a = requireAny(actor, 'giving.edit');
-	const data = fundSchema.partial().parse(input);
+	const data = z.object({ name: fundSchema.shape.name, code: fundSchema.shape.code, deductible: z.boolean(), active: z.boolean(), faithPromise: z.boolean(), sortOrder: z.number().int() }).partial().parse(input);
 	return db.transaction(async (tx) => {
 		const [before] = await tx.select().from(schema.fund).where(and(eq(schema.fund.id, id), isNull(schema.fund.deletedAt)));
 		if (!before) error(404, 'Fund not found.');
+		const cleared = data.faithPromise ? await tx.update(schema.fund).set({ faithPromise: false }).where(and(eq(schema.fund.faithPromise, true), sql`${schema.fund.id} <> ${id}`)).returning({ id: schema.fund.id }) : [];
 		const [after] = await tx.update(schema.fund).set({ ...data, updatedAt: new Date() }).where(eq(schema.fund.id, id)).returning();
-		await audit(tx, a, { action: 'update', entity: 'fund', entityId: id, before, after });
+		await audit(tx, a, { action: 'update', entity: 'fund', entityId: id, before, after, meta: cleared.length ? { faithPromiseClearedFrom: cleared.map((c) => c.id) } : undefined });
 		return after;
 	});
 }

@@ -7,7 +7,15 @@
 	let { data } = $props();
 	let u = $derived(data.unit);
 	let canOpenPeople = $derived((data.me.perms as string[]).includes('people.view'));
-	let open = $state<'' | 'envelope' | 'edit' | 'noncash'>('');
+	let open = $state<'' | 'envelope' | 'edit' | 'noncash' | 'promise'>('');
+	let fp = $derived(data.faithPromise);
+	let fpInTop = $derived(fp ? data.fundTotals.slice(0, 3).some((f) => f.fundId === fp.fundId) : false);
+	function promise(e: SubmitEvent) {
+		e.preventDefault();
+		const fd = new FormData(e.currentTarget as HTMLFormElement);
+		const cents = Math.round(Number(String(fd.get('amount') || '0').replace(/[$,\s]/g, '')) * 100);
+		act(() => call('PUT', `/api/v1/giving-units/${u.id}/faith-promise`, { year: data.year, amountCents: cents, notes: String(fd.get('notes') ?? '') }));
+	}
 	let estimate = $state('');
 	let error = $state('');
 	const METHOD: Record<string, string> = { cash: 'Cash', check: 'Check', other: 'Other', noncash: 'Noncash' };
@@ -76,7 +84,16 @@
 {/if}
 
 <div class="stats">
-	{#each topFunds as f}<div class="stat"><div class="lbl">{f.fundName}</div><div class="v">{fmtMoney(f.cents)}</div></div>{/each}
+	{#snippet promiseBar()}
+		{#if fp && fp.promisedCents}
+			<div class="bar" role="progressbar" aria-label="Faith promise progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow={Math.min(100, fp.percent ?? 0)}><div style="width: {Math.min(100, fp.percent ?? 0)}%"></div></div>
+			<div class="small muted" style="margin-top: 6px">{fp.percent}% of {fmtMoney(fp.promisedCents)} promised{#if data.canEdit}{' · '}<button class="linkbtn small" type="button" onclick={() => { error = ''; open = 'promise'; }}>Change</button>{/if}</div>
+		{:else if fp && data.canEdit}
+			<div class="small" style="margin-top: 6px"><button class="linkbtn small" type="button" onclick={() => { error = ''; open = 'promise'; }}>Set a faith promise for {data.year}</button></div>
+		{/if}
+	{/snippet}
+	{#each topFunds as f}<div class="stat"><div class="lbl">{f.fundName}</div><div class="v">{fmtMoney(f.cents)}</div>{#if fp && f.fundId === fp.fundId}{@render promiseBar()}{/if}</div>{/each}
+	{#if fp && !fpInTop && (fp.promisedCents || data.canEdit)}<div class="stat" data-card="faith-promise"><div class="lbl">{fp.fundName}</div><div class="v">{fmtMoney(fp.givenCents)}</div>{@render promiseBar()}</div>{/if}
 	<div class="stat"><div class="lbl">Total for {data.year}</div><div class="v">{fmtMoney(data.totalCents)}</div></div>
 </div>
 
@@ -168,6 +185,18 @@
 	</form>
 </Modal>
 
+<Modal open={open === 'promise'} onclose={() => (open = '')} title="Faith promise for {data.year}">
+	<form onsubmit={promise}>
+		{#if error}<p class="alert error" role="alert">{error}</p>{/if}
+		<p class="muted">What {u.name} has promised to give to {fp?.fundName ?? 'missions'} in {data.year}. Progress counts gifts to that fund in {data.year}. Enter 0 to remove the promise.</p>
+		<div class="form-grid">
+			<div class="field"><label for="fp-amt">Amount promised for the year</label><input id="fp-amt" name="amount" inputmode="decimal" required value={fp?.promisedCents ? (fp.promisedCents / 100).toFixed(2) : ''} placeholder="1200.00" /></div>
+			<div class="field"><label for="fp-notes">Notes (optional)</label><input id="fp-notes" name="notes" value={fp?.notes ?? ''} placeholder="$100 a month" /></div>
+		</div>
+		<button class="btn primary" type="submit">Save</button>
+	</form>
+</Modal>
+
 <Modal open={open === 'envelope'} onclose={() => (open = '')} title="New envelope number">
 	<form onsubmit={assign}>
 		{#if error}<p class="alert error" role="alert">{error}</p>{/if}
@@ -191,6 +220,8 @@
 
 <style>
 	.env { background: var(--ms-ink-blue); color: #fff; font-weight: 700; font-size: 1.25rem; padding: 4px 12px; border-radius: 8px; }
+	.bar { height: 6px; background: var(--ms-line-soft); border-radius: 3px; margin-top: 10px; overflow: hidden; }
+	.bar > div { height: 100%; background: var(--ms-ink-blue); }
 	.note { color: var(--ms-gold, #8A5E12); }
 	.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
 </style>
