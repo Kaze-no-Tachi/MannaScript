@@ -1,15 +1,45 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import Wordmark from '$lib/components/Wordmark.svelte';
 	import ThemeSwitch from '$lib/components/ThemeSwitch.svelte';
-	import { visibleNav } from '$lib/nav';
+	import Icon from '$lib/components/Icon.svelte';
+	import { visibleNav, currentHref, isGroup, type NavLink, type NavGroup } from '$lib/nav';
 	let { data, children } = $props();
 	let nav = $derived(visibleNav(data.me.perms));
+	let current = $derived(currentHref(nav, page.url.pathname));
 	let menuOpen = $state(false);
+	/** Groups folded by the user (remembered on this device). The group holding the current page is always open. */
+	let folded = $state<Record<string, boolean>>({});
+	const KEY = 'ms.nav.folded';
+	onMount(() => {
+		try {
+			folded = JSON.parse(localStorage.getItem(KEY) ?? '{}') ?? {};
+		} catch {
+			folded = {};
+		}
+	});
+	const holdsCurrent = (g: NavGroup) => current === g.href || g.links.some((l) => l.href === current);
+	const isOpen = (g: NavGroup) => holdsCurrent(g) || !folded[g.href];
+	function toggle(g: NavGroup) {
+		folded = { ...folded, [g.href]: isOpen(g) };
+		try {
+			localStorage.setItem(KEY, JSON.stringify(folded));
+		} catch {
+			/* private mode: folding still works for this page */
+		}
+	}
 	const initials = (n: string) => n.split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
-	function current(href: string) {
-		const p = page.url.pathname;
-		return href === '/' ? p === '/' : p === href || p.startsWith(href + '/');
+	const countOf = (l: NavLink) => (l.count ? data.counts[l.count] : undefined);
+	function groupTotal(g: NavGroup) {
+		let n = 0;
+		let flag = false;
+		for (const l of g.links) {
+			const c = countOf(l);
+			if (c === '!') flag = true;
+			else if (c) n += c;
+		}
+		return n || (flag ? '!' : 0);
 	}
 </script>
 
@@ -20,21 +50,56 @@
 			<div class="top">
 				<a href="/" class="home" aria-label="MannaScript home"><Wordmark light size={32} subtitle={data.church.name} /></a>
 				<button class="menu" type="button" aria-expanded={menuOpen} aria-controls="mainnav" onclick={() => (menuOpen = !menuOpen)}>
-					<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+					<Icon name="menu" />
 					Menu
 				</button>
 			</div>
 			<nav id="mainnav" aria-label="Main">
-				{#each nav as item}
-					<a href={item.href} aria-current={current(item.href) ? 'page' : undefined} onclick={() => (menuOpen = false)}>{item.label}</a>
-				{/each}
+				<ul class="tree">
+					{#each nav as e (e.href)}
+						{#if isGroup(e)}
+							{@const open = isOpen(e)}
+							{@const total = groupTotal(e)}
+							<li class="grp" data-group={e.label}>
+								<div class="grp-row">
+									<a href={e.href} aria-current={current === e.href ? 'page' : undefined} onclick={() => (menuOpen = false)}>
+										<Icon name={e.icon} /><span class="nl">{e.label}</span>
+										{#if !open && total}<span class="badge" aria-label="{total === '!' ? 'needs attention' : `${total} waiting`}">{total}</span>{/if}
+									</a>
+									<button class="fold" type="button" aria-expanded={open} aria-controls="grp-{e.href.slice(1)}" aria-label="{open ? 'Hide' : 'Show'} {e.label} pages" onclick={() => toggle(e)} disabled={holdsCurrent(e)}>
+										<Icon name="chevron" size={14} />
+									</button>
+								</div>
+								<ul id="grp-{e.href.slice(1)}" class="sub" hidden={!open}>
+									{#each e.links as l (l.href)}
+										{@const c = countOf(l)}
+										<li>
+											<a href={l.href} aria-current={current === l.href ? 'page' : undefined} onclick={() => (menuOpen = false)}>
+												<Icon name={l.icon} size={18} /><span class="nl">{l.label}</span>
+												{#if c}<span class="badge"><span aria-hidden="true">{c}</span><span class="sr-only">, {c === '!' ? '' : c + ' '}{l.countText}</span></span>{/if}
+											</a>
+										</li>
+									{/each}
+								</ul>
+							</li>
+						{:else}
+							{@const c = countOf(e)}
+							<li>
+								<a class="top-link" href={e.href} aria-current={current === e.href ? 'page' : undefined} onclick={() => (menuOpen = false)}>
+									<Icon name={e.icon} /><span class="nl">{e.label}</span>
+									{#if c}<span class="badge"><span aria-hidden="true">{c}</span><span class="sr-only">, {c === '!' ? '' : c + ' '}{e.countText}</span></span>{/if}
+								</a>
+							</li>
+						{/if}
+					{/each}
+				</ul>
 			</nav>
 			<div class="foot">
 				<ThemeSwitch theme={data.me.theme} />
 				<div class="me">
 					<div class="ini" aria-hidden="true">{initials(data.me.name)}</div>
 					<div class="who">
-						<a class="nm" href="/settings">{data.me.name}</a>
+						<a class="nm" href="/settings/account">{data.me.name}</a>
 						<div class="rl">{data.me.roleNames.join(', ') || 'No role'}</div>
 						<form method="POST" action="/sign-out"><button class="out" type="submit">Sign out</button></form>
 					</div>
@@ -51,16 +116,28 @@
 	.skip { position: absolute; left: -999px; top: 8px; background: var(--sf); color: var(--tx); padding: 8px 12px; z-index: 10; border-radius: 8px; }
 	.skip:focus { left: 8px; }
 	.shell { min-height: 100vh; display: flex; }
-	aside { flex: 0 0 16.5rem; padding: 1rem; position: sticky; top: 0; height: 100vh; display: flex; }
-	.card-nav { flex: 1; background: var(--sd); border-radius: 1.375rem; padding: 1.375rem .875rem; display: flex; flex-direction: column; gap: 1.375rem; box-shadow: var(--spop); overflow-y: auto; }
+	aside { flex: 0 0 17rem; padding: 1rem; position: sticky; top: 0; height: 100vh; display: flex; }
+	.card-nav { flex: 1; min-width: 0; background: var(--sd); border-radius: 1.375rem; padding: 1.375rem .75rem; display: flex; flex-direction: column; gap: 1.125rem; box-shadow: var(--spop); overflow-y: auto; }
 	.top { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 0 .5rem; }
 	.home { text-decoration: none; min-width: 0; }
 	.menu { display: none; align-items: center; gap: 8px; min-height: 2.75rem; padding: 0 14px; border-radius: 12px; border: 1px solid var(--sline); background: var(--sfill); color: var(--sbrand); font: 700 1rem var(--font); cursor: pointer; }
-	nav { display: flex; flex-direction: column; gap: 4px; }
-	nav a { display: flex; align-items: center; padding: .6875rem .875rem; border-radius: 12px; color: var(--stx); text-decoration: none; font-weight: 600; font-size: 1.0625rem; }
+	.tree, .sub { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+	.sub { margin: 2px 0 6px 1.125rem; padding-left: .5rem; border-left: 1px solid var(--sline); }
+	.sub[hidden] { display: none; }
+	.grp-row { display: flex; align-items: center; gap: 2px; }
+	.grp-row > a { flex: 1; min-width: 0; }
+	nav a { display: flex; align-items: center; gap: .625rem; padding: .625rem .75rem; border-radius: 12px; color: var(--stx); text-decoration: none; font-weight: 600; font-size: 1.0625rem; }
+	.sub a { font-size: 1rem; padding: .5rem .625rem; }
+	.nl { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 	nav a:hover { background: var(--sfill); color: var(--sbrand); }
 	nav a[aria-current='page'] { background: var(--sab); color: var(--sat); box-shadow: var(--lift); }
-	nav a:focus-visible { outline-color: var(--sbrand); }
+	nav a:focus-visible, .fold:focus-visible { outline-color: var(--sbrand); }
+	.fold { flex: none; width: 2.25rem; height: 2.25rem; border-radius: 50%; border: none; background: transparent; color: var(--stx); display: flex; align-items: center; justify-content: center; cursor: pointer; }
+	.fold svg { transition: transform .18s; }
+	.fold[aria-expanded='true'] svg { transform: rotate(90deg); }
+	.fold:disabled { cursor: default; opacity: .6; }
+	.fold:hover:not(:disabled) { background: var(--sfill); color: var(--sbrand); }
+	.badge { flex: none; min-width: 1.625rem; padding: 0 .4375rem; height: 1.5rem; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; font-size: .875rem; font-weight: 800; background: var(--gdb); color: var(--gd); font-variant-numeric: tabular-nums; }
 	.foot { margin-top: auto; display: flex; flex-direction: column; gap: 10px; }
 	.me { background: var(--scard); border-radius: 14px; padding: 12px; display: flex; align-items: flex-start; gap: 10px; }
 	.ini { width: 2.375rem; height: 2.375rem; border-radius: 50%; background: var(--sbrand); color: var(--sd); display: flex; align-items: center; justify-content: center; font-weight: 800; flex: none; }

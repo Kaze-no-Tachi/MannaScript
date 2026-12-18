@@ -54,7 +54,7 @@ describe('church-wide two-factor policy', () => {
 		await policy('everyone');
 		const c = new Client(base());
 		expect((await c.signIn('policy-deacon@test.example', 'policy-password-1', secret)).ok).toBe(true);
-		expect((await c.form('/settings?/disableTwoFactor', { password: 'policy-password-1' })).status).toBe(403);
+		expect((await c.form('/settings/account?/disableTwoFactor', { password: 'policy-password-1' })).status).toBe(403);
 		await policy('per_account');
 	});
 

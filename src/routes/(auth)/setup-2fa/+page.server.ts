@@ -48,6 +48,6 @@ export const actions: Actions = {
 			throw e;
 		}
 		await audit(db, actor, { action: 'two_factor_enabled', entity: 'user', entityId: actor.userId });
-		redirect(303, '/settings?2fa=on');
+		redirect(303, '/settings/account?2fa=on');
 	}
 };

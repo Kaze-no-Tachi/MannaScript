@@ -47,7 +47,7 @@
 	</div>
 {/if}
 <div class="row" style="justify-content: space-between">
-	<p class="muted">Anyone can turn on two-factor sign-in in their Settings. Require it for one account here, or for a whole group in <a href="/admin/church">Settings</a>. Giving the Administrator a giving or pastoral role is a separate, deliberate grant.</p>
+	<p class="muted">Anyone can turn on two-factor sign-in in their Settings. Require it for one account here, or for a whole group in <a href="/settings/church">Church details</a>. Giving the Administrator a giving or pastoral role is a separate, deliberate grant.</p>
 	<button class="btn primary" type="button" onclick={() => start(null)}>Add user</button>
 </div>
 <div class="table-wrap">

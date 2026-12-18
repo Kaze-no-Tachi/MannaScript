@@ -70,7 +70,7 @@ test('giving unit and the record a gift dialog (treasurer)', async ({ page }) =>
 
 test('church details form (administrator)', async ({ page }) => {
 	await signIn(page, 'admin@example.org');
-	await shoot(page, 'church-form', () => page.goto('/admin/church').then(() => {}));
+	await shoot(page, 'church-form', () => page.goto('/settings/church').then(() => {}));
 	await shoot(page, 'members-list', () => page.goto('/members').then(() => {}));
 });
 

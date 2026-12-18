@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Icon from '$lib/components/Icon.svelte';
 	/**
 	 * Flips between light and dark and saves it. A plain form post without JavaScript; with it, the page
 	 * changes at once and the choice is saved in the background.
@@ -25,15 +26,15 @@
 	}
 </script>
 
-<form class="theme-switch" method="POST" action="/settings?/theme" onsubmit={flip}>
+<form class="theme-switch" method="POST" action="/settings/account?/theme" onsubmit={flip}>
 	<input type="hidden" name="theme" value={dark ? 'light' : 'dark'} />
 	<input type="hidden" name="next" value={page.url.pathname + page.url.search} />
 	<button type="submit" aria-pressed={dark} aria-label="Dark mode">
 		{#if dark}
-			<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></svg>
+			<Icon name="sun" size={18} />
 			<span>Light mode</span>
 		{:else}
-			<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 14a8 8 0 1 1-10-10 7 7 0 0 0 10 10z" /></svg>
+			<Icon name="moon" size={18} />
 			<span>Dark mode</span>
 		{/if}
 	</button>

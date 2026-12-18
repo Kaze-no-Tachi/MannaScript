@@ -39,7 +39,7 @@ test('the sidebar switch saves the theme, and it survives a reload with no flash
 
 test('Match this device follows prefers-color-scheme', async ({ page }) => {
 	await signIn(page);
-	await page.goto('/settings');
+	await page.goto('/settings/account');
 	await page.waitForLoadState('networkidle');
 	await page.getByLabel('Match this device').check();
 	await expect(page.locator('html')).toHaveAttribute('data-theme-pref', 'system');
@@ -86,7 +86,7 @@ test('large type does not overflow at 1280px', async ({ page }) => {
 	await signIn(page);
 	await page.request.patch('/api/v1/me/preferences', { data: { largeType: true } });
 	const people = await (await page.request.get('/api/v1/people?q=Sampleton')).json();
-	for (const path of ['/', '/members', `/members/${people[0].id}`, '/households', '/roll', '/settings']) {
+	for (const path of ['/', '/members', `/members/${people[0].id}`, '/households', '/roll', '/settings/account']) {
 		await page.goto(path);
 		await page.waitForLoadState('networkidle');
 		await expect(page.locator('html')).toHaveClass(/large-type/);

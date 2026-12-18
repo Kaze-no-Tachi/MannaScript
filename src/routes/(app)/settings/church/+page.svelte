@@ -57,7 +57,7 @@
 
 <svelte:head><title>Settings · Administration · MannaScript</title></svelte:head>
 
-<div class="page-head"><h1>Church settings</h1><p>The church's details, visitation, sign-in and email.</p></div>
+
 
 <form class="stack" onsubmit={saveChurch} aria-label="Church details">
 	{#if msg.church}<p class="alert ok" role="status">{msg.church}</p>{/if}
@@ -83,7 +83,7 @@
 		</Section>
 	</div>
 	<div class="form-foot">
-		<a class="btn" href="/admin">Cancel</a>
+		<a class="btn" href="/settings">Cancel</a>
 		<button class="btn primary" type="submit" disabled={busy}>Save church details</button>
 	</div>
 </form>

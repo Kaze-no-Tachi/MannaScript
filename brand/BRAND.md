@@ -51,3 +51,45 @@ Self-hosted installs bundle both fonts locally (no font requests to Google or an
 ## Shapes
 
 Cards 18px corners with a soft shadow and no border; header cards 22px; buttons 44px tall (38px small); fields 50px tall, filled, 12px corners.
+
+## Icons
+
+One set: **Lucide** (`@lucide/svelte`, ISC license), imported icon by icon from `src/lib/icons.ts` so only these are bundled. 20px (18px in buttons and sub-menus), stroke 2, `currentColor`. Icons are decoration (`aria-hidden`); the text label always stays.
+
+| Name in `icons.ts` | Lucide icon | Used for |
+| --- | --- | --- |
+| home | house | Dashboard, households, church details |
+| people | users | People group, family |
+| person | user | A person, My account |
+| userCheck | user-check | Members |
+| userPlus | user-plus | Visitors |
+| bookUser | book-user | Directory |
+| usersRound | users-round | Groups |
+| book | book-open | Church book |
+| water | droplet | Spiritual records |
+| walk, pin | map-pin | Visitation, addresses |
+| gift | gift | Giving |
+| layers | layers | Offerings |
+| mail | mail | Gifts outside offerings, contact, email |
+| doc | file-text | Statements, the visitation sheet, Statement buttons |
+| heart | handshake | Faith promise |
+| piggyBank | piggy-bank | Funds |
+| landmark | landmark | Deposits |
+| coins | coins | Giving sections and dialogs |
+| chart | chart-column | Reports |
+| gear | settings | Settings |
+| idCard | id-card | Users |
+| key | key-round | Roles and permissions |
+| list | list | Lists, church roll, custom fields, follow-up |
+| upload | upload | Import, export |
+| database | database | Backups |
+| scroll | scroll-text | Audit history |
+| lock | lock | Pastoral notes (locked) |
+| clock | clock | History, pending |
+| calendar | calendar-days | Dates, birthdays |
+| shield | shield-check | Two-factor sign-in |
+| tag | tag | Tags |
+| pencil | pencil | Edit buttons |
+| plus | plus | Record a gift, add buttons |
+| printer | printer | Print buttons |
+| ban | ban | Void and correct |

@@ -1,5 +1,6 @@
 import { redirect } from '@sveltejs/kit';
 import { getChurch } from '$lib/server/services/settings';
+import { navCounts } from '$lib/server/services/navCounts';
 import type { LayoutServerLoad } from './$types';
 
 export const load: LayoutServerLoad = async ({ locals, url }) => {
@@ -21,6 +22,7 @@ export const load: LayoutServerLoad = async ({ locals, url }) => {
 			theme: a.theme,
 			idleMinutes: a.idleMinutes
 		},
-		church: { name: church.name }
+		church: { name: church.name },
+		counts: await navCounts(a)
 	};
 };

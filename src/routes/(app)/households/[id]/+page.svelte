@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Icon from '$lib/components/Icon.svelte';
 	import { goto, invalidateAll } from '$app/navigation';
 	import Avatar from '$lib/components/Avatar.svelte';
 	import StatusChip from '$lib/components/StatusChip.svelte';
@@ -51,7 +52,7 @@
 <a class="back" href="/households">Back to Households</a>
 {#if error && !edit && !photo}<p class="alert error" role="alert">{error}</p>{/if}
 <div class="head-card">
-	{#if h.photoKey}<img class="mono" src="/photos/{h.photoKey}" alt={h.name} />{:else}<div class="mono" aria-hidden="true"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7" /><path d="M5 10v10h14V10" /></svg></div>{/if}
+	{#if h.photoKey}<img class="mono" src="/photos/{h.photoKey}" alt={h.name} />{:else}<div class="mono" aria-hidden="true"><Icon name="home" size={40} /></div>{/if}
 	<div class="who">
 		<h1>{h.name}</h1>
 		<div class="pills">
@@ -61,7 +62,7 @@
 	</div>
 	{#if data.canEdit}
 		<div class="acts">
-			<button class="btn" type="button" onclick={() => (edit = true)}>Edit</button>
+			<button class="btn" type="button" onclick={() => (edit = true)}><Icon name="pencil" size={18} />Edit</button>
 			<button class="btn" type="button" onclick={() => (photo = true)}>{h.photoKey ? 'Change photo' : 'Add photo'}</button>
 			<a class="btn primary" href="/members/new?household={h.id}">Add a person</a>
 		</div>
@@ -87,12 +88,12 @@
 	</div>
 	<div class="side">
 		<Section title="Address and phone" icon="pin" tint="nv">
-			{#snippet actions()}{#if data.canEdit}<button class="btn small" type="button" onclick={() => (edit = true)}>Edit</button>{/if}{/snippet}
+			{#snippet actions()}{#if data.canEdit}<button class="btn small" type="button" onclick={() => (edit = true)}><Icon name="pencil" size={18} />Edit</button>{/if}{/snippet}
 			<div class="kv"><div class="k">Address</div><div class="v">{[h.address1, h.address2].filter(Boolean).join(', ') || 'None'}{#if h.city || h.state || h.postalCode}<div>{[h.city, [h.state, h.postalCode].filter(Boolean).join(' ')].filter(Boolean).join(', ')}</div>{/if}</div></div>
 			<div class="kv"><div class="k">Home phone</div><div class="v">{h.homePhone || 'None'}</div></div>
 		</Section>
 		<Section title="Notes" icon="doc" tint="gy">
-			{#snippet actions()}{#if data.canEdit}<button class="btn small" type="button" onclick={() => (edit = true)}>Edit</button>{/if}{/snippet}
+			{#snippet actions()}{#if data.canEdit}<button class="btn small" type="button" onclick={() => (edit = true)}><Icon name="pencil" size={18} />Edit</button>{/if}{/snippet}
 			{#if h.notes}<p style="white-space: pre-wrap">{h.notes}</p>{:else}<p class="muted">No notes.</p>{/if}
 		</Section>
 	</div>

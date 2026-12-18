@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Icon from '$lib/components/Icon.svelte';
 	/**
 	 * A statement for one giver, any time: a calendar year or a date range. Preview first, then Issue
 	 * (Treasurer). An issued statement can be downloaded and, when there is an address, emailed.
@@ -94,7 +95,7 @@
 			<p class="alert ok" role="status">Issued: {issued.title}, {fmtMoney(issued.totalCents)}. It is kept exactly as issued in this giver's statement history.</p>
 			{#if emailed}<p class="alert ok" role="status">{emailed}</p>{/if}
 			<div class="row">
-				<a class="btn primary" href="/api/v1/statements/{issued.statementId}/pdf" target="_blank" rel="noopener">Download or print</a>
+				<a class="btn primary" href="/api/v1/statements/{issued.statementId}/pdf" target="_blank" rel="noopener"><Icon name="printer" size={18} />Download or print</a>
 				{#if issued.email && check?.mailConfigured && !emailed}<button class="btn" type="button" onclick={email} disabled={busy}>Email to {issued.email}</button>{/if}
 			</div>
 			{#if !issued.email}<p class="small muted">No email address on file; print it or hand it over.</p>{:else if !check?.mailConfigured}<p class="small muted">Email is not set up, so download or print it.</p>{/if}

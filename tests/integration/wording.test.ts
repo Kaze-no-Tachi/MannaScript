@@ -12,8 +12,8 @@ describe('no stale "phase" or "coming soon" wording', () => {
 			['treasurer', '/giving/funds'],
 			['clerk', '/members'],
 			['clerk', '/members/new'],
-			['administrator', '/admin/roles'],
-			['administrator', '/admin/users'],
+			['administrator', '/settings/roles'],
+			['administrator', '/settings/users'],
 			['counter', '/'],
 			['counter', '/giving/offerings']
 		];

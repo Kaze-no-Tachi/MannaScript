@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Icon from '$lib/components/Icon.svelte';
 	import { goto, invalidateAll } from '$app/navigation';
 	import { page } from '$app/state';
 	import Avatar from '$lib/components/Avatar.svelte';
@@ -71,7 +72,7 @@
 	</div>
 	{#if data.canEdit}
 		<div class="row">
-			<a class="btn" href="/import?preset=servant-keeper-people">Import from Servant Keeper</a>
+			<a class="btn" href="/settings/import?preset=servant-keeper-people">Import from Servant Keeper</a>
 			<a class="btn primary" href="/members/new?joining=received_experience_baptism">Add member</a>
 		</div>
 	{/if}
@@ -96,7 +97,7 @@
 	<div class="row">
 		<div class="searchbox">
 			<label for="search" class="sr-only">Search people</label>
-			<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
+			<Icon name="search" size={18} />
 			<input id="search" type="search" placeholder="Search by name, household or phone" bind:value={q} oninput={search} />
 		</div>
 		{#if data.scope === 'all'}

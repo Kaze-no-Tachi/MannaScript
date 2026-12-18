@@ -150,7 +150,7 @@ test('clerk generates the pictorial directory PDF', async ({ page }) => {
 
 test('a deacon turns on two-factor sign-in from Settings', async ({ page }) => {
 	await signIn(page, 'deacon@example.org');
-	await page.goto('/settings');
+	await page.goto('/settings/account');
 	await page.getByRole('link', { name: 'Turn on two-factor sign-in' }).click();
 	await page.getByLabel('Confirm your password').fill(PASSWORD);
 	await page.getByRole('button', { name: 'Start' }).click();
@@ -163,7 +163,7 @@ test('a deacon turns on two-factor sign-in from Settings', async ({ page }) => {
 
 test('a counter enters a batch from the keyboard, balances it and closes it', async ({ page }) => {
 	await signIn(page, 'counter@example.org');
-	await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Giving' }).click();
+	await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Offerings' }).click();
 	await expect(page.getByRole('heading', { name: 'Offerings' })).toBeVisible();
 	await page.waitForLoadState('networkidle');
 	const dlg = await openDialog(page, 'Record an offering', 'Record an offering');

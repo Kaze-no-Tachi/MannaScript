@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Icon from '$lib/components/Icon.svelte';
 	import { invalidateAll } from '$app/navigation';
 	import StartBatch from '$lib/components/StartBatch.svelte';
 	import RecordGift from '$lib/components/RecordGift.svelte';
@@ -18,7 +19,7 @@
 	<div><h1>Offerings</h1><p>{data.seesAll ? 'Each offering counted, open and closed.' : 'The offerings you are counting. An offering leaves your list once it is closed.'}</p></div>
 	<div class="row">
 		{#if data.canOpen}<button class="btn primary" type="button" onclick={() => (open = true)}>Record an offering</button>{/if}
-		{#if data.canGift}<button class="btn" type="button" onclick={() => (gift = true)}>Record a gift</button>{/if}
+		{#if data.canGift}<button class="btn" type="button" onclick={() => (gift = true)}><Icon name="plus" size={18} />Record a gift</button>{/if}
 	</div>
 </div>
 {#if data.canSettings}

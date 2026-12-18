@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Icon from '$lib/components/Icon.svelte';
 	/**
 	 * The Giving panel on member and household pages. The server sends it only to giving.view holders;
 	 * each action shows only with the permission it needs on the giving unit page.
@@ -38,7 +39,7 @@
 </script>
 
 <Section title="Giving" subtitle={g ? `${g.unit.name}${g.envelopeNumber ? `, envelope ${g.envelopeNumber}` : ''}` : 'Not set up'} icon="coins" tint="nv" data-panel="giving">
-	{#snippet actions()}{#if g && panel.can.entry}<button class="btn small" type="button" onclick={() => (open = 'gift')}>Record a gift</button>{/if}{/snippet}
+	{#snippet actions()}{#if g && panel.can.entry}<button class="btn small" type="button" onclick={() => (open = 'gift')}><Icon name="plus" size={18} />Record a gift</button>{/if}{/snippet}
 	{#if g}
 		<div class="tiles" style="margin-bottom: .875rem">
 			<div class="tile"><div class="lbl">Given in {g.year}</div><div class="v big">{fmtMoney(g.totalCents)}</div></div>
@@ -62,7 +63,7 @@
 		<p class="small" style="margin: 8px 0 0"><a href="/giving/{g.unit.id}">Full giving history</a></p>
 		<div class="row actions">
 			{#if panel.can.edit}<button class="btn small" type="button" onclick={() => (open = 'noncash')}>Noncash gift</button>{/if}
-			<button class="btn small" type="button" onclick={() => (open = 'statement')}>Statement</button>
+			<button class="btn small" type="button" onclick={() => (open = 'statement')}><Icon name="doc" size={18} />Statement</button>
 			{#if panel.can.edit}<button class="btn small" type="button" onclick={() => (open = 'envelope')}>New envelope number</button>{/if}
 			{#if panel.can.edit && g.faithPromise}<button class="btn small" type="button" onclick={() => (open = 'promise')}>Faith promise</button>{/if}
 		</div>

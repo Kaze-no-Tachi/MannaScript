@@ -99,3 +99,16 @@ Restyle screenshots (light and dark, 1440px and 390px) are in `docs/screenshots/
 | --- | --- | --- |
 | 1 | One "Record an event" dialog for Saved, Baptized and every church book entry, groups shown by permission, fields following the choice; received by experience and baptism records the baptism and an optional salvation in one transaction; letter or statement can add a baptism elsewhere; the old spiritual record dialog removed; Visitors page uses the same dialog | Done |
 
+## Navigation (prompts/navigation.md)
+
+| # | Part | Status |
+| --- | --- | --- |
+| 1 | Grouped menu (People, Church book, Visitation, Giving, Settings) that folds, remembers folds on the device, keeps the current group open, collapses one-link groups, and has landing pages; same tree in the phone menu | Done |
+| 2 | One Settings: My account, Church details, Users, Roles and permissions, Custom fields, Import, Backups, Audit history under /settings; every old /admin and /import address redirects permanently | Done |
+| 3 | Lucide icons throughout (menu, section tiles, verb buttons, controls), listed in BRAND.md | Done |
+| 4 | To-do badges (stale visitors, my overdue follow-ups, needs baptism, open offerings over two days, users without required two-factor, off-site backup trouble), cached 60 seconds per user and cleared when the user saves | Done |
+
+Sidebar screenshots per role, light and dark: `docs/screenshots/navigation/`.
+
+**Navigation: left out.** The Church roll badge (no "waiting for a business meeting" state exists), the Gifts outside offerings badge and the Deposits link (they come with Deposits in prompts/groups-tags-deposits.md), and the Groups link (with Groups).
+

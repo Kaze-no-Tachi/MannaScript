@@ -5,6 +5,7 @@ import { startup } from '$lib/server/startup';
 import { getAuth } from '$lib/server/auth';
 import { loadActor } from '$lib/server/actor';
 import { db, schema } from '$lib/server/db';
+import { clearNavCounts } from '$lib/server/services/navCounts';
 
 export const init: ServerInit = async () => {
 	await startup();
@@ -66,6 +67,8 @@ export const handle: Handle = async ({ event, resolve }) => {
 	const response = await resolve(event, {
 		transformPageChunk: ({ html }) => html.replace('%ms.htmlclass%', large).replace('%ms.theme%', themeAttrs)
 	});
+	// The user saved something: their menu counts are recomputed on the next page, so their own action shows at once.
+	if (event.locals.actor && !['GET', 'HEAD', 'OPTIONS'].includes(event.request.method)) clearNavCounts(event.locals.actor.userId);
 	response.headers.set('X-Content-Type-Options', 'nosniff');
 	response.headers.set('X-Frame-Options', 'DENY');
 	response.headers.set('Referrer-Policy', 'same-origin');

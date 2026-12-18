@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Icon from '$lib/components/Icon.svelte';
 	/**
 	 * Record a gift: one gift outside any offering (a check in the mail, cash handed over mid-week).
 	 * Saved one at a time; the form stays open for the next one. Treasurer only (giving.entry).
@@ -118,7 +119,7 @@
 		{/if}
 		{#if error}<p class="alert error" role="alert">{error}</p>{/if}
 		<details class="mo" open>
-			<summary><span class="cv" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M9 6l6 6-6 6" /></svg></span>Giver</summary>
+			<summary><span class="cv" aria-hidden="true"><Icon name="chevron" size={14} /></span>Giver</summary>
 			<div class="mo-body">
 				{#if who}
 					<div class="giver">
@@ -142,7 +143,7 @@
 			</div>
 		</details>
 		<details class="mo" open>
-			<summary><span class="cv" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M9 6l6 6-6 6" /></svg></span>Amounts</summary>
+			<summary><span class="cv" aria-hidden="true"><Icon name="chevron" size={14} /></span>Amounts</summary>
 			<div class="mo-body" role="group" aria-label="Amounts" aria-describedby="rg-amt-err">
 				{#each funds as f (f.id)}
 					<div class="amtrow"><label for="rg-f-{f.id}">{f.name}</label><input id="rg-f-{f.id}" bind:value={amounts[f.id]} oninput={() => (amountError = '')} inputmode="decimal" autocomplete="off" placeholder="0.00" /></div>
@@ -152,7 +153,7 @@
 			</div>
 		</details>
 		<details class="mo" open>
-			<summary><span class="cv" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M9 6l6 6-6 6" /></svg></span>Payment</summary>
+			<summary><span class="cv" aria-hidden="true"><Icon name="chevron" size={14} /></span>Payment</summary>
 			<div class="mo-body form-stack">
 				<div class="form-grid">
 					<div class="field mid"><label for="rg-date">Date received</label><input id="rg-date" type="date" bind:value={date} required /></div>

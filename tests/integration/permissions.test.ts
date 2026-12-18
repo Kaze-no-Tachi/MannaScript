@@ -216,6 +216,11 @@ interface Page {
 const PAGES: Page[] = [
 	{ route: '/', path: () => '/', any: 'signedIn' },
 	{ route: '/settings', path: () => '/settings', any: 'signedIn' },
+	{ route: '/settings/account', path: () => '/settings/account', any: 'signedIn' },
+	{ route: '/people', path: () => '/people', any: ['people.view', 'people.class', 'people.names'] },
+	{ route: '/church-book', path: () => '/church-book', any: ['people.view', 'spiritual.view'] },
+	{ route: '/visitation', path: () => '/visitation', any: ['people.view', 'visitation.log'] },
+	{ route: '/visitation/follow-up', path: () => '/visitation/follow-up', any: ['people.view'] },
 	{ route: '/members', path: () => '/members', any: ['people.view', 'people.class', 'people.names'] },
 	{ route: '/members/new', path: () => '/members/new', any: peopleEdit },
 	{ route: '/members/[id]', path: (f) => `/members/${f.person}`, any: ['people.view', 'people.class'], scoped: true },
@@ -241,13 +246,13 @@ const PAGES: Page[] = [
 	{ route: '/giving/statements/[id]', path: (f) => `/giving/statements/${f.run}`, any: givingView },
 	{ route: '/giving/offerings', path: () => '/giving/offerings', any: ['giving.batch', 'giving.entry', 'giving.view'] },
 	{ route: '/giving/offerings/[id]', path: (f) => `/giving/offerings/${f.batch}`, any: ['giving.batch', 'giving.entry', 'giving.view'], scoped: true },
-	{ route: '/import', path: () => '/import', any: ['people.edit', 'giving.edit'] },
-	{ route: '/admin/users', path: () => '/admin/users', any: admin },
-	{ route: '/admin/roles', path: () => '/admin/roles', any: admin },
-	{ route: '/admin/church', path: () => '/admin/church', any: settings },
-	{ route: '/admin/fields', path: () => '/admin/fields', any: settings },
-	{ route: '/admin/backups', path: () => '/admin/backups', any: settings },
-	{ route: '/admin/audit', path: () => '/admin/audit', any: ['audit.view'] }
+	{ route: '/settings/import', path: () => '/settings/import', any: ['people.edit', 'giving.edit'] },
+	{ route: '/settings/users', path: () => '/settings/users', any: admin },
+	{ route: '/settings/roles', path: () => '/settings/roles', any: admin },
+	{ route: '/settings/church', path: () => '/settings/church', any: settings },
+	{ route: '/settings/fields', path: () => '/settings/fields', any: settings },
+	{ route: '/settings/backups', path: () => '/settings/backups', any: settings },
+	{ route: '/settings/audit', path: () => '/settings/audit', any: ['audit.view'] }
 ];
 
 function expected(role: RoleKey, e: { any: Access; scoped?: boolean }) {
@@ -346,7 +351,13 @@ describe('the Giving panel on member and household pages', () => {
 describe('old addresses', () => {
 	it('redirect to the Giving section', async () => {
 		const t = clients.treasurer;
-		for (const [from, to] of [['/batches', '/giving/offerings'], [`/batches/${NONE}`, `/giving/offerings/${NONE}`], ['/funds', '/giving/funds']]) {
+		const moved: [string, string][] = [
+			['/batches', '/giving/offerings'], [`/batches/${NONE}`, `/giving/offerings/${NONE}`], ['/funds', '/giving/funds'],
+			['/admin', '/settings'], ['/admin/church', '/settings/church'], ['/admin/users', '/settings/users'], ['/admin/roles', '/settings/roles'],
+			['/admin/fields', '/settings/fields'], ['/admin/backups', '/settings/backups'], ['/admin/audit', '/settings/audit'],
+			['/admin/audit?entity=person', '/settings/audit?entity=person'], ['/import', '/settings/import'], ['/import?target=giving', '/settings/import?target=giving']
+		];
+		for (const [from, to] of moved) {
 			const r = await t.fetch(from);
 			expect(r.status, from).toBe(301);
 			expect(r.headers.get('location')).toBe(to);

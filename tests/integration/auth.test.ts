@@ -71,7 +71,7 @@ describe('two-factor sign-in, chosen per account', () => {
 		expect((await c3.signIn(email, password, secret)).ok).toBe(true);
 		expect((await c3.get('/api/v1/people')).status).toBe(200);
 		// A required account cannot turn it off.
-		const off = await c3.form('/settings?/disableTwoFactor', { password });
+		const off = await c3.form('/settings/account?/disableTwoFactor', { password });
 		expect(off.status).toBe(403);
 	});
 
@@ -95,8 +95,8 @@ describe('two-factor sign-in, chosen per account', () => {
 		const secret = await enrollTotp(email, password);
 		const c = new Client(base());
 		expect((await c.signIn(email, password, secret)).ok).toBe(true);
-		expect((await c.form('/settings?/disableTwoFactor', { password: 'wrong-password' })).status).toBe(400);
-		const off = await c.form('/settings?/disableTwoFactor', { password });
+		expect((await c.form('/settings/account?/disableTwoFactor', { password: 'wrong-password' })).status).toBe(400);
+		const off = await c.form('/settings/account?/disableTwoFactor', { password });
 		expect(off.status).toBe(303);
 		const again = new Client(base());
 		expect(await again.signIn(email, password)).toMatchObject({ ok: true, location: '/' });

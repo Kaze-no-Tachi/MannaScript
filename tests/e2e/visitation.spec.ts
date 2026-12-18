@@ -45,7 +45,7 @@ test('a visitation worker records a Saved visit on a phone; the clerk baptizes a
 	await phone.getByRole('button', { name: 'Menu' }).click();
 	const nav = phone.getByRole('navigation', { name: 'Main' });
 	await expect(nav.getByRole('link', { name: 'Giving' })).toHaveCount(0);
-	await nav.getByRole('link', { name: 'Visitors', exact: true }).click();
+	await nav.getByRole('link', { name: /^Visitors/ }).click();
 	await expect(phone.getByRole('heading', { name: 'Visitors' })).toBeVisible();
 	await phone.getByLabel('Search visitors').fill(last);
 	const row = phone.getByRole('row').filter({ hasText: full });

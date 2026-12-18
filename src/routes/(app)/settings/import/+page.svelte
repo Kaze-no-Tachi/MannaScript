@@ -71,10 +71,7 @@
 </script>
 
 <svelte:head><title>Import · MannaScript</title></svelte:head>
-<div class="page-head">
-	<h1>Import</h1>
-	<p>Bring in people, households and giving history from a CSV file. You always see a preview first; nothing is saved until you press Import.</p>
-</div>
+
 {#if error}<p class="alert error" role="alert">{error}</p>{/if}
 
 {#if done}

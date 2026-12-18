@@ -39,7 +39,7 @@
 		<button class="btn primary" type="submit">Start</button>
 	</form>
 {/if}
-{#if !data.required}<a href="/settings">Back to settings</a>{/if}
+{#if !data.required}<a href="/settings/account">Back to My account</a>{/if}
 <form method="POST" action="/sign-out"><button class="linkbtn" type="submit">Sign out</button></form>
 
 <style>

@@ -50,7 +50,7 @@ test('the treasurer records a one-off check from a member page and issues a stat
 
 	// It is in Gifts outside offerings, with nothing to close.
 	await page.goto('/giving/offerings');
-	await page.getByRole('link', { name: 'Gifts outside offerings' }).click();
+	await page.getByRole('main').getByRole('link', { name: 'Gifts outside offerings' }).click();
 	await expect(page.getByRole('heading', { name: 'Gifts outside offerings' })).toBeVisible();
 	await expect(page.getByRole('row', { name: /Came by mail \(e2e\)/ })).toContainText('9901');
 

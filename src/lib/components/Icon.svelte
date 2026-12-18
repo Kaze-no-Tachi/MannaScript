@@ -1,6 +1,8 @@
 <script lang="ts">
+	/** A Lucide icon: decoration only (the text label always stays). */
 	import { ICONS, type IconName } from '$lib/icons';
 	let { name, size = 20 }: { name: IconName; size?: number } = $props();
+	let C = $derived(ICONS[name]);
 </script>
 
-<svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{@html ICONS[name]}</svg>
+<C {size} strokeWidth={2} aria-hidden="true" focusable="false" />

@@ -27,7 +27,7 @@
 <section class="sec-wrap" aria-labelledby={hid} {id} {...rest}>
 	<details class="sec" {open}>
 		<summary style:padding-right={actions ? (actsWidth ? `${actsWidth + 32}px` : '11rem') : undefined}>
-			<span class="cv" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M9 6l6 6-6 6" /></svg></span>
+			<span class="cv" aria-hidden="true"><Icon name="chevron" size={14} /></span>
 			{#if icon}<span class="tile-icon tint-{tint}"><Icon name={icon} /></span>{/if}
 			<span class="sec-title"><h2 id={hid}>{title}</h2>{#if subtitle}<span class="sec-sub">{subtitle}</span>{/if}</span>
 		</summary>

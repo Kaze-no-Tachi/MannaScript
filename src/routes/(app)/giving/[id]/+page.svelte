@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Icon from '$lib/components/Icon.svelte';
 	import { goto, invalidateAll } from '$app/navigation';
 	import Modal from '$lib/components/Modal.svelte';
 	import { fmtDate, fmtDateTime, fmtMoney } from '$lib/format';
@@ -75,9 +76,9 @@
 		{#if data.people.length}<p class="small" style="margin-top: .5rem">{#each data.people as p, i}{#if canOpenPeople}<a href="/members/{p.id}" style="font-weight: 700; text-decoration: none">{p.name}</a>{:else}<strong>{p.name}</strong>{/if}{i < data.people.length - 1 ? ' and ' : ''}{/each}</p>{/if}
 	</div>
 	<div class="acts">
-		{#if data.canEdit}<button class="btn" type="button" onclick={() => (open = 'edit')}>Edit</button>{/if}
-		<button class="btn" type="button" onclick={() => (open = 'statement')}>Statement</button>
-		{#if data.canEntry}<button class="btn primary" type="button" onclick={() => (open = 'gift')}>Record a gift</button>{/if}
+		{#if data.canEdit}<button class="btn" type="button" onclick={() => (open = 'edit')}><Icon name="pencil" size={18} />Edit</button>{/if}
+		<button class="btn" type="button" onclick={() => (open = 'statement')}><Icon name="doc" size={18} />Statement</button>
+		{#if data.canEntry}<button class="btn primary" type="button" onclick={() => (open = 'gift')}><Icon name="plus" size={18} />Record a gift</button>{/if}
 	</div>
 </div>
 
@@ -126,7 +127,7 @@
 	{#snippet actions()}{#if data.canEdit}<button class="btn small" type="button" onclick={() => (open = 'noncash')}>Noncash gift</button>{/if}{/snippet}
 	{#each months as m, i (m.key)}
 		<details class="mo" open={i < 2}>
-			<summary><span class="cv" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M9 6l6 6-6 6" /></svg></span><span>{m.label}</span><span class="small muted" style="font-weight: 500">{m.items.length} {m.items.length === 1 ? 'gift' : 'gifts'}</span><span class="num" style="margin-left: auto">{fmtMoney(m.total)}</span></summary>
+			<summary><span class="cv" aria-hidden="true"><Icon name="chevron" size={14} /></span><span>{m.label}</span><span class="small muted" style="font-weight: 500">{m.items.length} {m.items.length === 1 ? 'gift' : 'gifts'}</span><span class="num" style="margin-left: auto">{fmtMoney(m.total)}</span></summary>
 			<div class="mo-body table-wrap">
 				<table class="t" style="min-width: 44rem">
 					<thead><tr><th scope="col">Date</th><th scope="col">Fund</th><th scope="col">Method</th><th scope="col">Check no.</th><th scope="col">Envelope</th><th scope="col">Offering</th><th scope="col" class="num">Amount</th>{#if data.canEdit}<th scope="col"><span class="sr-only">Actions</span></th>{/if}</tr></thead>
@@ -159,7 +160,7 @@
 
 <div class="cols">
 	<Section title="Statements issued" subtitle={data.statements.length ? 'Reprint exactly as issued' : 'None yet'} icon="doc" tint="gy">
-		{#snippet actions()}<button class="btn small" type="button" onclick={() => (open = 'statement')}>Statement</button>{/snippet}
+		{#snippet actions()}<button class="btn small" type="button" onclick={() => (open = 'statement')}><Icon name="doc" size={18} />Statement</button>{/snippet}
 		{#if data.statements.length}
 			<ul class="plainlist">
 				{#each data.statements as st (st.id)}<li><a href="/api/v1/statements/{st.id}/pdf" target="_blank" rel="noopener">{st.periodStart.endsWith('01-01') && st.periodEnd.endsWith('12-31') && st.periodStart.slice(0, 4) === st.periodEnd.slice(0, 4) ? st.year : `${fmtDate(st.periodStart)} to ${fmtDate(st.periodEnd)}`}{st.single ? ' (one giver)' : ''}</a><div class="small muted">{fmtMoney(st.totalCents)}, issued {fmtDateTime(st.issuedAt)}{st.emailedAt ? ', emailed' : ''}</div></li>{/each}

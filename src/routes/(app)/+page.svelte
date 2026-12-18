@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Icon from '$lib/components/Icon.svelte';
 	import Section from '$lib/components/Section.svelte';
 	import { page } from '$app/state';
 	import { fmtDateTime, fmtMoney, monthName } from '$lib/format';
@@ -28,7 +29,7 @@
 {#if has('giving.batch') || has('giving.entry')}
 	<div class="row">
 		<button class="btn primary" type="button" onclick={() => (recording = true)}>Record an offering</button>
-		{#if has('giving.entry')}<button class="btn" type="button" onclick={() => (gift = true)}>Record a gift</button>{/if}
+		{#if has('giving.entry')}<button class="btn" type="button" onclick={() => (gift = true)}><Icon name="plus" size={18} />Record a gift</button>{/if}
 	</div>
 {:else if has('people.edit')}
 	<div><a class="btn primary" href="/members/new">Add a person</a></div>

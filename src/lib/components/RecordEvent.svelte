@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Icon from '$lib/components/Icon.svelte';
 	/**
 	 * Record an event: one dialog for everything that happens to a person on a date. Saved and Baptized
 	 * (spiritual.edit), and the church book entries (people.edit). Received by experience and baptism also
@@ -143,7 +144,7 @@
 			{#if kind === 'received_experience_baptism'}
 				{#if ctx.can.spiritual}
 					<details class="mo" open>
-						<summary><span class="cv" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M9 6l6 6-6 6" /></svg></span>Baptism</summary>
+						<summary><span class="cv" aria-hidden="true"><Icon name="chevron" size={14} /></span>Baptism</summary>
 						<div class="mo-body form-stack">
 							{#if ctx.baptismHere}
 								<p data-testid="already-baptized">Already baptized here{ctx.baptismHere.date ? ` on ${fmtDate(ctx.baptismHere.date)}` : ''}. That record is used; no second baptism is recorded. <a href="/members/{personId}#spiritual">See the record</a></p>
@@ -157,7 +158,7 @@
 					</details>
 					{#if !ctx.salvation}
 						<details class="mo" open>
-							<summary><span class="cv" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M9 6l6 6-6 6" /></svg></span>Salvation<span class="small muted" style="font-weight: 500">Optional</span></summary>
+							<summary><span class="cv" aria-hidden="true"><Icon name="chevron" size={14} /></span>Salvation<span class="small muted" style="font-weight: 500">Optional</span></summary>
 							<div class="mo-body form-stack">
 								<p class="small muted">Leave blank if you don't know.</p>
 								<div class="form-grid">

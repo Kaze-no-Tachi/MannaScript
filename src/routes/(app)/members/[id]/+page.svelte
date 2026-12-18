@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Icon from '$lib/components/Icon.svelte';
 	import { invalidateAll } from '$app/navigation';
 	import { page } from '$app/state';
 	import Avatar from '$lib/components/Avatar.svelte';
@@ -119,7 +120,7 @@
 		</div>
 	</div>
 	<div class="acts">
-		{#if data.can.edit}<a class="btn" href="/members/{p.id}/edit">Edit</a>{/if}
+		{#if data.can.edit}<a class="btn" href="/members/{p.id}/edit"><Icon name="pencil" size={18} />Edit</a>{/if}
 		{#if letterEvent}
 			<a class="btn" href="/api/v1/pdf/letter-of-transfer/{letterEvent.id}" target="_blank" rel="noopener">Letter of transfer</a>
 		{:else if data.can.edit}
@@ -134,7 +135,7 @@
 <div class="cols">
 	<div class="side">
 		<Section title="Contact" icon="mail" tint="nv">
-			{#snippet actions()}{#if data.can.edit}<a class="btn small" href="/members/{p.id}/edit">Edit</a>{/if}{/snippet}
+			{#snippet actions()}{#if data.can.edit}<a class="btn small" href="/members/{p.id}/edit"><Icon name="pencil" size={18} />Edit</a>{/if}{/snippet}
 			<div class="kv"><div class="k">Mobile</div><div class="v">{p.mobilePhone || 'None'}</div></div>
 			{#if data.household?.homePhone}<div class="kv"><div class="k">Home</div><div class="v">{data.household.homePhone}</div></div>{/if}
 			<div class="kv"><div class="k">Email</div><div class="v">{#if p.email}<a href="mailto:{p.email}">{p.email}</a>{:else}None{/if}</div></div>
@@ -174,7 +175,7 @@
 				</div>
 			{/if}
 			{#if data.relationships.some((r) => r.sameHousehold) && data.can.edit}
-				<details class="mo" style="margin-top: 1rem"><summary><span class="cv" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M9 6l6 6-6 6" /></svg></span>Links within the household</summary>
+				<details class="mo" style="margin-top: 1rem"><summary><span class="cv" aria-hidden="true"><Icon name="chevron" size={14} /></span>Links within the household</summary>
 					<div class="mo-body">
 						{#each data.relationships.filter((r) => r.sameHousehold) as r}
 							<div class="row" style="justify-content: space-between; margin-top: 6px"><span>{r.name}: {r.label}</span><button class="linkbtn small" type="button" onclick={() => removeLink(r.id)}>Remove</button></div>
@@ -183,7 +184,7 @@
 				</details>
 			{/if}
 			{#if data.history.length > 1}
-				<details class="mo" style="margin-top: 1rem"><summary><span class="cv" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M9 6l6 6-6 6" /></svg></span>Earlier households</summary>
+				<details class="mo" style="margin-top: 1rem"><summary><span class="cv" aria-hidden="true"><Icon name="chevron" size={14} /></span>Earlier households</summary>
 					<div class="mo-body">{#each data.history.filter((h) => h.endDate) as h}<div>{h.name}: {fmtDate(h.startDate)} to {fmtDate(h.endDate)}</div>{/each}</div>
 				</details>
 			{/if}

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Icon from '$lib/components/Icon.svelte';
 	import { invalidateAll } from '$app/navigation';
 	import { onDestroy } from 'svelte';
 	import { fmtDate, fmtDateTime, fmtMoney } from '$lib/format';
@@ -35,7 +36,7 @@
 		<p class="muted" style="margin-top: 6px">Run {fmtDateTime(r.createdAt)} by {r.createdByName} · {r.statementCount} {r.statementCount === 1 ? 'statement' : 'statements'} · {fmtMoney(r.totalCents)} in all</p>
 	</div>
 	<div class="row">
-		<a class="btn primary" href="/api/v1/statement-runs/{r.id}/pdf" target="_blank" rel="noopener">Print all (one PDF)</a>
+		<a class="btn primary" href="/api/v1/statement-runs/{r.id}/pdf" target="_blank" rel="noopener"><Icon name="printer" size={18} />Print all (one PDF)</a>
 		{#if data.canEmail}<button class="btn" type="button" onclick={email} disabled={r.sending || left === 0 || !data.mailConfigured}>{r.sending ? 'Sending…' : left ? `Email ${left} with an address` : 'All emailed'}</button>{/if}
 	</div>
 </div>

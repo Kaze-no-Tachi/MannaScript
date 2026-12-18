@@ -52,7 +52,9 @@ const TEXT: [string, string, string?][] = [
 	['stx', 'sd', 'sd'], ['sat', 'sab'], ['sbrand', 'sd', 'sd'], ['sbrand', 'scard', 'sd'], ['stx', 'scard', 'sd'], ['sbrand', 'sfill', 'sd'],
 	['nv', 'nvb'], ['gn', 'gnb'], ['gd', 'gdb'], ['rk', 'rkb'], ['gy', 'gyb'], ['ok', 'okb'], ['wn', 'wnb'],
 	['nv', 'nvb', 'sf2'], ['ok', 'okb', 'sf2'], ['wn', 'wnb', 'sf2'], ['rk', 'rkb', 'sf2'],
-	['rk', 'sf'], ['ok', 'sf'], ['tx', 'nvb'], ['tx', 'wnb']
+	['rk', 'sf'], ['ok', 'sf'], ['tx', 'nvb'], ['tx', 'wnb'],
+	// menu badges: gold on its tint, drawn on the navy sidebar
+	['gd', 'gdb', 'sd']
 ];
 /** UI parts: field borders against the field and the card, focus ring against every surface. */
 const UI: [string, string, string?][] = [['fb', 'fbg'], ['fb', 'sf'], ['pr', 'sf'], ['pr', 'sf2'], ['pr', 'bg', 'bg'], ['pr', 'fbg'], ['pr', 'pt'], ['sbrand', 'sd', 'sd']];
