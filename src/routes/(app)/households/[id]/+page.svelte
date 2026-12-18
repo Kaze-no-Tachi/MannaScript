@@ -9,6 +9,7 @@
 	import { ROLE_LABEL } from '$lib/churchbook';
 	import { call, formObject } from '$lib/api';
 	import GivingPanel from '$lib/components/GivingPanel.svelte';
+	import TagEditor from '$lib/components/TagEditor.svelte';
 	import Section from '$lib/components/Section.svelte';
 	let { data } = $props();
 	let h = $derived(data.household);
@@ -92,6 +93,7 @@
 			<div class="kv"><div class="k">Address</div><div class="v">{[h.address1, h.address2].filter(Boolean).join(', ') || 'None'}{#if h.city || h.state || h.postalCode}<div>{[h.city, [h.state, h.postalCode].filter(Boolean).join(' ')].filter(Boolean).join(', ')}</div>{/if}</div></div>
 			<div class="kv"><div class="k">Home phone</div><div class="v">{h.homePhone || 'None'}</div></div>
 		</Section>
+		<TagEditor kind="household" id={h.id} tags={data.tags} canEdit={data.canEdit} />
 		<Section title="Groups" subtitle="Who in this household belongs to which group" icon="usersRound" tint="nv">
 			{#each data.groups as gr (gr.id + gr.personId)}
 				<div class="kv"><div class="v"><a href="/groups/{gr.id}">{gr.name}</a></div><div class="k">{h.members.find((m) => m.id === gr.personId)?.firstName ?? ''}{gr.role !== 'member' ? `, ${gr.role}` : ''}</div></div>

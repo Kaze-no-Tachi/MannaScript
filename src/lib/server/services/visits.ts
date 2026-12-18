@@ -9,6 +9,8 @@ import { and, desc, eq, inArray, isNull, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { db, schema, type Q } from '../db';
 import { audit } from '../audit';
+import { splitTagSearch, parseTagParam } from '$lib/tags';
+import { tagFilterSql, tagsFor } from './tags';
 import { classPersonIds, requireAny, requirePersonVisible, type Actor } from '../actor';
 import { baptismStatusSql, isoDate, optDate, optText, statusSql, today } from './common';
 import { OUTCOMES, SOURCES } from '$lib/visitation';
@@ -227,7 +229,9 @@ export const visitorsQuerySchema = z.object({
 	filter: z.enum(VISITOR_FILTERS).optional(),
 	source: z.enum(SOURCES).optional(),
 	/** For filter=stale: days without contact (the church setting by default). */
-	days: z.coerce.number().int().min(1).max(365).optional()
+	days: z.coerce.number().int().min(1).max(365).optional(),
+	tags: z.string().max(400).optional(),
+	tagMode: z.enum(['all', 'any']).optional()
 });
 
 const STATUS_SETS: Record<string, string[]> = {
@@ -245,6 +249,7 @@ export async function staleDays() {
 }
 
 export interface VisitorRow {
+	tags: { id: string; name: string }[];
 	id: string;
 	firstName: string;
 	lastName: string;
@@ -280,8 +285,14 @@ export async function listVisitors(actor: Actor | null, input: unknown = {}): Pr
 		if (!ids.length) return [];
 		where.push(sql`p.id in (${sql.join(ids.map((i) => sql`${i}::uuid`), sql`, `)})`);
 	}
-	if (f.q) {
-		const like = '%' + f.q + '%';
+	const search = splitTagSearch(f.q);
+	const tagNames = [...parseTagParam(f.tags), ...search.tags];
+	if (tagNames.length && a.perms.has('people.view')) {
+		const t = tagFilterSql('person', 'p', tagNames, f.tagMode ?? 'all');
+		if (t) where.push(t);
+	}
+	if (search.text) {
+		const like = '%' + search.text + '%';
 		where.push(sql`((p.first_name || ' ' || p.last_name) ilike ${like} or p.last_name ilike ${like} or p.preferred_name ilike ${like} or h.name ilike ${like})`);
 	}
 	const visitsOf = sql`(v.person_id = p.id or (v.person_id is null and v.household_id = p.household_id))`;
@@ -313,11 +324,13 @@ export async function listVisitors(actor: Actor | null, input: unknown = {}): Pr
 		order by (lv.visit_date is null or coalesce(p.follow_up_due < current_date, false)) desc, p.first_visit_date desc nulls last, p.created_at desc
 		limit 2000`);
 	const todayIso = today();
+	const tags = a.perms.has('people.view') ? await tagsFor('person', rows.rows.map((r) => r.id as string)) : new Map<string, { id: string; name: string }[]>();
 	return rows.rows.map((r) => {
 		const lastDate = (r.last_date as string | null) ?? null;
 		const due = (r.follow_up_due as string | null) ?? null;
 		const overdue = Boolean(due && due < todayIso);
 		return {
+			tags: tags.get(r.id as string) ?? [],
 			id: r.id as string,
 			firstName: r.first_name as string,
 			lastName: r.last_name as string,

@@ -68,6 +68,7 @@ export async function directoryPdf(actor: Actor | null) {
 	const a = requireAny(actor, 'people.view');
 	const church = await getChurch();
 	const households = await directory(a);
+	const printTags = (await (await import('./tags')).tagSettings()).inPrintedDirectory;
 	const files: Record<string, string> = {};
 	const rows = households.map((h) => {
 		const key = h.photoKey ?? h.people.find((p) => p.photoKey)?.photoKey ?? null;
@@ -78,6 +79,7 @@ export async function directoryPdf(actor: Actor | null) {
 		}
 		const names = h.people.map((p) => p.name.split(' ')[0]);
 		return {
+			tags: printTags ? h.tags : [],
 			name: h.name.replace(/ household$/i, ''),
 			initials: h.name.charAt(0),
 			people: names,

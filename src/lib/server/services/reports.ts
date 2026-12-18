@@ -131,7 +131,7 @@ export async function directory(actor: Actor | null, opts: { includeVisitors?: b
 		${only ? sql`and p.id in (${sql.join(only.map((i) => sql`${i}::uuid`), sql`, `)})` : sql``}
 		order by coalesce(h.name, p.last_name), case p.household_role when 'head' then 0 when 'spouse' then 1 when 'child' then 3 else 2 end, p.birth_date nulls last`);
 	const groups = new Map<string, {
-		id: string; name: string; address: string[]; homePhone: string | null; photoKey: string | null;
+		id: string; name: string; address: string[]; homePhone: string | null; photoKey: string | null; tags: string[];
 		people: { id: string; name: string; role: string; mobilePhone: string | null; email: string | null; photoKey: string | null }[];
 	}>();
 	for (const r of rows.rows) {
@@ -144,6 +144,7 @@ export async function directory(actor: Actor | null, opts: { includeVisitors?: b
 				address: [r.address1, r.address2, line2].filter((x): x is string => Boolean(x)),
 				homePhone: r.home_phone,
 				photoKey: r.h_photo,
+				tags: [] as string[],
 				people: []
 			});
 		}
@@ -155,6 +156,16 @@ export async function directory(actor: Actor | null, opts: { includeVisitors?: b
 			email: r.email,
 			photoKey: r.photo_key
 		});
+	}
+	// Tags: on screen for people.view (household and personal tags together).
+	if (can(a, 'people.view')) {
+		const { tagsFor } = await import('./tags');
+		const hTags = await tagsFor('household', [...groups.keys()].filter((k) => !k.startsWith('p:')));
+		const pTags = await tagsFor('person', rows.rows.map((r) => r.id));
+		for (const [key, g] of groups) {
+			const names = new Set([...(hTags.get(key) ?? []).map((t) => t.name), ...g.people.flatMap((p) => (pTags.get(p.id) ?? []).map((t) => t.name))]);
+			g.tags = [...names];
+		}
 	}
 	return [...groups.values()];
 }

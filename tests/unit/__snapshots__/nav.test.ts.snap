@@ -7,7 +7,7 @@ exports[`the menu per role > renders the right tree for administrator 1`] = `
   "Church book > Church roll, Spiritual records",
   "Visitation > Visits and follow-up, Visitation night sheet",
   "Reports",
-  "Settings > My account, Church details, Users, Roles and permissions, Custom fields, Import, Backups, Audit history",
+  "Settings > My account, Church details, Users, Roles and permissions, Tags, Custom fields, Import, Backups, Audit history",
 ]
 `;
 
@@ -18,7 +18,7 @@ exports[`the menu per role > renders the right tree for clerk 1`] = `
   "Church book > Church roll, Spiritual records",
   "Visitation > Visits and follow-up, Visitation night sheet",
   "Reports",
-  "Settings > My account, Import",
+  "Settings > My account, Tags, Import",
 ]
 `;
 
@@ -38,7 +38,7 @@ exports[`the menu per role > renders the right tree for deacon 1`] = `
   "Church book > Church roll, Spiritual records",
   "Visits and follow-up",
   "Reports",
-  "My account",
+  "Settings > My account, Tags",
 ]
 `;
 
@@ -50,7 +50,7 @@ exports[`the menu per role > renders the right tree for pastor 1`] = `
   "Visitation > Visits and follow-up, Visitation night sheet",
   "Giving > Offerings, Gifts outside offerings, Statements, Faith promise, Funds",
   "Reports",
-  "Settings > My account, Import",
+  "Settings > My account, Tags, Import",
 ]
 `;
 
@@ -61,7 +61,7 @@ exports[`the menu per role > renders the right tree for superintendent 1`] = `
   "Church book > Church roll, Spiritual records",
   "Visits and follow-up",
   "Reports",
-  "My account",
+  "Settings > My account, Tags",
 ]
 `;
 
@@ -81,7 +81,7 @@ exports[`the menu per role > renders the right tree for treasurer 1`] = `
   "Visits and follow-up",
   "Giving > Offerings, Gifts outside offerings, Statements, Faith promise, Funds",
   "Reports",
-  "Settings > My account, Import",
+  "Settings > My account, Tags, Import",
 ]
 `;
 
@@ -92,6 +92,6 @@ exports[`the menu per role > renders the right tree for visitation 1`] = `
   "Church roll",
   "Visitation > Visits and follow-up, Visitation night sheet",
   "Reports",
-  "My account",
+  "Settings > My account, Tags",
 ]
 `;

@@ -88,6 +88,7 @@ export const NAV_TREE: NavEntry[] = [
 			{ href: '/settings/church', label: 'Church details', icon: 'home', any: ['admin.settings'], blurb: 'Name, address, visitation, sign-in policy and email' },
 			{ href: '/settings/users', label: 'Users', icon: 'idCard', any: ['admin.users'], blurb: 'Who can sign in, and their roles', count: 'users', countText: 'must set up two-factor' },
 			{ href: '/settings/roles', label: 'Roles and permissions', icon: 'key', any: ['admin.users'], blurb: 'What each role may see and change' },
+			{ href: '/settings/tags', label: 'Tags', icon: 'tag', any: ['people.view'], blurb: 'Every tag with its count; rename and merge' },
 			{ href: '/settings/fields', label: 'Custom fields', icon: 'list', any: ['admin.settings'], blurb: 'Extra fields on people' },
 			{ href: '/settings/import', label: 'Import', icon: 'upload', any: ['people.edit', 'giving.edit'], blurb: 'Bring in people and giving from a spreadsheet or Servant Keeper' },
 			{ href: '/settings/backups', label: 'Backups', icon: 'database', any: ['admin.settings'], blurb: 'Nightly backups and restore', count: 'backups', countText: 'off-site copy needs attention' },

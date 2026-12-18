@@ -1,4 +1,6 @@
 <script lang="ts">
+	import TagBar from '$lib/components/TagBar.svelte';
+	let selected = $state<string[]>([]);
 	import { goto } from '$app/navigation';
 	import Modal from '$lib/components/Modal.svelte';
 	import HouseholdFields from '$lib/components/HouseholdFields.svelte';
@@ -29,18 +31,20 @@
 	<input id="hq" type="search" placeholder="Search by name, street or phone" bind:value={q} style="max-width: 420px" />
 	<button class="btn" type="submit">Search</button>
 </form>
+<TagBar kind="household" known={data.tags} bind:selected canEdit={data.canEdit} />
 <div class="table-wrap">
 	<table class="t">
-		<thead><tr><th scope="col">Household</th><th scope="col">People</th><th scope="col">Address</th><th scope="col">Home phone</th></tr></thead>
+		<thead><tr>{#if data.canEdit}<th scope="col" style="width: 2.5rem"><input type="checkbox" aria-label="Select all" checked={selected.length > 0 && selected.length === data.households.length} onchange={(e) => (selected = (e.target as HTMLInputElement).checked ? data.households.map((x) => x.id) : [])} /></th>{/if}<th scope="col">Household</th><th scope="col">People</th><th scope="col">Address</th><th scope="col">Home phone</th></tr></thead>
 		<tbody>
 			{#each data.households as h (h.id)}
 				<tr>
-					<th scope="row"><a href="/households/{h.id}" style="text-decoration: none">{h.name}</a></th>
+					{#if data.canEdit}<td><input type="checkbox" aria-label="Select {h.name}" bind:group={selected} value={h.id} /></td>{/if}
+					<th scope="row"><a href="/households/{h.id}" style="text-decoration: none">{h.name}</a>{#if h.tags.length}<div class="tagpills">{#each h.tags as t (t.id)}<a class="chip info" href="?tags={encodeURIComponent(t.name)}">{t.name}</a>{/each}</div>{/if}</th>
 					<td>{#each h.people as p, i}<a href="/members/{p.id}">{p.name}</a>{i < h.people.length - 1 ? ', ' : ''}{/each}</td>
 					<td>{[h.address1, h.city].filter(Boolean).join(', ')}</td>
 					<td>{h.homePhone ?? ''}</td>
 				</tr>
-			{:else}<tr><td colspan="4" class="muted">No households yet.</td></tr>{/each}
+			{:else}<tr><td colspan="5" class="muted">No households match.</td></tr>{/each}
 		</tbody>
 	</table>
 </div>
@@ -52,3 +56,8 @@
 		<button class="btn primary" type="submit">Add household</button>
 	</form>
 </Modal>
+
+<style>
+	.tagpills { display: flex; flex-wrap: wrap; gap: .25rem; margin-top: .25rem; }
+	.tagpills .chip { font-size: .8125rem; padding: .125rem .5rem; text-decoration: none; font-weight: 700; }
+</style>

@@ -8,6 +8,8 @@
 	import { EVENT_SHORT } from '$lib/churchbook';
 	import { fmtDate, monthName } from '$lib/format';
 	import { call } from '$lib/api';
+	import TagBar from '$lib/components/TagBar.svelte';
+	let selected = $state<string[]>([]);
 
 	let { data } = $props();
 	const pills = [
@@ -109,6 +111,8 @@
 		{/if}
 	</div>
 
+	{#if data.scope === 'all'}<TagBar kind="person" known={data.tags} bind:selected canEdit={data.canEdit} />{/if}
+
 	{#if data.scope === 'all'}
 		<details class="card subtle more" open={moreOpen}>
 			<summary>More filters and saved lists</summary>
@@ -144,6 +148,7 @@
 		<table class="t" style="min-width: 860px">
 			<thead>
 				<tr>
+{#if data.canEdit && data.scope === 'all'}<th scope="col" style="width: 2.5rem"><input type="checkbox" aria-label="Select all" checked={selected.length > 0 && selected.length === data.people.length} onchange={(e) => (selected = (e.target as HTMLInputElement).checked ? data.people.map((x) => x.id) : [])} /></th>{/if}
 					<th scope="col" style="width: 24%">Name</th>
 					<th scope="col" style="width: 16%">Household</th>
 					<th scope="col" style="width: 13%">Status</th>
@@ -156,10 +161,11 @@
 				{#each data.people as p (p.id)}
 					{@const r = received(p)}
 					<tr>
+						{#if data.canEdit && data.scope === 'all'}<td><input type="checkbox" aria-label="Select {p.preferredName ?? p.firstName} {p.lastName}" bind:group={selected} value={p.id} /></td>{/if}
 						<th scope="row">
 							<div class="row" style="gap:10px; flex-wrap:nowrap">
 								<Avatar photoKey={"photoKey" in p ? p.photoKey : null} first={p.preferredName ?? p.firstName} last={p.lastName} />
-								<a href="/members/{p.id}" class="name">{p.preferredName ?? p.firstName} {p.lastName}</a>
+								<div><a href="/members/{p.id}" class="name">{p.preferredName ?? p.firstName} {p.lastName}</a>{#if 'tags' in p && p.tags.length}<div class="tagpills">{#each p.tags as t (t.id)}<a class="chip info" href="?tags={encodeURIComponent(t.name)}">{t.name}</a>{/each}</div>{/if}</div>
 							</div>
 						</th>
 						<td>{#if 'householdName' in p && p.householdName}{#if data.scope === 'all' && p.householdId}<a href="/households/{p.householdId}">{p.householdName}</a>{:else}{p.householdName}{/if}{/if}</td>
@@ -175,7 +181,7 @@
 						<td>{#if 'mobilePhone' in p && (p.mobilePhone ?? p.homePhone)}{p.mobilePhone ?? p.homePhone}{/if}</td>
 					</tr>
 				{:else}
-					<tr><td colspan="6" class="muted">Nobody matches. {#if data.canEdit}<a href="/members/new">Add someone</a>{/if}</td></tr>
+					<tr><td colspan="7" class="muted">Nobody matches. {#if data.canEdit}<a href="/members/new">Add someone</a>{/if}</td></tr>
 				{/each}
 			</tbody>
 		</table>
@@ -198,4 +204,6 @@
 	.searchbox:focus-within { outline: 3px solid var(--pr); outline-offset: 2px; }
 	.name { font-weight: 600; text-decoration: none; }
 	.more summary { cursor: pointer; font-weight: 600; }
+	.tagpills { display: flex; flex-wrap: wrap; gap: .25rem; margin-top: .25rem; }
+	.tagpills .chip { font-size: .8125rem; padding: .125rem .5rem; text-decoration: none; }
 </style>

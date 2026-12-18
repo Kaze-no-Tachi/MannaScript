@@ -2,6 +2,7 @@ import { can, peopleScope } from '$lib/server/actor';
 import { listPeople } from '$lib/server/services/people';
 import { getSavedList, listSavedLists } from '$lib/server/services/reports';
 import { listCustomFields } from '$lib/server/services/customFields';
+import { listTags } from '$lib/server/services/tags';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url }) => {
@@ -25,6 +26,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		scope: peopleScope(a),
 		canEdit: can(a, 'people.edit'),
 		canSpiritual: can(a, 'spiritual.view'),
+		tags: can(a, 'people.view') ? (await listTags(a)).map((t) => ({ id: t.id, name: t.name })) : [],
 		savedLists: can(a, 'people.view') ? (await listSavedLists(a)).map((l) => ({ id: l.id, name: l.name })) : [],
 		customFields: can(a, 'people.view') ? (await listCustomFields(a)).filter((f) => f.active).map((f) => ({ key: f.key, label: f.label, type: f.type, choices: f.choices })) : []
 	};

@@ -117,6 +117,6 @@ Sidebar screenshots per role, light and dark: `docs/screenshots/navigation/`.
 | # | Part | Status |
 | --- | --- | --- |
 | 1 | Groups: classes, ministries, committees and teams; Sunday school tables migrated (same ids, counts checked by a test); groups.view and groups.edit; leaders see and take attendance for their own groups; group page (about, leaders, members, attendance, history), roster PDF with or without photos, copy emails, CSV; Groups on member and household pages | Done |
-| 2 | Tags | Next |
-| 3 | Bank deposits | |
+| 2 | Tags on people and households: one tag per name whatever the case and spacing, type-ahead on person and household pages, bulk add and remove from Members, Visitors and Households, filters (all or any) kept in the URL, #tag in list search, pills on rows and in the directory screen, Settings › Tags with counts, rename and merge, printed directory off unless the church turns it on | Done |
+| 3 | Bank deposits | Next |
 

@@ -92,6 +92,13 @@
       "when": 1797609311888,
       "tag": "0012_drop_sunday_school_tables",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797610939031,
+      "tag": "0013_tags",
+      "breakpoints": true
     }
   ]
 }

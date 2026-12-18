@@ -25,6 +25,7 @@
 					<div class="row" style="gap: 8px; flex-wrap: nowrap"><Avatar photoKey={p.photoKey} first={p.name} last={p.name.split(' ').at(-1)} /><div><a href="/members/{p.id}" style="font-weight: 600; text-decoration: none">{p.name}</a>{#if p.mobilePhone}<div class="small muted">{p.mobilePhone}</div>{/if}</div></div>
 				{/each}
 			</div>
+			{#if h.tags?.length}<div class="row" style="gap: .25rem; margin-top: .5rem">{#each h.tags as t}<span class="chip info" style="font-size: .8125rem">{t}</span>{/each}</div>{/if}
 			<div class="small muted" style="margin-top: 10px">{h.address.join(', ')}{#if h.homePhone}<br />{h.homePhone}{/if}</div>
 		</article>
 	{/each}

@@ -5,6 +5,8 @@ import { db, schema, type Q } from '../db';
 import { audit } from '../audit';
 import { can, classPersonIds, peopleScope, requireAny, requirePersonVisible, type Actor } from '../actor';
 import { validateCustom } from './customFields';
+import { splitTagSearch, parseTagParam } from '$lib/tags';
+import { tagFilterSql, tagsFor } from './tags';
 import { STATUS_GROUPS, baptismStatusSql, defined, isoDate, optDate, optText, reqText, statusSql, today, type PersonStatus } from './common';
 
 // ---------------------------------------------------------------------------
@@ -58,6 +60,9 @@ export const listFiltersSchema = z.object({
 	needsBaptism: z.preprocess((v) => v === true || v === 'true' || v === 'on', z.boolean()).optional(),
 	customKey: z.string().max(60).optional(),
 	customValue: z.string().max(200).optional(),
+	/** Tag names, comma separated, and whether a row needs all of them or any one. */
+	tags: z.string().max(400).optional(),
+	tagMode: z.enum(['all', 'any']).optional(),
 	/** name (default) or first_visit (newest first, for the Visitors page) */
 	sort: z.enum(['name', 'first_visit']).optional(),
 	limit: z.coerce.number().int().min(1).max(2000).optional()
@@ -70,6 +75,7 @@ export type ListFilters = z.infer<typeof listFiltersSchema>;
 
 export interface PersonRow {
 	id: string;
+	tags: { id: string; name: string }[];
 	firstName: string;
 	lastName: string;
 	preferredName: string | null;
@@ -104,6 +110,14 @@ export async function listPeople(actor: Actor | null, input: unknown = {}) {
 		if (!ids.length) return [];
 		where.push(sql`p.id in (${sql.join(ids.map((i) => sql`${i}::uuid`), sql`, `)})`);
 	}
+	// "#piano smith": the tag piano, and the text smith. Tags are for people.view (not class-only scopes).
+	const search = splitTagSearch(f.q);
+	const tagNames = [...parseTagParam(f.tags), ...search.tags];
+	if (tagNames.length && can(a, 'people.view')) {
+		const t = tagFilterSql('person', 'p', tagNames, f.tagMode ?? 'all');
+		if (t) where.push(t);
+	}
+	f.q = search.text || undefined;
 	if (f.q) {
 		const like = '%' + f.q + '%';
 		const digits = f.q.replace(/\D/g, '');
@@ -145,8 +159,10 @@ export async function listPeople(actor: Actor | null, input: unknown = {}) {
 		where ${sql.join(where, sql` and `)}
 		order by ${f.sort === 'first_visit' ? sql`p.first_visit_date desc nulls last, p.created_at desc,` : sql``} p.last_name, coalesce(p.preferred_name, p.first_name)
 		limit ${f.limit ?? 2000}`);
+	const tags = can(a, 'people.view') ? await tagsFor('person', rows.rows.map((r) => r.id as string)) : new Map();
 	return rows.rows.map(
 		(r): PersonRow => ({
+			tags: tags.get(r.id as string) ?? [],
 			id: r.id as string,
 			firstName: r.first_name as string,
 			lastName: r.last_name as string,

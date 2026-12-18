@@ -516,6 +516,44 @@ export const groupMember = pgTable(
 	]
 );
 
+/** A free-form tag ("shut-in", "needs a ride", "piano"). Unique by key: case and extra spaces do not matter. */
+export const tag = pgTable('tag', {
+	id: uuid().primaryKey().defaultRandom(),
+	name: text().notNull(),
+	nameKey: text().notNull().unique(),
+	createdAt: created()
+});
+
+export const personTag = pgTable(
+	'person_tag',
+	{
+		personId: uuid()
+			.notNull()
+			.references(() => person.id),
+		tagId: uuid()
+			.notNull()
+			.references(() => tag.id),
+		addedBy: text(),
+		addedAt: created()
+	},
+	(t) => [primaryKey({ columns: [t.personId, t.tagId] }), index().on(t.tagId)]
+);
+
+export const householdTag = pgTable(
+	'household_tag',
+	{
+		householdId: uuid()
+			.notNull()
+			.references(() => household.id),
+		tagId: uuid()
+			.notNull()
+			.references(() => tag.id),
+		addedBy: text(),
+		addedAt: created()
+	},
+	(t) => [primaryKey({ columns: [t.householdId, t.tagId] }), index().on(t.tagId)]
+);
+
 /** One row per person per meeting date for groups that take attendance. */
 export const groupAttendance = pgTable(
 	'group_attendance',

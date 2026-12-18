@@ -176,6 +176,17 @@ describe('audit log: one row per change', () => {
 		await step('/api/v1/groups/[id]', 'clerk', 'DELETE', `/api/v1/groups/${g.id}`, undefined, { entity: 'group', action: 'delete', before: { active: true } });
 	});
 
+	it('records tags added, removed, renamed and merged', async () => {
+		const t1 = (await step('/api/v1/people/[id]/tags', 'clerk', 'POST', `/api/v1/people/${ids.person}/tags`, { name: 'Audit piano ' + fake('t') }, { entity: 'person_tag', action: 'create', entityId: ids.person })).tag;
+		await step('/api/v1/people/[id]/tags/[tagId]', 'clerk', 'DELETE', `/api/v1/people/${ids.person}/tags/${t1.id}`, undefined, { entity: 'person_tag', action: 'delete', before: { tagId: t1.id } });
+		const t2 = (await step('/api/v1/households/[id]/tags', 'clerk', 'POST', `/api/v1/households/${ids.household2}/tags`, { name: 'Audit ride ' + fake('t') }, { entity: 'household_tag', action: 'create', entityId: ids.household2 })).tag;
+		await step('/api/v1/households/[id]/tags/[tagId]', 'clerk', 'DELETE', `/api/v1/households/${ids.household2}/tags/${t2.id}`, undefined, { entity: 'household_tag', action: 'delete' });
+		await step('/api/v1/tags/bulk', 'clerk', 'POST', '/api/v1/tags/bulk', { action: 'add', name: t1.name, personIds: [ids.person] }, { entity: 'person_tag', action: 'create' }, { status: 200 });
+		await step('/api/v1/tags/[id]', 'administrator', 'PATCH', `/api/v1/tags/${t2.id}`, { name: t2.name + ' (renamed)' }, { entity: 'tag', action: 'update', after: { name: t2.name + ' (renamed)' } }, { status: 200 });
+		await step('/api/v1/tags/[id]/merge', 'administrator', 'POST', `/api/v1/tags/${t2.id}/merge`, { into: t1.id }, { entity: 'tag', action: 'update', entityId: t1.id }, { status: 200 });
+		await step('/api/v1/settings/tags', 'administrator', 'PATCH', '/api/v1/settings/tags', { inPrintedDirectory: false }, { entity: 'setting', action: 'update', entityId: 'tags' });
+	});
+
 	it('records batches, entries, sign-offs, closing and reopening', async () => {
 		const fund = (await (await as('treasurer')).post('/api/v1/funds', { name: 'Audit batch fund ' + fake('x') })).body.id;
 		await step('/api/v1/settings/giving', 'treasurer', 'PATCH', '/api/v1/settings/giving', { secondCounterRequired: false }, { entity: 'setting', action: 'update', entityId: 'giving', after: { secondCounterRequired: false } });

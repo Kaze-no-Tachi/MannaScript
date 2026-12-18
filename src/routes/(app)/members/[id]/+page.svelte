@@ -13,6 +13,7 @@
 	import GivingPanel from '$lib/components/GivingPanel.svelte';
 	import Section from '$lib/components/Section.svelte';
 	import RecordEvent from '$lib/components/RecordEvent.svelte';
+	import TagEditor from '$lib/components/TagEditor.svelte';
 
 	let { data } = $props();
 	let p = $derived(data.person);
@@ -195,6 +196,8 @@
 				</div>
 			{/if}
 		</Section>
+
+		{#if data.tags}<TagEditor kind="person" id={p.id} tags={data.tags} canEdit={data.can.edit} />{/if}
 
 		<Section title="Groups" subtitle={data.groups.length ? `${data.groups.length} now` : 'None'} icon="usersRound" tint="nv">
 			{#each data.groups as gr (gr.id)}

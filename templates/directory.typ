@@ -43,5 +43,9 @@
       linebreak()
       text(size: 8.5pt, fill: muted)[#h.phone]
     }
+    if h.at("tags", default: ()).len() > 0 {
+      linebreak()
+      text(size: 8pt, fill: gold)[#h.tags.join(" · ")]
+    }
   }))
 )

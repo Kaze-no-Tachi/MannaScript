@@ -5,6 +5,8 @@
 	import StatusChip from '$lib/components/StatusChip.svelte';
 	import Modal from '$lib/components/Modal.svelte';
 	import RecordEvent from '$lib/components/RecordEvent.svelte';
+	import TagBar from '$lib/components/TagBar.svelte';
+	let selected = $state<string[]>([]);
 	let recording = $state<{ id: string; name: string } | null>(null);
 	import { fmtDate } from '$lib/format';
 	import { call } from '$lib/api';
@@ -85,10 +87,12 @@
 	</select>
 </div>
 
+{#if data.canTag}<TagBar kind="person" known={data.tags} bind:selected canEdit={data.canEdit} />{/if}
 <div class="table-wrap">
 	<table class="t" style="min-width: 1100px">
 		<thead>
 			<tr>
+				{#if data.canEdit && data.canTag}<th scope="col" style="width: 2.5rem"><input type="checkbox" aria-label="Select all" checked={selected.length > 0 && selected.length === data.people.length} onchange={(e) => (selected = (e.target as HTMLInputElement).checked ? data.people.map((x) => x.id) : [])} /></th>{/if}
 				<th scope="col">Name</th>
 				<th scope="col">Status</th>
 				<th scope="col">First visit</th>
@@ -102,11 +106,13 @@
 		<tbody>
 			{#each data.people as p (p.id)}
 				<tr class:needs={p.needsFollowUp}>
+					{#if data.canEdit && data.canTag}<td><input type="checkbox" aria-label="Select {p.preferredName ?? p.firstName} {p.lastName}" bind:group={selected} value={p.id} /></td>{/if}
 					<th scope="row">
 						<div class="row" style="gap: 10px; flex-wrap: nowrap">
 							<Avatar photoKey={p.photoKey} first={p.preferredName ?? p.firstName} last={p.lastName} />
 							<div>
 								<a href="/members/{p.id}" style="font-weight: 600; text-decoration: none">{p.preferredName ?? p.firstName} {p.lastName}</a>
+								{#if p.tags.length}<div class="tagpills">{#each p.tags as t (t.id)}<a class="chip info" href="?tags={encodeURIComponent(t.name)}">{t.name}</a>{/each}</div>{/if}
 								<div class="sub">{#if p.householdId && p.householdName}<a href="/households/{p.householdId}">{p.householdName}</a>{/if}{#if p.phone}{p.householdName ? ' · ' : ''}{p.phone}{/if}</div>
 							</div>
 						</div>
@@ -129,7 +135,7 @@
 					</td>
 				</tr>
 			{:else}
-				<tr><td colspan="8" class="muted">Nobody here.</td></tr>
+				<tr><td colspan="9" class="muted">Nobody here.</td></tr>
 			{/each}
 		</tbody>
 	</table>
@@ -153,4 +159,6 @@
 	.actions { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
 	.late { color: var(--rk); font-weight: 600; }
 	tr.needs th { box-shadow: inset 3px 0 0 var(--mark-gold); }
+	.tagpills { display: flex; flex-wrap: wrap; gap: .25rem; margin: .25rem 0; }
+	.tagpills .chip { font-size: .8125rem; padding: .125rem .5rem; text-decoration: none; }
 </style>

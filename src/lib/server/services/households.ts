@@ -1,4 +1,6 @@
 import { error } from '@sveltejs/kit';
+import { splitTagSearch, parseTagParam } from '$lib/tags';
+import { tagFilterSql, tagsFor } from './tags';
 import { and, eq, isNull, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { db, schema } from '../db';
@@ -17,9 +19,11 @@ export const householdInput = z.object({
 	notes: optText(2000)
 });
 
-export async function listHouseholds(actor: Actor | null, opts: { q?: string } = {}) {
+export async function listHouseholds(actor: Actor | null, opts: { q?: string; tags?: string; tagMode?: 'all' | 'any' } = {}) {
 	requireAny(actor, 'people.view');
-	const q = opts.q?.trim();
+	const search = splitTagSearch(opts.q);
+	const q = search.text || undefined;
+	const tagWhere = tagFilterSql('household', 'h', [...parseTagParam(opts.tags), ...search.tags], opts.tagMode ?? 'all');
 	const rows = await db.execute<{
 		id: string; name: string; address1: string | null; city: string | null; state: string | null; postal_code: string | null;
 		home_phone: string | null; photo_key: string | null; members: number; people: { id: string; name: string }[] | null;
@@ -30,9 +34,11 @@ export async function listHouseholds(actor: Actor | null, opts: { q?: string } =
 				case p.household_role when 'head' then 0 when 'spouse' then 1 when 'child' then 3 else 2 end, p.birth_date nulls last)
 				from person p where p.household_id = h.id and p.deleted_at is null) as people
 		from household h
-		where h.deleted_at is null ${q ? sql`and (h.name ilike ${'%' + q + '%'} or h.address1 ilike ${'%' + q + '%'} or h.home_phone ilike ${'%' + q + '%'})` : sql``}
+		where h.deleted_at is null ${tagWhere ? sql`and ${tagWhere}` : sql``} ${q ? sql`and (h.name ilike ${'%' + q + '%'} or h.address1 ilike ${'%' + q + '%'} or h.home_phone ilike ${'%' + q + '%'})` : sql``}
 		order by h.name`);
+	const tags = await tagsFor('household', rows.rows.map((r) => r.id));
 	return rows.rows.map((r) => ({
+		tags: tags.get(r.id) ?? [],
 		id: r.id, name: r.name, address1: r.address1, city: r.city, state: r.state, postalCode: r.postal_code,
 		homePhone: r.home_phone, photoKey: r.photo_key, members: r.members, people: r.people ?? []
 	}));
