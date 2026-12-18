@@ -58,7 +58,7 @@
 				<tr>
 					<th scope="row">{u.name}{#if !u.active} <span class="chip neutral">Disabled</span>{/if}</th>
 					<td>{u.email}</td>
-					<td>{u.roles.map((r) => r.name).join(', ') || '—'}</td>
+					<td>{u.roles.map((r) => r.name).join(', ')}</td>
 					<td>{u.twoFactorEnabled ? 'On' : 'Off'}{#if u.twoFactorRequired} <span class="chip neutral">Required</span>{/if}{#if !u.twoFactorEnabled && u.roles.some((r) => givingKeys.has(r.key))} <span class="chip warn">Sees giving without two-factor</span>{/if}</td>
 					<td class="row" style="gap: 12px"><button class="linkbtn" type="button" onclick={() => start(u)}>Edit</button><button class="linkbtn" type="button" onclick={() => reset(u)}>Password link</button></td>
 				</tr>

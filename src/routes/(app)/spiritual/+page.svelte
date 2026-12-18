@@ -17,7 +17,7 @@
 			<thead><tr><th scope="col">Name</th><th scope="col">Status</th><th scope="col">Saved</th><th scope="col">Baptized elsewhere (not accepted)</th></tr></thead>
 			<tbody>
 				{#each data.needs as n (n.id)}
-					<tr><th scope="row"><a href="/members/{n.id}" style="text-decoration: none">{n.name}</a></th><td><StatusChip status={n.status} /></td><td>{fmtDate(n.savedDate, '—')}</td><td>{n.baptizedElsewhere ?? '—'}</td></tr>
+					<tr><th scope="row"><a href="/members/{n.id}" style="text-decoration: none">{n.name}</a></th><td><StatusChip status={n.status} /></td><td>{fmtDate(n.savedDate)}</td><td>{n.baptizedElsewhere ?? ''}</td></tr>
 				{:else}<tr><td colspan="4" class="muted">Nobody on this list.</td></tr>{/each}
 			</tbody>
 		</table>

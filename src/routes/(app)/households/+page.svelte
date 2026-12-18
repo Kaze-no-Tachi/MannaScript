@@ -37,8 +37,8 @@
 				<tr>
 					<th scope="row"><a href="/households/{h.id}" style="text-decoration: none">{h.name}</a></th>
 					<td>{#each h.people as p, i}<a href="/members/{p.id}">{p.name}</a>{i < h.people.length - 1 ? ', ' : ''}{/each}</td>
-					<td>{[h.address1, h.city].filter(Boolean).join(', ') || '—'}</td>
-					<td>{h.homePhone ?? '—'}</td>
+					<td>{[h.address1, h.city].filter(Boolean).join(', ')}</td>
+					<td>{h.homePhone ?? ''}</td>
 				</tr>
 			{:else}<tr><td colspan="4" class="muted">No households yet.</td></tr>{/each}
 		</tbody>

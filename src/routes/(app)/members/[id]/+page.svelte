@@ -138,12 +138,12 @@
 		<section class="card" aria-labelledby="contact-h">
 			<h2 id="contact-h">Contact</h2>
 			<div class="stack" style="gap: 14px">
-				<div><p class="lbl">Mobile</p><div>{p.mobilePhone ?? '—'}</div></div>
+				<div><p class="lbl">Mobile</p><div>{p.mobilePhone ?? ''}</div></div>
 				{#if data.household?.homePhone}<div><p class="lbl">Home</p><div>{data.household.homePhone}</div></div>{/if}
-				<div><p class="lbl">Email</p><div>{#if p.email}<a href="mailto:{p.email}">{p.email}</a>{:else}—{/if}</div></div>
+				<div><p class="lbl">Email</p><div>{#if p.email}<a href="mailto:{p.email}">{p.email}</a>{/if}</div></div>
 				<div>
 					<p class="lbl">Address{address?.from ? ' (from household)' : ''}</p>
-					<div>{#if address}{address.lines.filter(Boolean).join(', ')}{:else}—{/if}</div>
+					<div>{#if address}{address.lines.filter(Boolean).join(', ')}{/if}</div>
 				</div>
 				{#each data.customFields as f}
 					{#if (p.custom as Record<string, unknown>)?.[f.key] !== undefined && (p.custom as Record<string, unknown>)[f.key] !== null}

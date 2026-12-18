@@ -51,4 +51,4 @@ Plan: `docs/PLAN.md`. Run everything with `scripts/test.sh` (needs only Docker) 
 | 7 | Remove stale phase 2 wording | Done |
 | 8 | One Giving section, simpler dashboard | Done |
 | 9 | Every name is a link | Done |
-| 10 | Small fixes | |
+| 10 | Small fixes | Done |

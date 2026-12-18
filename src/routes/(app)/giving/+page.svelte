@@ -59,7 +59,7 @@
 		<tbody>
 			{#each data.units as u (u.id)}
 				<tr>
-					<td>{#if u.envelopeNumber}<strong>#{u.envelopeNumber}</strong>{:else}<span class="muted">None</span>{/if}</td>
+					<td>{#if u.envelopeNumber}<strong>#{u.envelopeNumber}</strong>{/if}</td>
 					<th scope="row"><a href="/giving/{u.id}?year={data.year}" style="text-decoration: none">{u.name}</a>{#if !u.active} <span class="chip neutral">Inactive</span>{/if}</th>
 					<td>{u.kind === 'household' ? 'Household' : 'Individual'}</td>
 					<td class="num">{u.gifts}</td>

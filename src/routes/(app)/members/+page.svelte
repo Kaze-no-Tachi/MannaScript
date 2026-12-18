@@ -174,7 +174,7 @@
 								{/if}
 							</td>
 						{/if}
-						<td>{#if 'mobilePhone' in p && (p.mobilePhone ?? p.homePhone)}{p.mobilePhone ?? p.homePhone}{:else}<span class="muted">None</span>{/if}</td>
+						<td>{#if 'mobilePhone' in p && (p.mobilePhone ?? p.homePhone)}{p.mobilePhone ?? p.homePhone}{/if}</td>
 					</tr>
 				{:else}
 					<tr><td colspan="6" class="muted">Nobody matches. {#if data.canEdit}<a href="/members/new">Add someone</a>{/if}</td></tr>

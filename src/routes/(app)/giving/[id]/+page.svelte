@@ -100,7 +100,7 @@
 					<td>{fmtDate(c.giftDate)}</td>
 					<td>{c.fundName}{#if c.noncashDescription}<div class="sub">{c.noncashDescription}</div>{/if}</td>
 					<td>{METHOD[c.method]}</td>
-					<td>{#if c.checkNumber}{c.checkNumber}{:else}<span class="muted">None</span>{/if}</td>
+					<td>{c.checkNumber ?? ''}</td>
 					<td>{c.envelopeNumber ?? ''}</td>
 					<td>{c.batchRef ?? ''}</td>
 					<td class="num">{fmtMoney(c.amountCents)}</td>
