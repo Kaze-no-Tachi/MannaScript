@@ -15,6 +15,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		units: await listUnits(a, { q: url.searchParams.get('q') ?? undefined, year }),
 		canEdit: can(a, 'giving.edit'),
 		canRecord: canAny(a, 'giving.batch', 'giving.entry'),
+		canGift: can(a, 'giving.entry'),
 		households: can(a, 'giving.edit') && can(a, 'people.view') ? (await listHouseholds(a)).map((h) => ({ id: h.id, name: h.name })) : []
 	};
 };

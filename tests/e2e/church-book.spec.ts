@@ -112,10 +112,10 @@ test('treasurer imports giving history and sees fund totals', async ({ page }) =
 	await page.getByRole('button', { name: /Import 5 rows/ }).click();
 	await expect(page.getByRole('heading', { name: 'Import finished' })).toBeVisible();
 
-	// The Giving page has the same Record a gift button for the treasurer.
+	// The Giving page has Record an offering (counted totals) for the treasurer, beside Record a gift.
 	await page.goto('/giving');
 	await page.waitForLoadState('networkidle');
-	const rec = await openDialog(page, 'Record a gift', 'Record a gift');
+	const rec = await openDialog(page, 'Record an offering', 'Record an offering');
 	await expect(rec.getByLabel('Counted cash')).toBeVisible();
 	await rec.getByRole('button', { name: 'Close' }).click();
 
@@ -161,7 +161,7 @@ test('a counter enters a batch from the keyboard, balances it and closes it', as
 	await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Giving' }).click();
 	await expect(page.getByRole('heading', { name: 'Offerings' })).toBeVisible();
 	await page.waitForLoadState('networkidle');
-	const dlg = await openDialog(page, 'Record a gift', 'Record a gift');
+	const dlg = await openDialog(page, 'Record an offering', 'Record an offering');
 	await dlg.getByLabel('Service').fill('Sunday morning (e2e)');
 	await dlg.getByLabel('Counted cash').fill('70.00');
 	await dlg.getByLabel('Total of checks').fill('240.00');

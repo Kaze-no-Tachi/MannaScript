@@ -3,20 +3,19 @@
 	import Modal from '$lib/components/Modal.svelte';
 	import { fmtDate, fmtDateTime, fmtMoney } from '$lib/format';
 	import { call } from '$lib/api';
-	import { NONCASH_ESTIMATES, NONCASH_ESTIMATE_LABEL, noncashNote } from '$lib/givingRules';
+	import { NONCASH_ESTIMATE_LABEL } from '$lib/givingRules';
+	import RecordGift from '$lib/components/RecordGift.svelte';
+	import NoncashGift from '$lib/components/NoncashGift.svelte';
+	import NewEnvelope from '$lib/components/NewEnvelope.svelte';
+	import FaithPromiseForm from '$lib/components/FaithPromiseForm.svelte';
+	import StatementDialog from '$lib/components/StatementDialog.svelte';
 	let { data } = $props();
 	let u = $derived(data.unit);
 	let canOpenPeople = $derived((data.me.perms as string[]).includes('people.view'));
-	let open = $state<'' | 'envelope' | 'edit' | 'noncash' | 'promise'>('');
+	let open = $state<'' | 'envelope' | 'edit' | 'noncash' | 'promise' | 'gift' | 'statement'>('');
+	const refresh = () => invalidateAll();
 	let fp = $derived(data.faithPromise);
 	let fpInTop = $derived(fp ? data.fundTotals.slice(0, 3).some((f) => f.fundId === fp.fundId) : false);
-	function promise(e: SubmitEvent) {
-		e.preventDefault();
-		const fd = new FormData(e.currentTarget as HTMLFormElement);
-		const cents = Math.round(Number(String(fd.get('amount') || '0').replace(/[$,\s]/g, '')) * 100);
-		act(() => call('PUT', `/api/v1/giving-units/${u.id}/faith-promise`, { year: data.year, amountCents: cents, notes: String(fd.get('notes') ?? '') }));
-	}
-	let estimate = $state('');
 	let error = $state('');
 	const METHOD: Record<string, string> = { cash: 'Cash', check: 'Check', other: 'Other', noncash: 'Noncash' };
 	let current = $derived(data.assignments.find((a) => a.endDate === null));
@@ -33,20 +32,10 @@
 			error = (e as Error).message;
 		}
 	}
-	function assign(e: SubmitEvent) {
-		e.preventDefault();
-		const fd = new FormData(e.currentTarget as HTMLFormElement);
-		act(() => call('POST', `/api/v1/giving-units/${u.id}/envelopes`, { envelopeNumber: String(fd.get('n')), startDate: String(fd.get('d')) }));
-	}
 	function save(e: SubmitEvent) {
 		e.preventDefault();
 		const fd = new FormData(e.currentTarget as HTMLFormElement);
 		act(() => call('PATCH', `/api/v1/giving-units/${u.id}`, { name: String(fd.get('name')), notes: String(fd.get('notes') ?? ''), active: fd.get('active') === 'on' }));
-	}
-	function noncash(e: SubmitEvent) {
-		e.preventDefault();
-		const fd = new FormData(e.currentTarget as HTMLFormElement);
-		act(() => call('POST', `/api/v1/giving-units/${u.id}/noncash`, { giftDate: String(fd.get('date')), fundId: String(fd.get('fund')), description: String(fd.get('description')), estimate: estimate || null, notes: String(fd.get('notes') ?? '') }));
 	}
 	let correcting = $state<{ id: string; label: string } | null>(null);
 	function voidGift(e: SubmitEvent) {
@@ -74,8 +63,10 @@
 	<div class="row">
 		<label for="year" class="small" style="font-weight: 600">Year</label>
 		<select id="year" style="width: 100px" value={String(data.year)} onchange={(e) => goto(`/giving/${u.id}?year=${(e.target as HTMLSelectElement).value}`)}>{#each years as y}<option value={String(y)}>{y}</option>{/each}</select>
-		{#if data.canEdit}<button class="btn" type="button" onclick={() => { error = ''; estimate = ''; open = 'noncash'; }}>Noncash gift</button><button class="btn" type="button" onclick={() => (open = 'envelope')}>New envelope number</button><button class="btn" type="button" onclick={() => (open = 'edit')}>Edit</button>{/if}
-		<a class="btn" href="/api/v1/giving-units/{u.id}/statement?year={data.year}" target="_blank" rel="noopener">Statement preview</a>
+		{#if data.canEntry}<button class="btn primary" type="button" onclick={() => (open = 'gift')}>Record a gift</button>{/if}
+		{#if data.canEdit}<button class="btn" type="button" onclick={() => (open = 'noncash')}>Noncash gift</button>{/if}
+		<button class="btn" type="button" onclick={() => (open = 'statement')}>Statement</button>
+		{#if data.canEdit}<button class="btn" type="button" onclick={() => (open = 'envelope')}>New envelope number</button><button class="btn" type="button" onclick={() => (open = 'edit')}>Edit</button>{/if}
 	</div>
 </div>
 
@@ -131,9 +122,9 @@
 					<td>{METHOD[c.method]}</td>
 					<td>{c.checkNumber ?? ''}</td>
 					<td>{c.envelopeNumber ?? ''}</td>
-					<td>{c.batchRef ?? ''}</td>
+					<td>{c.source === 'direct' ? 'Direct' : (c.batchRef ?? '')}</td>
 					<td class="num">{c.method === 'noncash' ? 'No value' : fmtMoney(c.amountCents)}</td>
-					{#if data.canEdit}<td>{#if c.source.startsWith('import:') || c.source === 'manual'}<button class="linkbtn small" type="button" onclick={() => { error = ''; correcting = { id: c.id, label: `${fmtMoney(c.amountCents)} on ${fmtDate(c.giftDate)} to ${c.fundName}` }; }} aria-label="Correct the gift of {fmtMoney(c.amountCents)} on {fmtDate(c.giftDate)}">Correct</button>{/if}</td>{/if}
+					{#if data.canEdit}<td>{#if c.source.startsWith('import:') || c.source === 'manual' || c.source === 'direct'}<button class="linkbtn small" type="button" onclick={() => { error = ''; correcting = { id: c.id, label: `${fmtMoney(c.amountCents)} on ${fmtDate(c.giftDate)} to ${c.fundName}` }; }} aria-label="Correct the gift of {fmtMoney(c.amountCents)} on {fmtDate(c.giftDate)}">Correct</button>{/if}</td>{/if}
 				</tr>
 			{:else}<tr><td colspan="8" class="muted">No gifts recorded for {data.year}.</td></tr>{/each}
 		</tbody>
@@ -145,7 +136,7 @@
 	<section class="card" aria-labelledby="issued-h">
 		<h2 id="issued-h">Statements issued</h2>
 		<ul style="margin: 0; padding-left: 18px">
-			{#each data.statements as st (st.id)}<li><a href="/api/v1/statements/{st.id}/pdf" target="_blank" rel="noopener">{st.year}{st.periodEnd.endsWith('12-31') ? '' : ` through ${fmtDate(st.periodEnd)}`}</a>: {fmtMoney(st.totalCents)}, issued {fmtDateTime(st.issuedAt)}{st.emailedAt ? ', emailed' : ''}</li>{/each}
+			{#each data.statements as st (st.id)}<li><a href="/api/v1/statements/{st.id}/pdf" target="_blank" rel="noopener">{st.periodStart.endsWith('01-01') && st.periodEnd.endsWith('12-31') && st.periodStart.slice(0, 4) === st.periodEnd.slice(0, 4) ? st.year : `${fmtDate(st.periodStart)} to ${fmtDate(st.periodEnd)}`}{st.single ? ' (one giver)' : ''}</a>: {fmtMoney(st.totalCents)}, issued {fmtDateTime(st.issuedAt)}{st.emailedAt ? ', emailed' : ''}</li>{/each}
 		</ul>
 	</section>
 {/if}
@@ -166,48 +157,14 @@
 	</form>
 </Modal>
 
-<Modal open={open === 'noncash'} onclose={() => (open = '')} title="Record a noncash gift">
-	<form onsubmit={noncash}>
-		{#if error}<p class="alert error" role="alert">{error}</p>{/if}
-		<p class="muted">Property, not money: a vehicle, equipment, supplies. Describe the item; the church does not put a value on it, and the statement describes it without an amount.</p>
-		<div class="form-grid">
-			<div class="field"><label for="nc-date">Date received</label><input id="nc-date" name="date" type="date" required value={new Date().toISOString().slice(0, 10)} /></div>
-			<div class="field"><label for="nc-fund">Fund</label><select id="nc-fund" name="fund" required>{#each data.funds.filter((f) => f.active) as f}<option value={f.id}>{f.name}</option>{/each}</select></div>
-		</div>
-		<div class="field"><label for="nc-desc">Description</label><textarea id="nc-desc" name="description" required minlength="3" placeholder="2014 Ford van, about 120,000 miles, runs"></textarea></div>
-		<div class="field">
-			<label for="nc-est">The donor's own estimate of its value (optional)</label>
-			<select id="nc-est" bind:value={estimate}><option value="">Not given</option>{#each NONCASH_ESTIMATES as k}<option value={k}>{NONCASH_ESTIMATE_LABEL[k]}</option>{/each}</select>
-		</div>
-		{#if noncashNote(estimate)}<p class="alert info small">{noncashNote(estimate)}</p>{/if}
-		<div class="field"><label for="nc-notes">Notes (optional)</label><input id="nc-notes" name="notes" /></div>
-		<button class="btn primary" type="submit">Record</button>
-	</form>
-</Modal>
 
-<Modal open={open === 'promise'} onclose={() => (open = '')} title="Faith promise for {data.year}">
-	<form onsubmit={promise}>
-		{#if error}<p class="alert error" role="alert">{error}</p>{/if}
-		<p class="muted">What {u.name} has promised to give to {fp?.fundName ?? 'missions'} in {data.year}. Progress counts gifts to that fund in {data.year}. Enter 0 to remove the promise.</p>
-		<div class="form-grid">
-			<div class="field"><label for="fp-amt">Amount promised for the year</label><input id="fp-amt" name="amount" inputmode="decimal" required value={fp?.promisedCents ? (fp.promisedCents / 100).toFixed(2) : ''} placeholder="1200.00" /></div>
-			<div class="field"><label for="fp-notes">Notes (optional)</label><input id="fp-notes" name="notes" value={fp?.notes ?? ''} placeholder="$100 a month" /></div>
-		</div>
-		<button class="btn primary" type="submit">Save</button>
-	</form>
-</Modal>
 
-<Modal open={open === 'envelope'} onclose={() => (open = '')} title="New envelope number">
-	<form onsubmit={assign}>
-		{#if error}<p class="alert error" role="alert">{error}</p>{/if}
-		<p class="muted">Gifts already recorded keep the number that was in use on their date.</p>
-		<div class="form-grid">
-			<div class="field"><label for="n">Envelope number</label><input id="n" name="n" required /></div>
-			<div class="field"><label for="d">In use from</label><input id="d" name="d" type="date" required value="{new Date().getFullYear() + 1}-01-01" /></div>
-		</div>
-		<button class="btn primary" type="submit">Save</button>
-	</form>
-</Modal>
+<RecordGift bind:open={() => open === 'gift', (v) => (open = v ? 'gift' : '')} giver={{ id: u.id, name: u.name, envelopeNumber: data.currentEnvelope }} onsaved={refresh} />
+<NoncashGift bind:open={() => open === 'noncash', (v) => (open = v ? 'noncash' : '')} unitId={u.id} onsaved={refresh} />
+<NewEnvelope bind:open={() => open === 'envelope', (v) => (open = v ? 'envelope' : '')} unitId={u.id} onsaved={refresh} />
+<FaithPromiseForm bind:open={() => open === 'promise', (v) => (open = v ? 'promise' : '')} unitId={u.id} unitName={u.name} year={data.year} current={fp} onsaved={refresh} />
+<StatementDialog bind:open={() => open === 'statement', (v) => (open = v ? 'statement' : '')} unitId={u.id} unitName={u.name} onissued={refresh} />
+
 <Modal open={open === 'edit'} onclose={() => (open = '')} title="Edit giving unit">
 	<form onsubmit={save}>
 		{#if error}<p class="alert error" role="alert">{error}</p>{/if}

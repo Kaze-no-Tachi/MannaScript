@@ -9,6 +9,8 @@ export const load: PageServerLoad = async ({ locals }) => {
 		settings: await getGivingSettings(a),
 		canOpen: canAny(a, 'giving.batch', 'giving.entry'),
 		canSettings: can(a, 'giving.edit'),
+		canGift: can(a, 'giving.entry'),
+		seesDirect: canAny(a, 'giving.view', 'giving.entry'),
 		seesAll: canAny(a, 'giving.view', 'giving.entry')
 	};
 };

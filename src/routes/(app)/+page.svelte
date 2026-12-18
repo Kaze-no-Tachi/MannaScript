@@ -2,7 +2,9 @@
 	import { page } from '$app/state';
 	import { fmtDateTime, fmtMoney, monthName } from '$lib/format';
 	import StartBatch from '$lib/components/StartBatch.svelte';
+	import RecordGift from '$lib/components/RecordGift.svelte';
 	let recording = $state(false);
+	let gift = $state(false);
 	let { data } = $props();
 	const has = (p: string) => (data.me.perms as string[]).includes(p);
 	const ENTITY: Record<string, string> = { person: 'person', household: 'household', membership_event: 'church book entry' };
@@ -23,7 +25,10 @@
 </div>
 
 {#if has('giving.batch') || has('giving.entry')}
-	<div><button class="btn primary" type="button" onclick={() => (recording = true)}>Record a gift</button></div>
+	<div class="row">
+		<button class="btn primary" type="button" onclick={() => (recording = true)}>Record an offering</button>
+		{#if has('giving.entry')}<button class="btn" type="button" onclick={() => (gift = true)}>Record a gift</button>{/if}
+	</div>
 {:else if has('people.edit')}
 	<div><a class="btn primary" href="/members/new">Add a person</a></div>
 {/if}
@@ -56,6 +61,7 @@
 {/if}
 
 <StartBatch bind:open={recording} />
+{#if has('giving.entry')}<RecordGift bind:open={gift} />{/if}
 
 <style>
 	.link { text-decoration: none; color: inherit; }

@@ -28,7 +28,7 @@ test('the treasurer records a banquet ticket, prints the receipt, and runs the y
 	// A banquet ticket in an offering: the receipt is offered as soon as the gift is entered.
 	await page.goto('/giving/offerings');
 	await page.waitForLoadState('networkidle');
-	const dlg = await openDialog(page, 'Record a gift', 'Record a gift');
+	const dlg = await openDialog(page, 'Record an offering', 'Record an offering');
 	await dlg.getByLabel('Service').fill('Missions banquet (e2e)');
 	await dlg.getByLabel('Counted cash').fill('0');
 	await dlg.getByLabel('Total of checks').fill('100.00');

@@ -209,6 +209,22 @@ export async function deleteBatch(actor: Actor | null, id: string) {
 	});
 }
 
+/** One amount per fund, shared by offering entry and Record a gift. */
+export const giftLinesSchema = z
+	.array(z.object({ fundId: z.string().uuid(), amountCents: z.number({ message: 'Enter an amount.' }).int().min(1, 'Enter an amount.').max(100_000_000, 'That amount is too large.') }))
+	.min(1, 'Enter an amount.')
+	.max(20);
+
+/** Goods or services the giver received for this payment (a banquet ticket), with a good-faith estimate of their value. */
+export const benefitSchema = z
+	.object({
+		description: z.string().trim().min(1, 'Describe what the giver received.').max(300),
+		valueCents: z.number({ message: 'Enter the estimated value.' }).int().min(1, 'Enter the estimated value.').max(100_000_000),
+		token: z.boolean().default(false)
+	})
+	.nullable()
+	.optional();
+
 /**
  * One gift entry. The method follows from what was typed: a check number means a check, no check
  * number means cash. "other" (card, bank transfer) is only used when asked for explicitly.
@@ -219,19 +235,8 @@ export const entrySchema = z
 		anonymous: z.boolean().optional(),
 		method: z.enum(['cash', 'check', 'other']).optional(),
 		checkNumber: optText(30),
-		gifts: z
-			.array(z.object({ fundId: z.string().uuid(), amountCents: z.number({ message: 'Enter an amount.' }).int().min(1, 'Enter an amount.').max(100_000_000, 'That amount is too large.') }))
-			.min(1, 'Enter an amount.')
-			.max(20),
-		/** Goods or services the giver received for this payment (a banquet ticket), with a good-faith estimate of their value. */
-		benefit: z
-			.object({
-				description: z.string().trim().min(1, 'Describe what the giver received.').max(300),
-				valueCents: z.number({ message: 'Enter the estimated value.' }).int().min(1, 'Enter the estimated value.').max(100_000_000),
-				token: z.boolean().default(false)
-			})
-			.nullable()
-			.optional()
+		gifts: giftLinesSchema,
+		benefit: benefitSchema
 	})
 	.refine((e) => e.anonymous || (e.envelopeNumber && e.envelopeNumber.length > 0), { message: 'Type the envelope number, or tick Loose cash.', path: ['envelopeNumber'] })
 	.refine((e) => !e.benefit || !e.anonymous, { message: 'A payment that bought something needs an envelope number, not Loose cash.', path: ['benefit'] })

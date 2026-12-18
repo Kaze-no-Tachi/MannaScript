@@ -35,3 +35,14 @@ export function age(birth: string | null | undefined, on = new Date()): number |
 	if (on.getMonth() + 1 < m || (on.getMonth() + 1 === m && on.getDate() < d)) a--;
 	return a;
 }
+
+/** Typed money ("1,200.50", "$40") to cents. Blank is 0. */
+export function toCents(v: string | null | undefined): number {
+	return Math.round(Number(String(v ?? '').replace(/[$,\s]/g, '') || 0) * 100);
+}
+
+/** Today as YYYY-MM-DD in the browser's time zone. */
+export function todayIso(): string {
+	const d = new Date();
+	return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
