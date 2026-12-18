@@ -23,6 +23,7 @@ import { getAuth } from '../auth';
 import { isoDate, optText } from './common';
 import { unitForEnvelope } from './giving';
 import { hasGivingPermission } from '$lib/permissions';
+import { benefitStatus } from '$lib/givingRules';
 
 type Batch = typeof schema.givingBatch.$inferSelect;
 
@@ -122,17 +123,21 @@ function summarize(b: Batch, lines: { method: string; amountCents: number }[], s
 export async function getBatch(actor: Actor | null, id: string) {
 	const a = requireAny(actor, 'giving.batch', 'giving.entry', 'giving.view');
 	const b = await loadBatch(db, a, id);
-	const rows = await db.execute<{ id: string; entry_id: string; envelope_number: string | null; giving_unit_id: string | null; unit_name: string | null; fund_id: string; fund_name: string; amount_cents: string; method: string; check_number: string | null; created_at: string }>(sql`
-		select c.id, c.entry_id, c.envelope_number, c.giving_unit_id, gu.name as unit_name, c.fund_id, f.name as fund_name, c.amount_cents, c.method, c.check_number, c.created_at
+	const rows = await db.execute<{ id: string; entry_id: string; envelope_number: string | null; giving_unit_id: string | null; unit_name: string | null; fund_id: string; fund_name: string; amount_cents: string; method: string; check_number: string | null; created_at: string; benefit_description: string | null; benefit_value_cents: string | null; benefit_token: boolean }>(sql`
+		select c.id, c.entry_id, c.envelope_number, c.giving_unit_id, gu.name as unit_name, c.fund_id, f.name as fund_name, c.amount_cents, c.method, c.check_number, c.created_at, c.benefit_description, c.benefit_value_cents, c.benefit_token
 		from contribution c join fund f on f.id = c.fund_id left join giving_unit gu on gu.id = c.giving_unit_id
 		where c.batch_id = ${b.id} and c.deleted_at is null
 		order by c.created_at desc, f.sort_order`);
-	const lines = rows.rows.map((r) => ({ id: r.id, entryId: r.entry_id, envelopeNumber: r.envelope_number, givingUnitId: r.giving_unit_id, name: r.unit_name, fundId: r.fund_id, fundName: r.fund_name, amountCents: Number(r.amount_cents), method: r.method, checkNumber: r.check_number }));
-	const entries: { entryId: string; envelopeNumber: string | null; givingUnitId: string | null; name: string | null; method: string; checkNumber: string | null; gifts: { fundName: string; amountCents: number }[]; totalCents: number }[] = [];
+	const lines = rows.rows.map((r) => ({
+		id: r.id, entryId: r.entry_id, envelopeNumber: r.envelope_number, givingUnitId: r.giving_unit_id, name: r.unit_name, fundId: r.fund_id, fundName: r.fund_name, amountCents: Number(r.amount_cents), method: r.method, checkNumber: r.check_number,
+		benefit: r.benefit_description ? { description: r.benefit_description, valueCents: Number(r.benefit_value_cents ?? 0), token: r.benefit_token, status: benefitStatus(Number(r.amount_cents), Number(r.benefit_value_cents ?? 0), r.benefit_token, b.batchDate) } : null
+	}));
+	type Benefit = (typeof lines)[number]['benefit'];
+	const entries: { entryId: string; contributionId: string; envelopeNumber: string | null; givingUnitId: string | null; name: string | null; method: string; checkNumber: string | null; gifts: { fundName: string; amountCents: number }[]; totalCents: number; benefit: Benefit }[] = [];
 	for (const l of lines) {
 		let e = entries.find((x) => x.entryId === l.entryId);
 		if (!e) {
-			e = { entryId: l.entryId, envelopeNumber: l.envelopeNumber, givingUnitId: l.givingUnitId, name: l.name, method: l.method, checkNumber: l.checkNumber, gifts: [], totalCents: 0 };
+			e = { entryId: l.entryId, contributionId: l.id, envelopeNumber: l.envelopeNumber, givingUnitId: l.givingUnitId, name: l.name, method: l.method, checkNumber: l.checkNumber, gifts: [], totalCents: 0, benefit: l.benefit };
 			entries.push(e);
 		}
 		e.gifts.push({ fundName: l.fundName, amountCents: l.amountCents });
@@ -217,9 +222,21 @@ export const entrySchema = z
 		gifts: z
 			.array(z.object({ fundId: z.string().uuid(), amountCents: z.number({ message: 'Enter an amount.' }).int().min(1, 'Enter an amount.').max(100_000_000, 'That amount is too large.') }))
 			.min(1, 'Enter an amount.')
-			.max(20)
+			.max(20),
+		/** Goods or services the giver received for this payment (a banquet ticket), with a good-faith estimate of their value. */
+		benefit: z
+			.object({
+				description: z.string().trim().min(1, 'Describe what the giver received.').max(300),
+				valueCents: z.number({ message: 'Enter the estimated value.' }).int().min(1, 'Enter the estimated value.').max(100_000_000),
+				token: z.boolean().default(false)
+			})
+			.nullable()
+			.optional()
 	})
-	.refine((e) => e.anonymous || (e.envelopeNumber && e.envelopeNumber.length > 0), { message: 'Type the envelope number, or tick Loose cash.', path: ['envelopeNumber'] });
+	.refine((e) => e.anonymous || (e.envelopeNumber && e.envelopeNumber.length > 0), { message: 'Type the envelope number, or tick Loose cash.', path: ['envelopeNumber'] })
+	.refine((e) => !e.benefit || !e.anonymous, { message: 'A payment that bought something needs an envelope number, not Loose cash.', path: ['benefit'] })
+	.refine((e) => !e.benefit || e.gifts.length === 1, { message: 'Enter a payment that bought something on its own, to one fund.', path: ['benefit'] })
+	.refine((e) => !e.benefit || e.benefit.valueCents <= e.gifts[0].amountCents, { message: 'The value received cannot be more than the payment.', path: ['benefit'] });
 
 export function entryMethod(e: { method?: 'cash' | 'check' | 'other'; checkNumber?: string | null }): 'cash' | 'check' | 'other' {
 	if (e.method === 'other') return 'other';
@@ -261,14 +278,18 @@ export async function addEntry(actor: Actor | null, batchId: string, input: unkn
 					source: 'batch',
 					envelopeNumber: envelope,
 					batchId: b.id,
-					entryId
+					entryId,
+					benefitDescription: data.benefit?.description ?? null,
+					benefitValueCents: data.benefit?.valueCents ?? null,
+					benefitToken: data.benefit?.token ?? false
 				}))
 			)
 			.returning();
 		await clearSignOff(tx, b);
-		await audit(tx, a, { action: 'create', entity: 'batch_entry', entityId: entryId, after: { batchId: b.id, envelopeNumber: envelope, method, checkNumber: method === 'check' ? data.checkNumber : null, gifts: rows.map((r) => ({ id: r.id, fundId: r.fundId, amountCents: r.amountCents })) } });
+		await audit(tx, a, { action: 'create', entity: 'batch_entry', entityId: entryId, after: { batchId: b.id, envelopeNumber: envelope, method, checkNumber: method === 'check' ? data.checkNumber : null, gifts: rows.map((r) => ({ id: r.id, fundId: r.fundId, amountCents: r.amountCents })), benefit: data.benefit ?? null } });
 		const [u] = unitId ? await tx.select({ name: schema.givingUnit.name }).from(schema.givingUnit).where(eq(schema.givingUnit.id, unitId)) : [null];
-		return { entryId, name: u?.name ?? null, envelopeNumber: envelope, gifts: rows.length };
+		const status = data.benefit ? benefitStatus(rows[0].amountCents, data.benefit.valueCents, data.benefit.token, b.batchDate) : null;
+		return { entryId, name: u?.name ?? null, envelopeNumber: envelope, gifts: rows.length, contributionId: rows[0].id, disclosure: status?.disclosure ?? false };
 	});
 }
 

@@ -3,10 +3,12 @@
 	import Modal from '$lib/components/Modal.svelte';
 	import { fmtDate, fmtMoney } from '$lib/format';
 	import { call } from '$lib/api';
+	import { NONCASH_ESTIMATES, NONCASH_ESTIMATE_LABEL, noncashNote } from '$lib/givingRules';
 	let { data } = $props();
 	let u = $derived(data.unit);
 	let canOpenPeople = $derived((data.me.perms as string[]).includes('people.view'));
-	let open = $state<'' | 'envelope' | 'edit'>('');
+	let open = $state<'' | 'envelope' | 'edit' | 'noncash'>('');
+	let estimate = $state('');
 	let error = $state('');
 	const METHOD: Record<string, string> = { cash: 'Cash', check: 'Check', other: 'Other', noncash: 'Noncash' };
 	let current = $derived(data.assignments.find((a) => a.endDate === null));
@@ -32,6 +34,11 @@
 		e.preventDefault();
 		const fd = new FormData(e.currentTarget as HTMLFormElement);
 		act(() => call('PATCH', `/api/v1/giving-units/${u.id}`, { name: String(fd.get('name')), notes: String(fd.get('notes') ?? ''), active: fd.get('active') === 'on' }));
+	}
+	function noncash(e: SubmitEvent) {
+		e.preventDefault();
+		const fd = new FormData(e.currentTarget as HTMLFormElement);
+		act(() => call('POST', `/api/v1/giving-units/${u.id}/noncash`, { giftDate: String(fd.get('date')), fundId: String(fd.get('fund')), description: String(fd.get('description')), estimate: estimate || null, notes: String(fd.get('notes') ?? '') }));
 	}
 	let correcting = $state<{ id: string; label: string } | null>(null);
 	function voidGift(e: SubmitEvent) {
@@ -59,7 +66,7 @@
 	<div class="row">
 		<label for="year" class="small" style="font-weight: 600">Year</label>
 		<select id="year" style="width: 100px" value={String(data.year)} onchange={(e) => goto(`/giving/${u.id}?year=${(e.target as HTMLSelectElement).value}`)}>{#each years as y}<option value={String(y)}>{y}</option>{/each}</select>
-		{#if data.canEdit}<button class="btn" type="button" onclick={() => (open = 'envelope')}>New envelope number</button><button class="btn" type="button" onclick={() => (open = 'edit')}>Edit</button>{/if}
+		{#if data.canEdit}<button class="btn" type="button" onclick={() => { error = ''; estimate = ''; open = 'noncash'; }}>Noncash gift</button><button class="btn" type="button" onclick={() => (open = 'envelope')}>New envelope number</button><button class="btn" type="button" onclick={() => (open = 'edit')}>Edit</button>{/if}
 		<!-- The year-end statement button appears here once statements exist (phase 2, step 3). -->
 	</div>
 </div>
@@ -98,13 +105,18 @@
 			{#each data.contributions as c (c.id)}
 				<tr>
 					<td>{fmtDate(c.giftDate)}</td>
-					<td>{c.fundName}{#if c.noncashDescription}<div class="sub">{c.noncashDescription}</div>{/if}</td>
+					<td>
+						{c.fundName}
+						{#if c.noncashDescription}<div class="sub">{c.noncashDescription}{#if c.noncashEstimate}{' · '}donor's estimate {NONCASH_ESTIMATE_LABEL[c.noncashEstimate as keyof typeof NONCASH_ESTIMATE_LABEL]}{/if}</div>{/if}
+						{#if c.noncashNote}<div class="sub note">{c.noncashNote}</div>{/if}
+						{#if c.benefit}<div class="sub">Received {c.benefit.description} ({fmtMoney(c.benefit.valueCents)}){#if c.benefit.status && !c.benefit.status.insubstantial}{' · '}deductible {fmtMoney(c.benefit.status.deductibleCents)}{' · '}<a href="/api/v1/contributions/{c.id}/receipt" target="_blank" rel="noopener">Receipt</a>{:else}{' · '}insubstantial, fully deductible{/if}</div>{/if}
+					</td>
 					<td>{METHOD[c.method]}</td>
 					<td>{c.checkNumber ?? ''}</td>
 					<td>{c.envelopeNumber ?? ''}</td>
 					<td>{c.batchRef ?? ''}</td>
-					<td class="num">{fmtMoney(c.amountCents)}</td>
-					{#if data.canEdit}<td>{#if c.source.startsWith('import:')}<button class="linkbtn small" type="button" onclick={() => { error = ''; correcting = { id: c.id, label: `${fmtMoney(c.amountCents)} on ${fmtDate(c.giftDate)} to ${c.fundName}` }; }} aria-label="Correct the imported gift of {fmtMoney(c.amountCents)} on {fmtDate(c.giftDate)}">Correct</button>{/if}</td>{/if}
+					<td class="num">{c.method === 'noncash' ? 'No value' : fmtMoney(c.amountCents)}</td>
+					{#if data.canEdit}<td>{#if c.source.startsWith('import:') || c.source === 'manual'}<button class="linkbtn small" type="button" onclick={() => { error = ''; correcting = { id: c.id, label: `${fmtMoney(c.amountCents)} on ${fmtDate(c.giftDate)} to ${c.fundName}` }; }} aria-label="Correct the gift of {fmtMoney(c.amountCents)} on {fmtDate(c.giftDate)}">Correct</button>{/if}</td>{/if}
 				</tr>
 			{:else}<tr><td colspan="8" class="muted">No gifts recorded for {data.year}.</td></tr>{/each}
 		</tbody>
@@ -119,12 +131,31 @@
 	</section>
 {/if}
 
-<Modal open={correcting !== null} onclose={() => (correcting = null)} title="Correct an imported gift">
+<Modal open={correcting !== null} onclose={() => (correcting = null)} title="Correct a gift">
 	<form onsubmit={voidGift}>
 		{#if error}<p class="alert error" role="alert">{error}</p>{/if}
-		<p>This voids the imported gift of <strong>{correcting?.label}</strong>. It leaves the totals and statements but stays in the audit log with your reason. If the right amount is different, record it afterwards with Record a gift.</p>
+		<p>This voids the gift of <strong>{correcting?.label}</strong>. It leaves the totals and statements but stays in the audit log with your reason. If the right amount is different, record it afterwards with Record a gift.</p>
 		<div class="field"><label for="void-reason">Reason</label><textarea id="void-reason" name="reason" required minlength="5"></textarea></div>
 		<button class="btn primary" type="submit">Void this gift</button>
+	</form>
+</Modal>
+
+<Modal open={open === 'noncash'} onclose={() => (open = '')} title="Record a noncash gift">
+	<form onsubmit={noncash}>
+		{#if error}<p class="alert error" role="alert">{error}</p>{/if}
+		<p class="muted">Property, not money: a vehicle, equipment, supplies. Describe the item; the church does not put a value on it, and the statement describes it without an amount.</p>
+		<div class="form-grid">
+			<div class="field"><label for="nc-date">Date received</label><input id="nc-date" name="date" type="date" required value={new Date().toISOString().slice(0, 10)} /></div>
+			<div class="field"><label for="nc-fund">Fund</label><select id="nc-fund" name="fund" required>{#each data.funds.filter((f) => f.active) as f}<option value={f.id}>{f.name}</option>{/each}</select></div>
+		</div>
+		<div class="field"><label for="nc-desc">Description</label><textarea id="nc-desc" name="description" required minlength="3" placeholder="2014 Ford van, about 120,000 miles, runs"></textarea></div>
+		<div class="field">
+			<label for="nc-est">The donor's own estimate of its value (optional)</label>
+			<select id="nc-est" bind:value={estimate}><option value="">Not given</option>{#each NONCASH_ESTIMATES as k}<option value={k}>{NONCASH_ESTIMATE_LABEL[k]}</option>{/each}</select>
+		</div>
+		{#if noncashNote(estimate)}<p class="alert info small">{noncashNote(estimate)}</p>{/if}
+		<div class="field"><label for="nc-notes">Notes (optional)</label><input id="nc-notes" name="notes" /></div>
+		<button class="btn primary" type="submit">Record</button>
 	</form>
 </Modal>
 
@@ -151,5 +182,6 @@
 
 <style>
 	.env { background: var(--ms-ink-blue); color: #fff; font-weight: 700; font-size: 1.25rem; padding: 4px 12px; border-radius: 8px; }
+	.note { color: var(--ms-gold, #8A5E12); }
 	.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
 </style>

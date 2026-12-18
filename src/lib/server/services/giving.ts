@@ -9,6 +9,7 @@ import { db, schema, type Q } from '../db';
 import { audit } from '../audit';
 import { requireAny, type Actor } from '../actor';
 import { isoDate, optText } from './common';
+import { benefitStatus, NONCASH_ESTIMATES, noncashNote } from '$lib/givingRules';
 
 function dayBefore(d: string) {
 	const t = new Date(d + 'T00:00:00Z');
@@ -103,6 +104,27 @@ async function loadUnit(q: Q, id: string) {
 	return u;
 }
 
+/**
+ * Where a unit's statement goes: the household's address (or an individual's own address, falling back
+ * to their household's), and the first email on file (head, then spouse; or the individual's).
+ */
+export async function unitMailing(q: Q, unit: { kind: string; householdId: string | null; personId: string | null }) {
+	const r = await q.execute<{ address1: string | null; address2: string | null; city: string | null; state: string | null; postal_code: string | null; email: string | null }>(
+		unit.kind === 'household'
+			? sql`select h.address1, h.address2, h.city, h.state, h.postal_code,
+					(select p.email from person p where p.household_id = h.id and p.deleted_at is null and p.deceased_date is null and p.email is not null and p.email <> ''
+						and p.household_role in ('head', 'spouse') order by case p.household_role when 'head' then 0 else 1 end limit 1) as email
+				from household h where h.id = ${unit.householdId}`
+			: sql`select coalesce(p.address1, h.address1) as address1, case when p.address1 is not null then p.address2 else h.address2 end as address2,
+					coalesce(p.city, h.city) as city, coalesce(p.state, h.state) as state, coalesce(p.postal_code, h.postal_code) as postal_code, nullif(p.email, '') as email
+				from person p left join household h on h.id = p.household_id where p.id = ${unit.personId}`
+	);
+	const a = r.rows[0];
+	if (!a) return { lines: [] as string[], email: null as string | null };
+	const cityLine = [a.city, [a.state, a.postal_code].filter(Boolean).join(' ')].filter(Boolean).join(', ');
+	return { lines: [a.address1, a.address2, cityLine].filter((x): x is string => Boolean(x && x.trim())), email: a.email };
+}
+
 export async function listUnits(actor: Actor | null, opts: { q?: string; year?: number } = {}) {
 	requireAny(actor, 'giving.view');
 	const year = opts.year ?? new Date().getFullYear();
@@ -129,8 +151,8 @@ export async function getUnit(actor: Actor | null, id: string, year?: number) {
 				and household_role in ('head', 'spouse') order by case household_role when 'head' then 0 else 1 end`
 			: sql`select id, first_name, last_name, preferred_name from person where id = ${unit.personId}`
 	);
-	const contributions = await db.execute<{ id: string; gift_date: string; fund_id: string; fund_name: string; amount_cents: string; method: string; check_number: string | null; batch_ref: string | null; source: string; envelope_number: string | null; noncash_description: string | null; deductible: boolean }>(sql`
-		select c.id, c.gift_date, c.fund_id, f.name as fund_name, c.amount_cents, c.method, c.check_number, c.batch_ref, c.source, c.envelope_number, c.noncash_description, f.deductible
+	const contributions = await db.execute<{ id: string; gift_date: string; fund_id: string; fund_name: string; amount_cents: string; method: string; check_number: string | null; batch_ref: string | null; source: string; envelope_number: string | null; noncash_description: string | null; noncash_estimate: string | null; benefit_description: string | null; benefit_value_cents: string | null; benefit_token: boolean; notes: string | null; deductible: boolean }>(sql`
+		select c.id, c.gift_date, c.fund_id, f.name as fund_name, c.amount_cents, c.method, c.check_number, c.batch_ref, c.source, c.envelope_number, c.noncash_description, c.noncash_estimate, c.benefit_description, c.benefit_value_cents, c.benefit_token, c.notes, f.deductible
 		from contribution c join fund f on f.id = c.fund_id
 		where c.giving_unit_id = ${id} and ${COUNTED} and extract(year from c.gift_date) = ${y}
 		order by c.gift_date desc, f.sort_order, f.name`);
@@ -141,7 +163,9 @@ export async function getUnit(actor: Actor | null, id: string, year?: number) {
 		order by c.gift_date desc`);
 	const list = contributions.rows.map((c) => ({
 		id: c.id, giftDate: c.gift_date, fundId: c.fund_id, fundName: c.fund_name, amountCents: Number(c.amount_cents), method: c.method,
-		checkNumber: c.check_number, batchRef: c.batch_ref, source: c.source, envelopeNumber: c.envelope_number, noncashDescription: c.noncash_description, deductible: c.deductible
+		checkNumber: c.check_number, batchRef: c.batch_ref, source: c.source, envelopeNumber: c.envelope_number, noncashDescription: c.noncash_description, deductible: c.deductible,
+		noncashEstimate: c.noncash_estimate, noncashNote: c.method === 'noncash' ? noncashNote(c.noncash_estimate) : null, notes: c.notes,
+		benefit: c.benefit_description ? { description: c.benefit_description, valueCents: Number(c.benefit_value_cents ?? 0), token: c.benefit_token, status: benefitStatus(Number(c.amount_cents), Number(c.benefit_value_cents ?? 0), c.benefit_token, c.gift_date) } : null
 	}));
 	const totals = new Map<string, { fundId: string; fundName: string; cents: number }>();
 	for (const c of list) {
@@ -325,6 +349,35 @@ export async function voidContribution(actor: Actor | null, id: string, input: u
 		const [after] = await tx.update(schema.contribution).set({ deletedAt: new Date(), updatedAt: new Date() }).where(eq(schema.contribution.id, id)).returning();
 		await audit(tx, a, { action: 'void', entity: 'contribution', entityId: id, before, after, meta: { reason } });
 		return { ok: true };
+	});
+}
+
+/**
+ * A noncash gift (property, not money). The church describes it and assigns no value, so it carries
+ * no amount into any total (IRC 170(f)(8)(B)). The donor's own estimate only decides the Form 8283 note.
+ */
+export const noncashSchema = z.object({
+	giftDate: isoDate,
+	fundId: z.string().uuid({ message: 'Pick the fund.' }),
+	description: z.string().trim().min(3, 'Describe the item (what it is and its condition).').max(1000),
+	estimate: z.enum(NONCASH_ESTIMATES).nullable().optional(),
+	notes: optText(1000)
+});
+
+export async function recordNoncash(actor: Actor | null, unitId: string, input: unknown) {
+	const a = requireAny(actor, 'giving.edit');
+	const data = noncashSchema.parse(input);
+	return db.transaction(async (tx) => {
+		await loadUnit(tx, unitId);
+		const [f] = await tx.select().from(schema.fund).where(and(eq(schema.fund.id, data.fundId), isNull(schema.fund.deletedAt)));
+		if (!f) error(400, 'That fund is not in use.');
+		const envelopeNumber = await envelopeOn(tx, unitId, data.giftDate);
+		const [row] = await tx
+			.insert(schema.contribution)
+			.values({ givingUnitId: unitId, fundId: data.fundId, giftDate: data.giftDate, amountCents: 0, method: 'noncash', source: 'manual', envelopeNumber, noncashDescription: data.description, noncashEstimate: data.estimate ?? null, notes: data.notes })
+			.returning();
+		await audit(tx, a, { action: 'create', entity: 'contribution', entityId: row.id, after: row });
+		return { ...row, note: noncashNote(row.noncashEstimate) };
 	});
 }
 

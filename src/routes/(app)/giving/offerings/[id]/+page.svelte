@@ -15,6 +15,12 @@
 	let lookupMsg = $state('');
 	let amounts = $state<Record<string, string>>({});
 	let otherMethod = $state(false);
+	let bought = $state(false);
+	let benefitDesc = $state('');
+	let benefitValue = $state('');
+	let benefitToken = $state(false);
+	let benefitError = $state('');
+	let receiptFor = $state<{ id: string; name: string } | null>(null);
 	let checkNumber = $state('');
 	let error = $state('');
 	let envError = $state('');
@@ -53,24 +59,36 @@
 		lookupMsg = '';
 		anonymous = false;
 		otherMethod = false;
+		bought = false;
+		benefitDesc = '';
+		benefitValue = '';
+		benefitToken = false;
 	}
 
 	async function add(e: SubmitEvent) {
 		e.preventDefault();
-		error = envError = amountError = '';
+		error = envError = amountError = benefitError = '';
 		const gifts = data.funds.map((f) => ({ fundId: f.id, amountCents: cents(amounts[f.id] ?? '') })).filter((g) => g.amountCents > 0);
 		if (!anonymous && !envelope.trim()) envError = 'Type the envelope number, or tick Loose cash.';
 		if (!gifts.length) amountError = 'Enter an amount.';
-		if (envError || amountError) return;
+		if (bought) {
+			if (anonymous) benefitError = 'A payment that bought something needs an envelope number, not Loose cash.';
+			else if (gifts.length !== 1) benefitError = 'Enter a payment that bought something on its own, to one fund.';
+			else if (!benefitDesc.trim()) benefitError = 'Describe what the giver received.';
+			else if (!(cents(benefitValue) > 0)) benefitError = 'Enter the estimated value.';
+		}
+		if (envError || amountError || benefitError) return;
 		busy = true;
 		try {
-			await call('POST', `/api/v1/batches/${b.id}/entries`, {
+			const r = await call<{ contributionId: string; disclosure: boolean; name: string | null }>('POST', `/api/v1/batches/${b.id}/entries`, {
 				envelopeNumber: anonymous ? undefined : envelope.trim(),
 				anonymous,
 				method: otherMethod ? 'other' : undefined,
 				checkNumber: otherMethod ? '' : checkNumber.trim(),
-				gifts
+				gifts,
+				benefit: bought ? { description: benefitDesc.trim(), valueCents: cents(benefitValue), token: benefitToken } : undefined
 			});
+			receiptFor = r.disclosure ? { id: r.contributionId, name: r.name ?? '' } : null;
 			reset();
 			await invalidateAll();
 			await tick();
@@ -79,6 +97,7 @@
 			const message = (err as Error).message;
 			if ((err as ApiError).status === 422 || fieldError(err, 'envelopeNumber')) envError = fieldError(err, 'envelopeNumber') || message;
 			else if (fieldError(err, 'gifts')) amountError = fieldError(err, 'gifts');
+			else if (fieldError(err, 'benefit')) benefitError = fieldError(err, 'benefit');
 			else error = message;
 		} finally {
 			busy = false;
@@ -180,7 +199,23 @@
 		<div class="row" style="margin-top: 8px; gap: 18px">
 			<label class="checkbox"><input type="checkbox" bind:checked={anonymous} onchange={async () => { if (anonymous) { who = null; envError = ''; await tick(); firstAmount?.focus(); } }} /> Loose cash (no envelope)</label>
 			<button class="linkbtn small" type="button" onclick={() => (otherMethod = !otherMethod)}>{otherMethod ? 'Back to cash or check' : 'Other method (card, bank transfer)'}</button>
+			<button class="linkbtn small" type="button" aria-expanded={bought} onclick={() => { bought = !bought; benefitError = ''; }}>{bought ? 'Nothing was received for it' : 'Giver received something (a banquet ticket)'}</button>
 		</div>
+		{#if bought}
+			<fieldset class="benefit">
+				<legend>What the giver received</legend>
+				<p class="small muted">For a payment that was partly a gift and partly for goods or services. Give a good-faith estimate of their value. Intangible religious benefits do not count.</p>
+				<div class="row" style="gap: 12px; align-items: flex-start">
+					<div class="field" style="flex: 1; min-width: 220px"><label for="b-desc">Goods or services</label><input id="b-desc" bind:value={benefitDesc} placeholder="Two tickets to the missions banquet" aria-describedby="b-err" /></div>
+					<div class="field amt"><label for="b-val">Estimated value</label><input id="b-val" bind:value={benefitValue} inputmode="decimal" placeholder="0.00" aria-describedby="b-err" /></div>
+				</div>
+				<label class="checkbox"><input type="checkbox" bind:checked={benefitToken} /> Only a low-cost item with the church's name or logo (a mug, a calendar)</label>
+				<span id="b-err" class="err" role="alert">{benefitError}</span>
+			</fieldset>
+		{/if}
+		{#if receiptFor}
+			<p class="alert info" role="status">The gift{receiptFor.name ? ` from ${receiptFor.name}` : ''} needs a written disclosure (IRC 6115). <a href="/api/v1/contributions/{receiptFor.id}/receipt" target="_blank" rel="noopener">Print the receipt</a> to hand to the giver now.</p>
+		{/if}
 	</section>
 {/if}
 
@@ -192,7 +227,7 @@
 				<tr>
 					<td>{e.envelopeNumber ?? ''}</td>
 					<td>{#if e.name && e.givingUnitId && canOpenUnits}<a href="/giving/{e.givingUnitId}">{e.name}</a>{:else}{e.name ?? 'Loose or unidentified'}{/if}</td>
-					<td class="small">{e.gifts.map((g) => `${g.fundName} ${fmtMoney(g.amountCents)}`).join(', ')}</td>
+					<td class="small">{e.gifts.map((g) => `${g.fundName} ${fmtMoney(g.amountCents)}`).join(', ')}{#if e.benefit}<div class="sub">Received {e.benefit.description} ({fmtMoney(e.benefit.valueCents)}){#if e.benefit.status && !e.benefit.status.insubstantial}{' · '}<a href="/api/v1/contributions/{e.contributionId}/receipt" target="_blank" rel="noopener">Receipt</a>{:else}{' · '}insubstantial{/if}</div>{/if}</td>
 					<td>{e.method === 'check' ? 'Check' : e.method === 'cash' ? 'Cash' : 'Other'}</td>
 					<td>{e.checkNumber ?? ''}</td>
 					<td class="num">{fmtMoney(e.totalCents)}</td>
@@ -260,5 +295,7 @@
 	.other { min-height: 40px; display: flex; align-items: center; font-size: .875rem; }
 	.label { font-size: .8125rem; font-weight: 600; }
 	.bad { color: var(--ms-danger); }
+	.benefit { margin-top: 12px; border: 1px solid var(--ms-line, #E3E6EB); border-radius: 8px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+	.benefit legend { font-weight: 600; font-size: .875rem; padding: 0 4px; }
 	.ok { color: var(--ms-good); }
 </style>

@@ -1,16 +1,6 @@
 #import "common.typ": *
 #let data = json("data.json")
 #show: setup
-#let money(c) = {
-  let neg = c < 0
-  let v = calc.abs(c)
-  let d = str(calc.quo(v, 100))
-  let parts = ()
-  while d.len() > 3 { parts.insert(0, d.slice(d.len() - 3)); d = d.slice(0, d.len() - 3) }
-  parts.insert(0, d)
-  (if neg { "-" } else { "" }) + "$" + parts.join(",") + "." + str(calc.rem(v, 100) + 100).slice(1)
-}
-
 #letterhead(data.church)
 #v(10pt)
 #heading(level: 1)[Deposit report]

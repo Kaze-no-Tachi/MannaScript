@@ -43,3 +43,14 @@
   line(length: 100%, stroke: 0.6pt + slate)
   text(size: 9.5pt, fill: muted)[#label]
 })
+
+// Cents to $1,234.56.
+#let money(c) = {
+  let neg = c < 0
+  let v = calc.abs(c)
+  let d = str(calc.quo(v, 100))
+  let parts = ()
+  while d.len() > 3 { parts.insert(0, d.slice(d.len() - 3)); d = d.slice(0, d.len() - 3) }
+  parts.insert(0, d)
+  (if neg { "-" } else { "" }) + "$" + parts.join(",") + "." + str(calc.rem(v, 100) + 100).slice(1)
+}

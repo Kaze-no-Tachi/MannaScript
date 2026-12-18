@@ -607,6 +607,16 @@ export const contribution = pgTable(
 		/** Envelope number in use on the gift date, kept so later changes never rewrite history. */
 		envelopeNumber: text(),
 		noncashDescription: text(),
+		/** The donor's own estimate of a noncash gift's value, as a range (the church assigns no value): under_500 | 500_5000 | over_5000. */
+		noncashEstimate: text(),
+		/**
+		 * Goods or services the giver received for the payment (a banquet ticket), with the church's
+		 * good-faith estimate of their value. The deductible part is the amount minus the value (IRC 6115, 170(f)(8)).
+		 */
+		benefitDescription: text(),
+		benefitValueCents: bigint({ mode: 'number' }),
+		/** The benefit is only a low-cost item bearing the church's name or logo (Rev. Proc. 90-12). */
+		benefitToken: boolean().notNull().default(false),
 		notes: text(),
 		importKey: text().unique(),
 		importRunId: uuid(),
@@ -622,7 +632,9 @@ export const contribution = pgTable(
 		index().on(t.givingUnitId, t.giftDate),
 		index().on(t.fundId, t.giftDate),
 		index().on(t.batchId),
-		check('contribution_method', sql`${t.method} in ('cash','check','other','noncash')`)
+		check('contribution_method', sql`${t.method} in ('cash','check','other','noncash')`),
+		check('contribution_noncash_estimate', sql`${t.noncashEstimate} is null or ${t.noncashEstimate} in ('under_500','500_5000','over_5000')`),
+		check('contribution_benefit', sql`${t.benefitValueCents} is null or (${t.benefitValueCents} >= 0 and ${t.benefitDescription} is not null)`)
 	]
 );
 

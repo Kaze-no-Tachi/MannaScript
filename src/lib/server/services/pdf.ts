@@ -10,11 +10,13 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { db, schema } from '../db';
 import { audit } from '../audit';
-import { requireAny, type Actor } from '../actor';
+import { can, requireAny, type Actor } from '../actor';
 import { config } from '../config';
 import { getChurch } from './settings';
 import { clerkReport, directory } from './reports';
-import { depositData } from './batches';
+import { depositData, getBatch } from './batches';
+import { unitMailing } from './giving';
+import { benefitStatus } from '$lib/givingRules';
 import { today } from './common';
 import { DISMISSED_TYPES, EVENT_LABEL, RECEIVED_TYPES } from '$lib/churchbook';
 
@@ -203,4 +205,43 @@ export async function visitationSheetPdf(actor: Actor | null, input: unknown) {
 	const pdf = await renderTypst('visitation-sheet.typ', data);
 	await logPdf(a, 'visitation-sheet', { team: sheet.filters.team, zip: sheet.filters.zip ?? null, entries: sheet.groups.reduce((n, g) => n + g.entries.length, 0) });
 	return pdf;
+}
+
+/**
+ * The IRC 6115 receipt for a payment that was partly a gift and partly for goods or services, printable as
+ * soon as the gift is entered (the disclosure is due when the payment is received, not at year end).
+ */
+export async function benefitReceiptPdf(actor: Actor | null, contributionId: string) {
+	const a = requireAny(actor, 'giving.batch', 'giving.entry', 'giving.view');
+	if (!/^[0-9a-f-]{36}$/i.test(contributionId)) error(404, 'Gift not found.');
+	const [c] = await db.select().from(schema.contribution).where(and(eq(schema.contribution.id, contributionId), isNull(schema.contribution.deletedAt)));
+	if (!c || !c.givingUnitId) error(404, 'Gift not found.');
+	// A counter may print the receipt only for a gift in their own open offering; getBatch enforces that.
+	if (!can(a, 'giving.view')) {
+		if (!c.batchId) error(404, 'Gift not found.');
+		await getBatch(a, c.batchId);
+	}
+	const status = benefitStatus(c.amountCents, c.benefitValueCents, c.benefitToken, c.giftDate);
+	if (!c.benefitDescription || !status) error(400, 'This gift did not buy anything, so it needs no receipt of this kind.');
+	if (status.insubstantial) error(400, 'The benefit for this gift is insubstantial, so no disclosure is needed. ' + status.reason);
+	const [unit] = await db.select().from(schema.givingUnit).where(eq(schema.givingUnit.id, c.givingUnitId));
+	const [f] = await db.select().from(schema.fund).where(eq(schema.fund.id, c.fundId));
+	const mailing = await unitMailing(db, unit);
+	const church = await getChurch();
+	const pdf = await renderTypst('benefit-receipt.typ', {
+		church,
+		date: longDate(new Date()),
+		name: unit.name,
+		address: mailing.lines,
+		giftDateText: longDate(c.giftDate),
+		fund: f.name,
+		amountCents: c.amountCents,
+		benefit: c.benefitDescription,
+		valueCents: c.benefitValueCents,
+		deductibleCents: status.deductibleCents,
+		envelope: c.envelopeNumber ?? '',
+		signer: 'For the church'
+	});
+	await logPdf(a, 'benefit_receipt', { contributionId });
+	return { pdf, fileName: `receipt-${c.giftDate}.pdf` };
 }

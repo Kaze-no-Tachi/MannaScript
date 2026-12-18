@@ -179,12 +179,13 @@ Giving is recorded by envelope ID in balanced batches, and every gift belongs to
 **Noncash gifts**
 
 - Record a description of the property and the date. The church does not assign a value; the statement describes the item only.
+- The Treasurer can note the donor's own estimate as a range. Over $500 the gift shows that the donor files Form 8283; over $5,000, that the donor needs a qualified appraisal, the church signs the Donee Acknowledgment (Form 8283 Section B, Part V), and the church files Form 8282 if it sells the item within three years.
 
 **Statements**
 
 - Year-end statements for every unit, as PDF for printing and by email where an address exists. Quarterly statements optional.
 - Statements meet the written acknowledgment rules of IRC 170(f)(8): church name, amount of each cash gift, description of noncash gifts, and the statement that no goods or services were provided other than intangible religious benefits (wording is editable per church).
-- If the church records a gift over $75 that bought something (a banquet ticket), flag it for the quid pro quo disclosure under IRC 6115.
+- If the church records a gift over $75 that bought something (a banquet ticket), flag it for the quid pro quo disclosure under IRC 6115, and offer a printable receipt with the disclosure as soon as the gift is entered. Insubstantial benefits (Rev. Proc. 90-12: the 2% and low-cost logo item tests, figures adjusted yearly) are not flagged; intangible religious benefits never are.
 
 **Reports**
 
