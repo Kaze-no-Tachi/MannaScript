@@ -48,7 +48,8 @@
 	<aside class:open={menuOpen}>
 		<div class="card-nav">
 			<div class="top">
-				<a href="/" class="home" aria-label="MannaScript home"><Wordmark light size={32} subtitle={data.church.name} /></a>
+				<a href="/" class="home" aria-label="MannaScript home"><Wordmark light size={32} subtitle={data.church.logoKey ? '' : data.church.shortName} /></a>
+				{#if data.church.logoKey}<div class="church-id"><img src="/api/v1/branding/logo/{data.church.logoKey}" alt="" /><span>{data.church.shortName}</span></div>{/if}
 				<button class="menu" type="button" aria-expanded={menuOpen} aria-controls="mainnav" onclick={() => (menuOpen = !menuOpen)}>
 					<Icon name="menu" />
 					Menu
@@ -161,4 +162,6 @@
 		aside { display: none; }
 		main { padding: 0; }
 	}
+	.church-id { display: flex; align-items: center; gap: 8px; margin: 6px 0 0 4px; color: var(--stx); font-size: .875rem; }
+	.church-id img { width: 28px; height: 28px; object-fit: contain; background: #ffffff; border-radius: 6px; padding: 2px; }
 </style>

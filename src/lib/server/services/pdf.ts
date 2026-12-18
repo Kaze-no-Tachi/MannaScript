@@ -13,6 +13,7 @@ import { audit } from '../audit';
 import { can, requireAny, type Actor } from '../actor';
 import { config } from '../config';
 import { getChurch } from './settings';
+import { logoFiles } from './branding';
 import { clerkReport, directory } from './reports';
 import { depositData, getBatch } from './batches';
 import { unitMailing } from './giving';
@@ -25,11 +26,14 @@ function longDate(d: string | Date) {
 	return dt.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: typeof d === 'string' ? 'UTC' : config.timeZone });
 }
 
+/** pngPage: render that one page as a PNG instead of the PDF (for documentation screenshots and previews). */
+export type RenderOpts = { pngPage?: number };
+
 /**
  * Renders a template. Pass creationTimestamp (Unix seconds) for documents that must reprint byte for
  * byte, such as issued statements: otherwise Typst stamps the PDF with the current date.
  */
-export async function renderTypst(template: string, data: unknown, files: Record<string, string> = {}, creationTimestamp?: number): Promise<Buffer> {
+export async function renderTypst(template: string, data: unknown, files: Record<string, string> = {}, creationTimestamp?: number, opts: RenderOpts = {}): Promise<Buffer> {
 	const dir = await mkdtemp(path.join(tmpdir(), 'ms-pdf-'));
 	try {
 		for (const f of await readdir(config.templatesDir)) await copyFile(path.join(config.templatesDir, f), path.join(dir, f));
@@ -38,9 +42,21 @@ export async function renderTypst(template: string, data: unknown, files: Record
 			await copyFile(src, path.join(dir, dest));
 		}
 		await writeFile(path.join(dir, 'data.json'), JSON.stringify(data));
-		const out = path.join(dir, 'out.pdf');
+		// The church's logo, from the church details the document carries (a statement run keeps the
+		// details as issued, so a reprint finds the same logo). common.typ reads brand.json.
+		const d = data as { church?: { logoKey?: string | null }; settings?: { church?: { logoKey?: string | null } } } | null;
+		const logo = await logoFiles(d?.church?.logoKey ?? d?.settings?.church?.logoKey);
+		const brand: { logo: string | null; logoBw: string | null } = { logo: null, logoBw: null };
+		if (logo) {
+			brand.logo = 'brand-logo' + path.extname(logo.print);
+			brand.logoBw = 'brand-logo-bw.png';
+			await copyFile(logo.print, path.join(dir, brand.logo));
+			await copyFile(logo.bw, path.join(dir, brand.logoBw));
+		}
+		await writeFile(path.join(dir, 'brand.json'), JSON.stringify(brand));
+		const out = path.join(dir, opts.pngPage ? 'out.png' : 'out.pdf');
 		await new Promise<void>((resolve, reject) => {
-			const p = spawn(config.typstBin, ['compile', '--root', dir, '--font-path', config.fontsDir, '--ignore-system-fonts', ...(creationTimestamp !== undefined ? ['--creation-timestamp', String(Math.floor(creationTimestamp))] : []), path.join(dir, template), out], { stdio: ['ignore', 'ignore', 'pipe'] });
+			const p = spawn(config.typstBin, ['compile', '--root', dir, '--font-path', config.fontsDir, '--ignore-system-fonts', ...(creationTimestamp !== undefined ? ['--creation-timestamp', String(Math.floor(creationTimestamp))] : []), ...(opts.pngPage ? ['--pages', String(opts.pngPage), '--ppi', '110'] : []), path.join(dir, template), out], { stdio: ['ignore', 'ignore', 'pipe'] });
 			let stderr = '';
 			p.stderr.on('data', (b) => (stderr += b));
 			const timer = setTimeout(() => p.kill('SIGKILL'), 120_000);
@@ -64,7 +80,7 @@ async function logPdf(actor: Actor, kind: string, meta: Record<string, unknown> 
 	await audit(db, actor, { action: 'pdf', entity: 'pdf', entityId: kind, meta });
 }
 
-export async function directoryPdf(actor: Actor | null) {
+export async function directoryPdf(actor: Actor | null, opts: RenderOpts = {}) {
 	const a = requireAny(actor, 'people.view');
 	const church = await getChurch();
 	const households = await directory(a);
@@ -97,7 +113,7 @@ export async function directoryPdf(actor: Actor | null) {
 			for (const r of rows) if (r.photo === dest) r.photo = null;
 		}
 	}
-	const pdf = await renderTypst('directory.typ', { church, date: longDate(new Date()), households: rows }, files);
+	const pdf = await renderTypst('directory.typ', { church, date: longDate(new Date()), households: rows }, files, undefined, opts);
 	await logPdf(a, 'directory', { households: rows.length });
 	return pdf;
 }
@@ -298,4 +314,13 @@ export async function depositSlipPdf(actor: Actor | null, depositId: string) {
 	});
 	await logPdf(d.actor, 'deposit_slip', { depositId });
 	return { pdf, fileName: `deposit-slip-${d.deposit.depositDate}.pdf` };
+}
+
+/** One page with the letterhead, colors and logo, for checking on the church's printer. */
+export async function brandingSamplePdf(actor: Actor | null) {
+	const a = requireAny(actor, 'admin.settings');
+	const church = await getChurch();
+	const pdf = await renderTypst('branding-sample.typ', { church, dateText: longDate(today()) });
+	await logPdf(a, 'branding_sample');
+	return pdf;
 }

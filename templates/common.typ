@@ -1,11 +1,22 @@
-// Shared look for MannaScript printed pieces: Libre Caslon Text, brand ink colors, the church book mark.
-#let ink = rgb("#14304D")
-#let blue = rgb("#1F4E79")
+// Shared look for printed pieces. Each piece carries the church's own logo, name and colors from
+// Settings > Church details > Branding, falling back to MannaScript's book mark, ink and blue when
+// nothing is set. Body text always stays near black.
+#let _data = json("data.json")
+#let _brand = json("brand.json")
+#let _church = if type(_data) == dictionary {
+  if "church" in _data { _data.church } else if "settings" in _data and type(_data.settings) == dictionary and "church" in _data.settings { _data.settings.church } else { (:) }
+} else { (:) }
+#let _str(k) = { let v = _church.at(k, default: ""); if v == none { "" } else { v } }
+#let _color(k, fallback) = { let v = _str(k); if v == "" { rgb(fallback) } else { rgb(v) } }
+
+#let ink = _color("primaryColor", "#14304D")
+#let blue = _color("accentColor", "#1F4E79")
 #let gold = rgb("#8A5E12")
 #let slate = rgb("#1B2430")
 #let muted = rgb("#5B6573")
 #let line-color = rgb("#E3E6EB")
 #let parchment = rgb("#F7F3EA")
+#let church-short = { let s = _str("shortName"); if s == "" { _str("name") } else { s } }
 
 #let setup(doc) = {
   set page(paper: "us-letter", margin: (x: 0.85in, y: 0.8in))
@@ -17,25 +28,42 @@
   doc
 }
 
-#let mark(size: 28pt) = box(image("mark.svg", height: size))
+// The church's logo, or MannaScript's book mark when none is set. bw: the 1-bit copy for cheap printing.
+#let mark(size: 28pt, bw: false) = {
+  let f = if bw and _brand.logoBw != none { _brand.logoBw } else { _brand.logo }
+  if f != none { box(image(f, height: size)) } else { box(image("mark.svg", height: size)) }
+}
 
-#let letterhead(church) = {
+#let _join(..xs) = xs.pos().filter(x => x != none and x != "").join(" · ")
+#let church-place(church) = {
+  let st = (church.at("state", default: ""), church.at("zip", default: "")).filter(x => x != none and x != "").join(" ")
+  (church.at("city", default: ""), st).filter(x => x != none and x != "").join(", ")
+}
+
+#let letterhead(church, bw: false) = {
   grid(columns: (auto, 1fr), column-gutter: 12pt, align: (horizon, horizon),
-    mark(size: 40pt),
+    mark(size: 40pt, bw: bw),
     {
       text(size: 18pt, fill: ink)[#church.name]
-      if church.address != "" or church.city != "" {
+      let tag = church.at("tagline", default: "")
+      if tag != none and tag != "" {
         linebreak()
-        text(size: 9.5pt, fill: muted)[#(church.address, church.city).filter(x => x != "").join(" · ")]
+        text(size: 10pt, style: "italic", fill: blue)[#tag]
       }
-      if church.phone != "" {
+      let place = _join(church.address, church-place(church))
+      if place != "" {
         linebreak()
-        text(size: 9.5pt, fill: muted)[#church.phone]
+        text(size: 9.5pt, fill: muted)[#place]
+      }
+      let contact = _join(church.phone, church.at("email", default: ""), church.at("website", default: ""))
+      if contact != "" {
+        linebreak()
+        text(size: 9.5pt, fill: muted)[#contact]
       }
     }
   )
   v(4pt)
-  line(length: 100%, stroke: 0.6pt + line-color)
+  line(length: 100%, stroke: 0.8pt + blue)
 }
 
 #let signature(label) = box(width: 2.6in, {

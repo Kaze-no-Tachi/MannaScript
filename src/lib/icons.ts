@@ -20,6 +20,7 @@ import Gift from '@lucide/svelte/icons/gift';
 import Handshake from '@lucide/svelte/icons/handshake';
 import House from '@lucide/svelte/icons/house';
 import IdCard from '@lucide/svelte/icons/id-card';
+import Palette from '@lucide/svelte/icons/palette';
 import KeyRound from '@lucide/svelte/icons/key-round';
 import Landmark from '@lucide/svelte/icons/landmark';
 import Layers from '@lucide/svelte/icons/layers';
@@ -75,6 +76,7 @@ export const ICONS = {
 	piggyBank: PiggyBank,
 	landmark: Landmark,
 	idCard: IdCard,
+	palette: Palette,
 	database: Database,
 	scroll: ScrollText,
 	tag: Tag,

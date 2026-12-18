@@ -13,9 +13,21 @@ export const churchSettingsSchema = z.object({
 	name: z.string().trim().min(1).max(120),
 	address: z.string().trim().max(200).default(''),
 	city: z.string().trim().max(120).default(''),
+	state: z.string().trim().max(40).default(''),
+	zip: z.string().trim().max(20).default(''),
 	phone: z.string().trim().max(40).default(''),
 	pastorName: z.string().trim().max(120).default(''),
-	clerkName: z.string().trim().max(120).default('')
+	clerkName: z.string().trim().max(120).default(''),
+	// Branding for printed pieces (Settings › Church details › Branding)
+	shortName: z.string().trim().max(40).default(''),
+	tagline: z.string().trim().max(120).default(''),
+	email: z.union([z.literal(''), z.string().trim().email('Enter an email address.')]).default(''),
+	website: z.string().trim().max(120).default(''),
+	serviceTimes: z.array(z.string().trim().min(1).max(80)).max(12).default([]),
+	primaryColor: z.union([z.literal(''), z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Use a color like #1F4E79.')]).default(''),
+	accentColor: z.union([z.literal(''), z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Use a color like #B07A1F.')]).default(''),
+	/** Set by the logo upload, never typed. */
+	logoKey: z.string().regex(/^[0-9a-f-]{36}$/).nullable().default(null)
 });
 export type ChurchSettings = z.infer<typeof churchSettingsSchema>;
 
@@ -31,16 +43,20 @@ export async function ensureSettings() {
 		.onConflictDoNothing();
 }
 
-export async function updateChurch(actor: Actor | null, input: Partial<ChurchSettings>) {
+export async function updateChurch(actor: Actor | null, input: Partial<ChurchSettings>, opts: { allowLogo?: boolean } = {}) {
 	const a = requireAny(actor, 'admin.settings');
 	const before = await getChurch();
-	const after = churchSettingsSchema.parse({ ...before, ...input });
+	// The logo is set only by the upload, never by a settings form.
+	const { logoKey: _ignored, ...rest } = input as Partial<ChurchSettings>;
+	void _ignored;
+	const after = churchSettingsSchema.parse({ ...before, ...(opts.allowLogo ? input : rest) });
+	const fields = (Object.keys(after) as (keyof ChurchSettings)[]).filter((k) => JSON.stringify(before[k]) !== JSON.stringify(after[k]));
 	await db.transaction(async (tx) => {
 		await tx
 			.insert(schema.setting)
 			.values({ key: 'church', value: after })
 			.onConflictDoUpdate({ target: schema.setting.key, set: { value: after, updatedAt: sql`now()` } });
-		await audit(tx, a, { action: 'update', entity: 'setting', entityId: 'church', before, after });
+		await audit(tx, a, { action: 'update', entity: 'setting', entityId: 'church', before, after, meta: { fields } });
 	});
 	return after;
 }

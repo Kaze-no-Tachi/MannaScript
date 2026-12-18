@@ -32,13 +32,13 @@ async function step(
 	url: string,
 	body: unknown,
 	expectRow: { entity: string; action: string; entityId?: string; before?: Record<string, unknown> | null; after?: Record<string, unknown> | null },
-	opts: { multipart?: Blob; status?: number } = {}
+	opts: { multipart?: Blob; field?: string; status?: number } = {}
 ) {
 	covered.add(`${method} ${route}`);
 	const c = await as(role);
 	const mark = await maxAuditId();
 	let res: { status: number; body: any };
-	if (opts.multipart) res = await c.upload(url, 'photo', opts.multipart, 'p.jpg');
+	if (opts.multipart) res = await c.upload(url, opts.field ?? 'photo', opts.multipart, opts.field === 'file' ? 'logo.jpg' : 'p.jpg');
 	else res = await c.api(method, url, body);
 	expect(res.status, `${method} ${url}: ${JSON.stringify(res.body)}`).toBe(opts.status ?? (method === 'POST' ? 201 : 200));
 	const rows = await auditSince(mark);
@@ -61,6 +61,8 @@ describe('audit log: one row per change', () => {
 	it('records preferences and church settings', async () => {
 		await step('/api/v1/me/preferences', 'deacon', 'PATCH', '/api/v1/me/preferences', { largeType: true }, { entity: 'user', action: 'update', before: { largeType: false }, after: { largeType: true } });
 		await step('/api/v1/settings/church', 'administrator', 'PATCH', '/api/v1/settings/church', { phone: '(812) 555-0199' }, { entity: 'setting', action: 'update', entityId: 'church', after: { phone: '(812) 555-0199' } });
+		await step('/api/v1/settings/branding/logo', 'administrator', 'POST', '/api/v1/settings/branding/logo', null, { entity: 'setting', action: 'update', entityId: 'church' }, { multipart: await jpeg(), field: 'file', status: 200 });
+		await step('/api/v1/settings/branding/logo', 'administrator', 'DELETE', '/api/v1/settings/branding/logo', undefined, { entity: 'setting', action: 'update', entityId: 'church', after: { logoKey: null } });
 		await step('/api/v1/settings/security', 'administrator', 'PATCH', '/api/v1/settings/security', { twoFactorPolicy: 'per_account' }, { entity: 'setting', action: 'update', entityId: 'security', after: { twoFactorPolicy: 'per_account' } });
 		await step('/api/v1/settings/email', 'administrator', 'PATCH', '/api/v1/settings/email', { host: '', from: '', password: 'audit-secret-pw' }, { entity: 'setting', action: 'update', entityId: 'email', after: { passwordSet: true } });
 		const row = (await q("select after from audit_log where entity_id = 'email' order by id desc limit 1"))[0];

@@ -2,6 +2,7 @@
 	import { invalidateAll } from '$app/navigation';
 	import { call, formObject } from '$lib/api';
 	import Section from '$lib/components/Section.svelte';
+	import { tooLightOnWhite } from '$lib/color';
 	let { data } = $props();
 	let msg = $state<Record<string, string>>({});
 	let err = $state<Record<string, string>>({});
@@ -52,6 +53,40 @@
 		run('test', () => call('POST', '/api/v1/settings/email/test', { to: testTo }), `Test email sent to ${testTo}. Check that inbox (and its spam folder).`);
 	}
 	const s = $derived(data.settings);
+	// Branding
+	let shortName = $state(data.settings.shortName);
+	let tagline = $state(data.settings.tagline);
+	let times = $state(data.settings.serviceTimes.join('\n'));
+	let primary = $state(data.settings.primaryColor || '#14304D');
+	let accent = $state(data.settings.accentColor || '#1F4E79');
+	let usePrimary = $state(!!data.settings.primaryColor);
+	let useAccent = $state(!!data.settings.accentColor);
+	const hexOk = (h: string) => /^#[0-9a-fA-F]{6}$/.test(h);
+	const lightWarn = $derived(usePrimary && tooLightOnWhite(primary));
+	let logoInput: HTMLInputElement | undefined = $state();
+	function saveBranding(e: SubmitEvent) {
+		e.preventDefault();
+		run('branding', () =>
+			call('PATCH', '/api/v1/settings/church', {
+				shortName,
+				tagline,
+				serviceTimes: times.split('\n').map((t) => t.trim()).filter(Boolean),
+				primaryColor: usePrimary ? primary : '',
+				accentColor: useAccent ? accent : ''
+			})
+		);
+	}
+	function uploadLogo() {
+		const f = logoInput?.files?.[0];
+		if (!f) return;
+		const fd = new FormData();
+		fd.append('file', f);
+		run('logo', async () => {
+			await call('POST', '/api/v1/settings/branding/logo', fd);
+			if (logoInput) logoInput.value = '';
+		}, 'Logo saved.');
+	}
+	const removeLogo = () => run('logo', () => call('DELETE', '/api/v1/settings/branding/logo'), 'Logo removed.');
 	const em = $derived(data.email);
 </script>
 
@@ -67,12 +102,18 @@
 			<div class="form-stack">
 				<div class="field wide"><label for="cn">Church name</label><input id="cn" name="name" required value={s.name} /></div>
 				<div class="field mid"><label for="cp">Phone</label><input id="cp" name="phone" type="tel" value={s.phone} /></div>
+				<div class="field"><label for="ce">Email</label><input id="ce" name="email" type="email" value={s.email} /></div>
+				<div class="field"><label for="cw">Website</label><input id="cw" name="website" value={s.website} placeholder="for example examplebaptist.org" /></div>
 			</div>
 		</Section>
 		<Section title="Address" icon="pin" tint="nv">
 			<div class="form-stack">
 				<div class="field wide"><label for="ca">Street address</label><input id="ca" name="address" value={s.address} /></div>
-				<div class="field wide"><label for="cc">City, state and ZIP</label><input id="cc" name="city" value={s.city} placeholder="for example Sampletown, IN 47700" /></div>
+				<div class="field"><label for="cc">City</label><input id="cc" name="city" value={s.city} /></div>
+				<div class="row" style="gap: 1rem; align-items: flex-end">
+					<div class="field narrow" style="max-width: 8rem"><label for="cst">State</label><input id="cst" name="state" value={s.state} autocomplete="address-level1" /></div>
+					<div class="field narrow" style="max-width: 10rem"><label for="czp">ZIP</label><input id="czp" name="zip" value={s.zip} inputmode="numeric" autocomplete="postal-code" /></div>
+				</div>
 			</div>
 		</Section>
 		<Section title="Pastor and clerk" subtitle="Names for signatures on printed pieces" icon="people" tint="gn">
@@ -86,6 +127,63 @@
 		<a class="btn" href="/settings">Cancel</a>
 		<button class="btn primary" type="submit" disabled={busy}>Save church details</button>
 	</div>
+</form>
+
+<form onsubmit={saveBranding} aria-label="Branding">
+	<Section title="Branding" subtitle="The church's logo, short name, tagline and colors on printed pieces. Screens keep MannaScript's colors." icon="palette" tint="gd" data-branding="">
+		{#if msg.branding}<p class="alert ok" role="status">{msg.branding}</p>{/if}
+		{#if err.branding}<p class="alert error" role="alert">{err.branding}</p>{/if}
+		<div class="brand-grid">
+			<div class="form-stack">
+				<div class="field"><label for="bs">Short name</label><input id="bs" bind:value={shortName} maxlength="40" aria-describedby="bs-h" /><span class="hint" id="bs-h">For tight spaces, such as "Example Baptist"</span></div>
+				<div class="field wide"><label for="bt">Tagline</label><input id="bt" bind:value={tagline} maxlength="120" aria-describedby="bt-h" /><span class="hint" id="bt-h">Optional, one line</span></div>
+				<div class="field wide"><label for="bv">Service times</label><textarea id="bv" bind:value={times} rows="4" aria-describedby="bv-h" placeholder="Sunday School 10:00 a.m."></textarea><span class="hint" id="bv-h">One per line, in the order they should print</span></div>
+				<fieldset>
+					<legend>Colors</legend>
+					<div class="form-stack" style="gap: .75rem">
+						<div class="row" style="gap: .6rem; align-items: center">
+							<label class="choice"><input type="checkbox" bind:checked={usePrimary} /> Primary color</label>
+							<input type="color" aria-label="Primary color picker" bind:value={primary} disabled={!usePrimary} />
+							<input class="hex" aria-label="Primary color hex" bind:value={primary} disabled={!usePrimary} maxlength="7" aria-invalid={usePrimary && !hexOk(primary)} />
+						</div>
+						<div class="row" style="gap: .6rem; align-items: center">
+							<label class="choice"><input type="checkbox" bind:checked={useAccent} /> Accent color</label>
+							<input type="color" aria-label="Accent color picker" bind:value={accent} disabled={!useAccent} />
+							<input class="hex" aria-label="Accent color hex" bind:value={accent} disabled={!useAccent} maxlength="7" aria-invalid={useAccent && !hexOk(accent)} />
+						</div>
+						{#if lightWarn}<p class="alert warn" role="status">This primary color is light for text on white paper (below 4.5 to 1). Headings may be hard to read; you can still use it.</p>{/if}
+						<p class="small muted">Unticked colors print in MannaScript's ink and blue. Body text always prints near black.</p>
+					</div>
+				</fieldset>
+			</div>
+			<div class="form-stack">
+				<div class="sample" aria-label="Sample in these colors" role="img">
+					<div class="s-h" style="color: {usePrimary && hexOk(primary) ? primary : '#14304D'}">{s.name}</div>
+					{#if tagline}<div class="s-t" style="color: {useAccent && hexOk(accent) ? accent : '#1F4E79'}">{tagline}</div>{/if}
+					<div class="s-rule" style="background: {useAccent && hexOk(accent) ? accent : '#1F4E79'}"></div>
+					<div class="s-th" style="background: {usePrimary && hexOk(primary) ? primary : '#14304D'}"><span>Table heading</span><span>Amount</span></div>
+					<div class="s-td"><span>Body text stays near black</span><span>$12.00</span></div>
+				</div>
+				<div>
+					<div class="lbl" style="margin-bottom: .4rem">Logo</div>
+					{#if s.logoKey}
+						<div class="logo-prev">
+							<div class="on-light"><img src="/api/v1/branding/logo/{s.logoKey}" alt="Church logo on a light background" /></div>
+							<div class="on-dark"><img src="/api/v1/branding/logo/{s.logoKey}" alt="Church logo on a dark background" /></div>
+						</div>
+					{:else}<p class="muted small">No logo yet. Printed pieces show MannaScript's book mark until you add one.</p>{/if}
+					{#if msg.logo}<p class="alert ok" role="status">{msg.logo}</p>{/if}
+					{#if err.logo}<p class="alert error" role="alert">{err.logo}</p>{/if}
+					<div class="field" style="margin-top: .6rem"><label for="bl">Upload a logo</label><input id="bl" type="file" accept="image/png,image/jpeg,image/svg+xml,.svg" bind:this={logoInput} onchange={uploadLogo} aria-describedby="bl-h" /><span class="hint" id="bl-h">PNG, JPG or SVG, up to 2 MB</span></div>
+					{#if s.logoKey}<button class="linkbtn small" type="button" onclick={removeLogo}>Remove logo</button>{/if}
+				</div>
+			</div>
+		</div>
+		<div class="form-foot">
+			<a class="btn" href="/api/v1/settings/branding/sample" target="_blank" rel="noopener">Print sample</a>
+			<button class="btn primary" type="submit" disabled={busy}>Save branding</button>
+		</div>
+	</Section>
 </form>
 
 <Section title="Visitation" subtitle="When a visitor counts as not contacted" icon="walk" tint="nv">
@@ -145,3 +243,22 @@
 		{#if err.test}<p class="alert error" role="alert">{err.test}</p>{/if}
 	</div>
 </Section>
+
+<style>
+	.brand-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.5rem; }
+	@media (max-width: 900px) { .brand-grid { grid-template-columns: 1fr; } }
+	.hex { width: 7rem; font-family: var(--font-mono, monospace); }
+	input[type='color'] { width: 2.75rem; height: 2.25rem; padding: 2px; border: 1px solid var(--bd); border-radius: 8px; background: var(--sf); }
+	.sample { background: #ffffff; color: #1b2430; border: 1px solid var(--bd); border-radius: 12px; padding: 1rem 1.1rem; font-family: var(--font-brand); }
+	.s-h { font-size: 1.4rem; }
+	.s-t { font-style: italic; font-size: .95rem; }
+	.s-rule { height: 2px; margin: .6rem 0 .8rem; }
+	.s-th, .s-td { display: flex; justify-content: space-between; padding: .35rem .5rem; font-size: .9rem; }
+	.s-th { color: #ffffff; font-weight: 700; }
+	.s-td { border-bottom: 1px solid #e3e6eb; }
+	.logo-prev { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
+	.logo-prev > div { border-radius: 10px; padding: .8rem; display: grid; place-items: center; min-height: 6rem; border: 1px solid var(--bd); }
+	.on-light { background: #ffffff; }
+	.on-dark { background: #14304d; }
+	.logo-prev img { max-width: 100%; max-height: 5rem; }
+</style>

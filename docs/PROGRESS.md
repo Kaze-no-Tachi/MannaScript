@@ -23,9 +23,9 @@ Plan: `docs/PLAN.md`. Run everything with `scripts/test.sh` (needs only Docker) 
 ## Test counts at the last full run
 
 - Type check: 0 errors.
-- Unit: 103 tests in 4 files (88 of them the WCAG contrast check of every token pair, both themes).
-- Integration: 352 tests in 33 files (includes the permission matrix over every API route and page for all 9 roles, the Giving panel check on member and household pages, and audit coverage of every mutating route).
-- End to end (Playwright, Chromium): 14 tests (plus an optional screenshot pass, `SCREENSHOTS=1`).
+- Unit: 138 tests (including the WCAG contrast check of every token pair, both themes).
+- Integration: 438 tests in 40 files (includes the permission matrix over every API route and page for all 9 roles, the Giving panel check on member and household pages, and audit coverage of every mutating route).
+- End to end (Playwright, Chromium): 25 tests.
 - `scripts/smoke.sh`: passes from clean volumes.
 
 ## Phase 2 (plan: `docs/PLAN-phase-2.md`)
@@ -119,4 +119,11 @@ Sidebar screenshots per role, light and dark: `docs/screenshots/navigation/`.
 | 1 | Groups: classes, ministries, committees and teams; Sunday school tables migrated (same ids, counts checked by a test); groups.view and groups.edit; leaders see and take attendance for their own groups; group page (about, leaders, members, attendance, history), roster PDF with or without photos, copy emails, CSV; Groups on member and household pages | Done |
 | 2 | Tags on people and households: one tag per name whatever the case and spacing, type-ahead on person and household pages, bulk add and remove from Members, Visitors and Households, filters (all or any) kept in the URL, #tag in list search, pills on rows and in the directory screen, Settings › Tags with counts, rename and merge, printed directory off unless the church turns it on | Done |
 | 3 | Bank deposits: start a deposit, tick closed offerings and direct gifts, currency and check totals, deposit slip PDF, mark deposited with a bank reference (locks it), a later void shown as a difference with a note, deposits by month, Not yet deposited list and badge | Done |
+
+## Church branding and visitor cards (prompts/church-branding.md)
+
+| # | Part | Status |
+| --- | --- | --- |
+| 1 | Branding: short name, tagline, contact block (address, city, state, ZIP, phone, email, website, pastor), service times, primary and accent colors with a live sample and a contrast warning, logo upload (PNG, JPG or a safe SVG; trimmed, at most 1200px, 1-bit copy; preview on light and dark), Print sample. Every printed piece uses the church letterhead, logo and colors, falling back to MannaScript's mark; the directory has a cover with service times and pastor and a running header with the short name; statements reprint as issued. Logo and short name on sign-in and in the sidebar. | Done |
+| 2 | Visitor cards | Next |
 

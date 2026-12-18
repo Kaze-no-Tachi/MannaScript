@@ -22,7 +22,7 @@ export const load: LayoutServerLoad = async ({ locals, url }) => {
 			theme: a.theme,
 			idleMinutes: a.idleMinutes
 		},
-		church: { name: church.name },
+		church: { name: church.name, shortName: church.shortName || church.name, logoKey: church.logoKey },
 		counts: await navCounts(a)
 	};
 };
