@@ -1,0 +1,148 @@
+/**
+ * The actor is the signed-in user as the server sees them: their permissions, from every role they hold.
+ * Every service function takes an actor and checks it. Pages and API routes share those services,
+ * so a rule is enforced in one place no matter how the data is reached.
+ */
+import { error } from '@sveltejs/kit';
+import { eq, and, inArray } from 'drizzle-orm';
+import { db, schema } from './db';
+import {
+	type Permission,
+	hasGivingPermission,
+	defaultIdleMinutes
+} from '$lib/permissions';
+
+export interface Actor {
+	userId: string;
+	name: string;
+	email: string;
+	perms: Set<Permission>;
+	roleKeys: string[];
+	roleNames: string[];
+	idleMinutes: number;
+	twoFactorEnabled: boolean;
+	/** Holds a giving permission but has not set up two-factor: only the setup page is allowed. */
+	needsTwoFactorSetup: boolean;
+	sessionId: string | null;
+	largeType: boolean;
+	personId: string | null;
+	ip: string | null;
+}
+
+/** Used by the seed script and other trusted server-side jobs. Never attached to a request. */
+export function systemActor(perms: Permission[] = []): Actor {
+	return {
+		userId: 'system',
+		name: 'System',
+		email: '',
+		perms: new Set(perms),
+		roleKeys: [],
+		roleNames: [],
+		idleMinutes: 60,
+		twoFactorEnabled: true,
+		needsTwoFactorSetup: false,
+		sessionId: null,
+		largeType: false,
+		personId: null,
+		ip: null
+	};
+}
+
+export async function loadActor(
+	userId: string,
+	opts: { sessionId?: string | null; ip?: string | null } = {}
+): Promise<Actor | null> {
+	const [u] = await db.select().from(schema.user).where(eq(schema.user.id, userId));
+	if (!u || !u.active) return null;
+	const roles = await db
+		.select({ key: schema.role.key, name: schema.role.name, permissions: schema.role.permissions, idle: schema.role.idleTimeoutMinutes })
+		.from(schema.userRole)
+		.innerJoin(schema.role, eq(schema.role.id, schema.userRole.roleId))
+		.where(eq(schema.userRole.userId, userId));
+	const perms = new Set<Permission>();
+	for (const r of roles) for (const p of r.permissions) perms.add(p as Permission);
+	const giving = hasGivingPermission(perms);
+	const idle = roles.length
+		? Math.min(...roles.map((r) => r.idle), giving ? defaultIdleMinutes(perms) : Infinity)
+		: defaultIdleMinutes(perms);
+	const twoFactorEnabled = Boolean(u.twoFactorEnabled);
+	return {
+		userId: u.id,
+		name: u.name,
+		email: u.email,
+		perms,
+		roleKeys: roles.map((r) => r.key),
+		roleNames: roles.map((r) => r.name),
+		idleMinutes: idle,
+		twoFactorEnabled,
+		needsTwoFactorSetup: giving && !twoFactorEnabled,
+		sessionId: opts.sessionId ?? null,
+		largeType: u.largeType,
+		personId: u.personId,
+		ip: opts.ip ?? null
+	};
+}
+
+export function can(actor: Actor | null | undefined, perm: Permission): boolean {
+	return Boolean(actor && !actor.needsTwoFactorSetup && actor.perms.has(perm));
+}
+
+export function canAny(actor: Actor | null | undefined, ...perms: Permission[]): boolean {
+	return perms.some((p) => can(actor, p));
+}
+
+/** Throws 401 when signed out, 403 when the actor holds none of the permissions. */
+export function requireAny(actor: Actor | null | undefined, ...perms: Permission[]): Actor {
+	if (!actor) error(401, 'Sign in first.');
+	if (actor.needsTwoFactorSetup) error(403, 'Set up two-factor sign-in first.');
+	if (perms.length && !perms.some((p) => actor.perms.has(p))) {
+		error(403, 'Your role does not allow this.');
+	}
+	return actor;
+}
+
+export function requireSignedIn(actor: Actor | null | undefined): Actor {
+	return requireAny(actor);
+}
+
+/** How much of the people list this actor may see. */
+export type PeopleScope = 'all' | 'class' | 'names' | 'none';
+
+export function peopleScope(actor: Actor | null | undefined): PeopleScope {
+	if (can(actor, 'people.view')) return 'all';
+	if (can(actor, 'people.class')) return 'class';
+	if (can(actor, 'people.names')) return 'names';
+	return 'none';
+}
+
+/** Person ids a teacher may see: everyone enrolled in a class they teach. */
+export async function classPersonIds(actor: Actor): Promise<string[]> {
+	const classes = await db
+		.select({ classId: schema.ssClassTeacher.classId })
+		.from(schema.ssClassTeacher)
+		.where(eq(schema.ssClassTeacher.userId, actor.userId));
+	if (!classes.length) return [];
+	const rows = await db
+		.select({ personId: schema.ssEnrollment.personId })
+		.from(schema.ssEnrollment)
+		.where(inArray(schema.ssEnrollment.classId, classes.map((c) => c.classId)));
+	return [...new Set(rows.map((r) => r.personId))];
+}
+
+/** Throws 404 unless the actor may see this person. */
+export async function requirePersonVisible(actor: Actor | null | undefined, personId: string) {
+	const a = requireAny(actor, 'people.view', 'people.class');
+	if (can(a, 'people.view')) return a;
+	const ids = await classPersonIds(a);
+	if (!ids.includes(personId)) error(404, 'Not found.');
+	return a;
+}
+
+export async function userHasRole(userId: string, roleKey: string) {
+	const rows = await db
+		.select({ k: schema.role.key })
+		.from(schema.userRole)
+		.innerJoin(schema.role, eq(schema.role.id, schema.userRole.roleId))
+		.where(and(eq(schema.userRole.userId, userId), eq(schema.role.key, roleKey)));
+	return rows.length > 0;
+}

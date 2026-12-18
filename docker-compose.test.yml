@@ -1,0 +1,48 @@
+# Test environment: a throwaway Postgres 17 and a Linux runner with pg tools, Typst and Chromium.
+# Use scripts/test.sh rather than calling this directly.
+name: mannascript-test
+
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: ms
+      POSTGRES_PASSWORD: ms
+      POSTGRES_DB: mannascript_test
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ms -d mannascript_test"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  tests:
+    build:
+      context: .
+      target: test
+    working_dir: /app
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      CI: "1"
+      NODE_ENV: test
+      # Tests run the app as its limited role, exactly as in production.
+      DATABASE_URL: postgres://ms_app:ms_app@db:5432/mannascript_test
+      TEST_DATABASE_OWNER_URL: postgres://ms:ms@db:5432/mannascript_test
+      APP_DB_USER: ms_app
+      APP_DB_PASSWORD: ms_app
+      TEST_DATABASE_ADMIN_URL: postgres://ms:ms@db:5432/postgres
+      AUTH_SECRET: test-secret-test-secret-test-secret-123
+      DATA_DIR: /tmp/ms-data
+      BACKUP_DIR: /tmp/ms-backups
+      JOBS_ENABLED: "false"
+      npm_config_store_dir: /app/node_modules/.pnpm-store
+    volumes:
+      - .:/app
+      - test_node_modules:/app/node_modules
+    command: ["bash", "scripts/test-in-container.sh"]
+
+volumes:
+  test_node_modules:

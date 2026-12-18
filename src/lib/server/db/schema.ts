@@ -1,0 +1,561 @@
+/**
+ * MannaScript database schema.
+ *
+ * Rules that shape this file:
+ * - The person is the hub. Membership status is derived from membership events, never stored.
+ * - Money is integer cents. Event dates (salvation, baptism, received, gift date) are `date`.
+ * - People and households are soft-deleted (`deleted_at`).
+ * - No column anywhere holds a Social Security, bank account, routing or card number.
+ * - The audit log is append-only (enforced by a trigger in migration 0001).
+ */
+import { sql } from 'drizzle-orm';
+import {
+	pgTable,
+	text,
+	uuid,
+	boolean,
+	timestamp,
+	date,
+	integer,
+	bigint,
+	bigserial,
+	jsonb,
+	primaryKey,
+	index,
+	uniqueIndex,
+	check
+} from 'drizzle-orm/pg-core';
+
+const ts = (name?: string) =>
+	name ? timestamp(name, { withTimezone: true }) : timestamp({ withTimezone: true });
+const created = () => ts().notNull().defaultNow();
+const updated = () => ts().notNull().defaultNow();
+const day = () => date({ mode: 'string' });
+
+// ---------------------------------------------------------------------------
+// Auth (Better Auth core + two-factor plugin), plus a few MannaScript columns.
+// ---------------------------------------------------------------------------
+
+export const user = pgTable('user', {
+	id: text().primaryKey(),
+	name: text().notNull(),
+	email: text().notNull().unique(),
+	emailVerified: boolean().notNull().default(false),
+	image: text(),
+	createdAt: created(),
+	updatedAt: updated(),
+	twoFactorEnabled: boolean().default(false),
+	/** Disabled users cannot sign in. Users are never hard-deleted. */
+	active: boolean().notNull().default(true),
+	/** Optional link to the person record for this user (used for teachers and later self-service). */
+	personId: uuid(),
+	/** Large-type display preference. */
+	largeType: boolean().notNull().default(false)
+});
+
+export const session = pgTable(
+	'session',
+	{
+		id: text().primaryKey(),
+		expiresAt: ts().notNull(),
+		token: text().notNull().unique(),
+		createdAt: created(),
+		updatedAt: updated(),
+		ipAddress: text(),
+		userAgent: text(),
+		userId: text()
+			.notNull()
+			.references(() => user.id, { onDelete: 'cascade' }),
+		/** Last request time, for the per-role idle timeout. */
+		lastSeenAt: ts().notNull().defaultNow()
+	},
+	(t) => [index().on(t.userId)]
+);
+
+export const account = pgTable(
+	'account',
+	{
+		id: text().primaryKey(),
+		accountId: text().notNull(),
+		providerId: text().notNull(),
+		userId: text()
+			.notNull()
+			.references(() => user.id, { onDelete: 'cascade' }),
+		accessToken: text(),
+		refreshToken: text(),
+		idToken: text(),
+		accessTokenExpiresAt: ts(),
+		refreshTokenExpiresAt: ts(),
+		scope: text(),
+		password: text(),
+		createdAt: created(),
+		updatedAt: updated()
+	},
+	(t) => [index().on(t.userId)]
+);
+
+export const verification = pgTable('verification', {
+	id: text().primaryKey(),
+	identifier: text().notNull(),
+	value: text().notNull(),
+	expiresAt: ts().notNull(),
+	createdAt: created(),
+	updatedAt: updated()
+});
+
+export const twoFactor = pgTable(
+	'two_factor',
+	{
+		id: text().primaryKey(),
+		secret: text().notNull(),
+		backupCodes: text().notNull(),
+		userId: text()
+			.notNull()
+			.references(() => user.id, { onDelete: 'cascade' }),
+		verified: boolean().default(true),
+		failedVerificationCount: integer().default(0),
+		lockedUntil: ts()
+	},
+	(t) => [index().on(t.userId), index().on(t.secret)]
+);
+
+/** Admin-generated password reset links (used when SMTP is not configured, and by email when it is). */
+export const passwordResetToken = pgTable('password_reset_token', {
+	id: uuid().primaryKey().defaultRandom(),
+	tokenHash: text().notNull().unique(),
+	userId: text()
+		.notNull()
+		.references(() => user.id, { onDelete: 'cascade' }),
+	createdBy: text(),
+	expiresAt: ts().notNull(),
+	usedAt: ts(),
+	createdAt: created()
+});
+
+// ---------------------------------------------------------------------------
+// Roles and the audit log
+// ---------------------------------------------------------------------------
+
+export const role = pgTable('role', {
+	id: uuid().primaryKey().defaultRandom(),
+	key: text().notNull().unique(),
+	name: text().notNull(),
+	description: text(),
+	builtin: boolean().notNull().default(false),
+	clonedFrom: text(),
+	permissions: text().array().notNull().default(sql`'{}'::text[]`),
+	idleTimeoutMinutes: integer().notNull().default(120),
+	createdAt: created(),
+	updatedAt: updated()
+});
+
+export const userRole = pgTable(
+	'user_role',
+	{
+		userId: text()
+			.notNull()
+			.references(() => user.id, { onDelete: 'cascade' }),
+		roleId: uuid()
+			.notNull()
+			.references(() => role.id, { onDelete: 'restrict' }),
+		grantedAt: created(),
+		grantedBy: text()
+	},
+	(t) => [primaryKey({ columns: [t.userId, t.roleId] })]
+);
+
+/** Append-only. A trigger rejects UPDATE, DELETE and TRUNCATE. */
+export const auditLog = pgTable(
+	'audit_log',
+	{
+		id: bigserial({ mode: 'number' }).primaryKey(),
+		at: ts().notNull().defaultNow(),
+		userId: text(),
+		userName: text(),
+		action: text().notNull(),
+		entity: text().notNull(),
+		entityId: text(),
+		before: jsonb(),
+		after: jsonb(),
+		meta: jsonb(),
+		ip: text()
+	},
+	(t) => [index().on(t.entity, t.entityId), index().on(t.at)]
+);
+
+export const setting = pgTable('setting', {
+	key: text().primaryKey(),
+	value: jsonb().notNull(),
+	updatedAt: updated()
+});
+
+// ---------------------------------------------------------------------------
+// People and households
+// ---------------------------------------------------------------------------
+
+export const household = pgTable('household', {
+	id: uuid().primaryKey().defaultRandom(),
+	name: text().notNull(),
+	address1: text(),
+	address2: text(),
+	city: text(),
+	state: text(),
+	postalCode: text(),
+	homePhone: text(),
+	photoKey: text(),
+	notes: text(),
+	externalRef: text().unique(),
+	createdAt: created(),
+	updatedAt: updated(),
+	deletedAt: ts()
+});
+
+export const person = pgTable(
+	'person',
+	{
+		id: uuid().primaryKey().defaultRandom(),
+		householdId: uuid().references(() => household.id),
+		/** head | spouse | child | other */
+		householdRole: text().notNull().default('other'),
+		firstName: text().notNull(),
+		middleName: text(),
+		lastName: text().notNull(),
+		suffix: text(),
+		preferredName: text(),
+		birthDate: day(),
+		/** male | female, or null */
+		gender: text(),
+		mobilePhone: text(),
+		email: text(),
+		/** Address override. When address1 is null the household address is used. */
+		address1: text(),
+		address2: text(),
+		city: text(),
+		state: text(),
+		postalCode: text(),
+		/** Status for people who are not on the roll: attender | visitor | prospect. */
+		nonMemberStatus: text().notNull().default('attender'),
+		/** A member who lives away (college, military, moved but kept membership). */
+		nonResident: boolean().notNull().default(false),
+		deceasedDate: day(),
+		weddingDate: day(),
+		firstVisitDate: day(),
+		photoKey: text(),
+		custom: jsonb().notNull().default({}),
+		externalRef: text().unique(),
+		createdAt: created(),
+		updatedAt: updated(),
+		deletedAt: ts()
+	},
+	(t) => [
+		index().on(t.lastName, t.firstName),
+		index().on(t.householdId),
+		check('person_household_role', sql`${t.householdRole} in ('head','spouse','child','other')`),
+		check(
+			'person_non_member_status',
+			sql`${t.nonMemberStatus} in ('attender','visitor','prospect')`
+		)
+	]
+);
+
+/** Which household a person belonged to, and when. Moving a person closes one row and opens another. */
+export const householdHistory = pgTable(
+	'household_history',
+	{
+		id: uuid().primaryKey().defaultRandom(),
+		personId: uuid()
+			.notNull()
+			.references(() => person.id),
+		householdId: uuid()
+			.notNull()
+			.references(() => household.id),
+		role: text().notNull(),
+		startDate: day().notNull(),
+		endDate: day(),
+		createdAt: created()
+	},
+	(t) => [index().on(t.personId)]
+);
+
+/**
+ * Person-to-person links. Read as "person is <kind> of related person":
+ * spouse, parent, sibling, guardian, grandparent. The inverse (child, ward, grandchild) is derived.
+ */
+export const relationship = pgTable(
+	'relationship',
+	{
+		id: uuid().primaryKey().defaultRandom(),
+		personId: uuid()
+			.notNull()
+			.references(() => person.id),
+		relatedPersonId: uuid()
+			.notNull()
+			.references(() => person.id),
+		kind: text().notNull(),
+		createdAt: created()
+	},
+	(t) => [
+		index().on(t.personId),
+		index().on(t.relatedPersonId),
+		uniqueIndex().on(t.personId, t.relatedPersonId, t.kind),
+		check(
+			'relationship_kind',
+			sql`${t.kind} in ('spouse','parent','sibling','guardian','grandparent')`
+		)
+	]
+);
+
+export const customField = pgTable('custom_field', {
+	id: uuid().primaryKey().defaultRandom(),
+	key: text().notNull().unique(),
+	label: text().notNull(),
+	/** text | date | boolean | choice */
+	type: text().notNull(),
+	choices: text().array().notNull().default(sql`'{}'::text[]`),
+	sortOrder: integer().notNull().default(0),
+	active: boolean().notNull().default(true),
+	createdAt: created()
+});
+
+// ---------------------------------------------------------------------------
+// The church book: membership events, spiritual records, pastoral notes
+// ---------------------------------------------------------------------------
+
+export const MEMBERSHIP_EVENT_TYPES = [
+	'received_experience_baptism',
+	'received_letter',
+	'received_statement',
+	'received_restored',
+	'dismissed_letter',
+	'dismissed_death',
+	'dismissed_exclusion',
+	'dismissed_own_request',
+	'letter_requested'
+] as const;
+
+export const membershipEvent = pgTable(
+	'membership_event',
+	{
+		id: uuid().primaryKey().defaultRandom(),
+		personId: uuid()
+			.notNull()
+			.references(() => person.id),
+		type: text().notNull(),
+		eventDate: day().notNull(),
+		/** Church the letter came from (received by letter) or went to (dismissed by letter). */
+		church: text(),
+		businessMeetingDate: day(),
+		notes: text(),
+		createdAt: created(),
+		updatedAt: updated(),
+		deletedAt: ts()
+	},
+	(t) => [
+		index().on(t.personId, t.eventDate),
+		check(
+			'membership_event_type',
+			sql.raw(
+				`type in (${MEMBERSHIP_EVENT_TYPES.map((v) => `'${v}'`).join(',')})`
+			)
+		)
+	]
+);
+
+export const spiritualRecord = pgTable(
+	'spiritual_record',
+	{
+		id: uuid().primaryKey().defaultRandom(),
+		personId: uuid()
+			.notNull()
+			.references(() => person.id),
+		/** salvation | baptism */
+		type: text().notNull(),
+		eventDate: day(),
+		/** Salvation: place (service, visitation, home). Baptism: church. */
+		place: text(),
+		/** Salvation: who led them to the Lord. Baptism: who baptized them. */
+		byWhom: text(),
+		/** Baptism at another church; the clerk sees who needs baptism here. */
+		elsewhere: boolean().notNull().default(false),
+		notes: text(),
+		createdAt: created(),
+		updatedAt: updated(),
+		deletedAt: ts()
+	},
+	(t) => [
+		index().on(t.personId),
+		check('spiritual_record_type', sql`${t.type} in ('salvation','baptism')`)
+	]
+);
+
+/** Counseling and discipline notes. Pastor only; never exported. */
+export const pastoralNote = pgTable('pastoral_note', {
+	id: uuid().primaryKey().defaultRandom(),
+	personId: uuid()
+		.notNull()
+		.references(() => person.id),
+	body: text().notNull(),
+	authorUserId: text(),
+	createdAt: created(),
+	deletedAt: ts()
+});
+
+export const savedList = pgTable('saved_list', {
+	id: uuid().primaryKey().defaultRandom(),
+	name: text().notNull(),
+	ownerUserId: text().notNull(),
+	filters: jsonb().notNull(),
+	shared: boolean().notNull().default(true),
+	createdAt: created()
+});
+
+// ---------------------------------------------------------------------------
+// Sunday school (stub for phase 1: only what the Teacher permission needs)
+// ---------------------------------------------------------------------------
+
+export const ssClass = pgTable('ss_class', {
+	id: uuid().primaryKey().defaultRandom(),
+	name: text().notNull(),
+	createdAt: created()
+});
+
+export const ssClassTeacher = pgTable(
+	'ss_class_teacher',
+	{
+		classId: uuid()
+			.notNull()
+			.references(() => ssClass.id),
+		userId: text()
+			.notNull()
+			.references(() => user.id)
+	},
+	(t) => [primaryKey({ columns: [t.classId, t.userId] })]
+);
+
+export const ssEnrollment = pgTable(
+	'ss_enrollment',
+	{
+		classId: uuid()
+			.notNull()
+			.references(() => ssClass.id),
+		personId: uuid()
+			.notNull()
+			.references(() => person.id)
+	},
+	(t) => [primaryKey({ columns: [t.classId, t.personId] })]
+);
+
+// ---------------------------------------------------------------------------
+// Giving records
+// ---------------------------------------------------------------------------
+
+export const givingUnit = pgTable(
+	'giving_unit',
+	{
+		id: uuid().primaryKey().defaultRandom(),
+		/** household | individual */
+		kind: text().notNull(),
+		householdId: uuid().references(() => household.id),
+		personId: uuid().references(() => person.id),
+		/** Name the statement is addressed to, e.g. "John and Mary Smith". */
+		name: text().notNull(),
+		notes: text(),
+		active: boolean().notNull().default(true),
+		externalRef: text().unique(),
+		createdAt: created(),
+		updatedAt: updated(),
+		deletedAt: ts()
+	},
+	(t) => [
+		check(
+			'giving_unit_kind',
+			sql`(${t.kind} = 'household' and ${t.householdId} is not null) or (${t.kind} = 'individual' and ${t.personId} is not null)`
+		)
+	]
+);
+
+/** Envelope number per giving unit per period. end_date null means current. */
+export const envelopeAssignment = pgTable(
+	'envelope_assignment',
+	{
+		id: uuid().primaryKey().defaultRandom(),
+		givingUnitId: uuid()
+			.notNull()
+			.references(() => givingUnit.id),
+		envelopeNumber: text().notNull(),
+		startDate: day().notNull(),
+		endDate: day(),
+		createdAt: created()
+	},
+	(t) => [
+		index().on(t.givingUnitId),
+		index().on(t.envelopeNumber),
+		uniqueIndex('envelope_current_unique')
+			.on(t.envelopeNumber)
+			.where(sql`${t.endDate} is null`)
+	]
+);
+
+export const fund = pgTable('fund', {
+	id: uuid().primaryKey().defaultRandom(),
+	name: text().notNull().unique(),
+	code: text().unique(),
+	deductible: boolean().notNull().default(true),
+	active: boolean().notNull().default(true),
+	sortOrder: integer().notNull().default(0),
+	createdAt: created(),
+	updatedAt: updated(),
+	deletedAt: ts()
+});
+
+export const contribution = pgTable(
+	'contribution',
+	{
+		id: uuid().primaryKey().defaultRandom(),
+		/** Null for loose cash and unidentified gifts. */
+		givingUnitId: uuid().references(() => givingUnit.id),
+		fundId: uuid()
+			.notNull()
+			.references(() => fund.id),
+		giftDate: day().notNull(),
+		/** Negative amounts record refunds and corrections carried over from the old system. */
+		amountCents: bigint({ mode: 'number' }).notNull(),
+		/** cash | check | other | noncash */
+		method: text().notNull(),
+		/** Check number only. Never a bank account or routing number. */
+		checkNumber: text(),
+		batchRef: text(),
+		/** Where the gift came from: import:servant-keeper, import:csv, ... */
+		source: text().notNull(),
+		/** Envelope number in use on the gift date, kept so later changes never rewrite history. */
+		envelopeNumber: text(),
+		noncashDescription: text(),
+		notes: text(),
+		importKey: text().unique(),
+		importRunId: uuid(),
+		createdAt: created(),
+		updatedAt: updated(),
+		deletedAt: ts()
+	},
+	(t) => [
+		index().on(t.givingUnitId, t.giftDate),
+		index().on(t.fundId, t.giftDate),
+		check('contribution_method', sql`${t.method} in ('cash','check','other','noncash')`)
+	]
+);
+
+// ---------------------------------------------------------------------------
+// Import bookkeeping (backups are listed from the backup volume, not the database)
+// ---------------------------------------------------------------------------
+
+export const importRun = pgTable('import_run', {
+	id: uuid().primaryKey().defaultRandom(),
+	target: text().notNull(),
+	preset: text(),
+	fileName: text(),
+	fileHash: text(),
+	status: text().notNull(),
+	counts: jsonb(),
+	userId: text(),
+	createdAt: created()
+});

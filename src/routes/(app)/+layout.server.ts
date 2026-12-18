@@ -1,0 +1,24 @@
+import { redirect } from '@sveltejs/kit';
+import { getChurch } from '$lib/server/services/settings';
+import type { LayoutServerLoad } from './$types';
+
+export const load: LayoutServerLoad = async ({ locals, url }) => {
+	const a = locals.actor;
+	if (!a) {
+		const reason = locals.idleExpired ? '&reason=idle' : '';
+		redirect(303, `/sign-in?next=${encodeURIComponent(url.pathname + url.search)}${reason}`);
+	}
+	const church = await getChurch();
+	return {
+		me: {
+			name: a.name,
+			email: a.email,
+			roleNames: a.roleNames,
+			perms: [...a.perms],
+			twoFactorEnabled: a.twoFactorEnabled,
+			largeType: a.largeType,
+			idleMinutes: a.idleMinutes
+		},
+		church: { name: church.name }
+	};
+};

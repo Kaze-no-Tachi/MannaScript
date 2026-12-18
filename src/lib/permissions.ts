@@ -1,0 +1,106 @@
+/**
+ * The access-control matrix from docs/PRD.md ("Access control (ACL)"), as data.
+ * Built-in roles, their permissions and the route permission tests are all generated from this one table.
+ * Safe to import on the client (no server code).
+ */
+
+export const AREAS = [
+	'members',
+	'spiritual',
+	'pastoral',
+	'givingEntry',
+	'givingHistory',
+	'sundaySchool',
+	'admin'
+] as const;
+export type Area = (typeof AREAS)[number];
+
+export type Level =
+	| 'none'
+	| 'view'
+	| 'edit'
+	/** Counter: name and envelope only */
+	| 'name_envelope'
+	/** Counter: open batch only (phase 2 batch entry) */
+	| 'open_batch'
+	/** Teacher: own class only */
+	| 'own_class';
+
+/** PRD table, row for row. */
+export const MATRIX = {
+	administrator: { name: 'Administrator', members: 'edit', spiritual: 'edit', pastoral: 'none', givingEntry: 'none', givingHistory: 'none', sundaySchool: 'edit', admin: 'edit' },
+	pastor: { name: 'Pastor', members: 'edit', spiritual: 'edit', pastoral: 'edit', givingEntry: 'none', givingHistory: 'view', sundaySchool: 'view', admin: 'none' },
+	clerk: { name: 'Clerk', members: 'edit', spiritual: 'edit', pastoral: 'none', givingEntry: 'none', givingHistory: 'none', sundaySchool: 'view', admin: 'none' },
+	treasurer: { name: 'Treasurer', members: 'view', spiritual: 'none', pastoral: 'none', givingEntry: 'edit', givingHistory: 'edit', sundaySchool: 'none', admin: 'none' },
+	counter: { name: 'Counter', members: 'name_envelope', spiritual: 'none', pastoral: 'none', givingEntry: 'open_batch', givingHistory: 'none', sundaySchool: 'none', admin: 'none' },
+	superintendent: { name: 'Superintendent', members: 'view', spiritual: 'view', pastoral: 'none', givingEntry: 'none', givingHistory: 'none', sundaySchool: 'edit', admin: 'none' },
+	teacher: { name: 'Teacher', members: 'own_class', spiritual: 'none', pastoral: 'none', givingEntry: 'none', givingHistory: 'none', sundaySchool: 'own_class', admin: 'none' },
+	deacon: { name: 'Deacon (read-only)', members: 'view', spiritual: 'view', pastoral: 'none', givingEntry: 'none', givingHistory: 'none', sundaySchool: 'view', admin: 'none' }
+} as const satisfies Record<string, { name: string } & Record<Area, Level>>;
+
+export type BuiltinRoleKey = keyof typeof MATRIX;
+export const BUILTIN_ROLE_KEYS = Object.keys(MATRIX) as BuiltinRoleKey[];
+
+/** Every permission the server checks. */
+export const PERMISSIONS = {
+	'people.view': 'See the people list, profiles, households, directory, church roll and membership events',
+	'people.edit': 'Add and change people, households, relationships, photos and membership events',
+	'people.names': 'Look up a name by envelope number (counters)',
+	'people.class': 'See only the people in the classes they teach',
+	'spiritual.view': 'See salvation and baptism records',
+	'spiritual.edit': 'Record salvation and baptism',
+	'pastoral.view': 'Read pastoral notes',
+	'pastoral.edit': 'Write pastoral notes',
+	'giving.batch': 'Enter gifts into an open batch (phase 2)',
+	'giving.entry': 'Weekly giving entry (phase 2)',
+	'giving.view': 'See giving units, contributions, giving history and fund reports',
+	'giving.edit': 'Manage giving units, envelope numbers, funds, and import giving history',
+	'ss.view': 'See Sunday school classes',
+	'ss.edit': 'Manage Sunday school classes',
+	'ss.class': 'Take attendance for their own class',
+	'admin.users': 'Manage users and roles',
+	'admin.settings': 'Church settings, custom fields, backups and restore',
+	'audit.view': 'Read the audit log'
+} as const;
+export type Permission = keyof typeof PERMISSIONS;
+export const ALL_PERMISSIONS = Object.keys(PERMISSIONS) as Permission[];
+
+const LEVEL_PERMS: Record<Area, Partial<Record<Level, Permission[]>>> = {
+	members: {
+		view: ['people.view'],
+		edit: ['people.view', 'people.edit'],
+		name_envelope: ['people.names'],
+		own_class: ['people.class']
+	},
+	spiritual: { view: ['spiritual.view'], edit: ['spiritual.view', 'spiritual.edit'] },
+	pastoral: { view: ['pastoral.view'], edit: ['pastoral.view', 'pastoral.edit'] },
+	givingEntry: { edit: ['giving.entry'], open_batch: ['giving.batch'] },
+	givingHistory: { view: ['giving.view'], edit: ['giving.view', 'giving.edit'] },
+	sundaySchool: { view: ['ss.view'], edit: ['ss.view', 'ss.edit'], own_class: ['ss.class'] },
+	admin: { edit: ['admin.users', 'admin.settings', 'audit.view'] }
+};
+
+export function permissionsForRow(row: Record<Area, Level>): Permission[] {
+	const out = new Set<Permission>();
+	for (const area of AREAS) for (const p of LEVEL_PERMS[area][row[area]] ?? []) out.add(p);
+	return [...out].sort();
+}
+
+export function builtinPermissions(key: BuiltinRoleKey): Permission[] {
+	return permissionsForRow(MATRIX[key]);
+}
+
+/** Any of these means the role touches giving: two-factor is required and the idle timeout is 30 minutes. */
+export const GIVING_PERMISSIONS: Permission[] = ['giving.batch', 'giving.entry', 'giving.view', 'giving.edit'];
+
+export function hasGivingPermission(perms: Iterable<string>): boolean {
+	for (const p of perms) if ((GIVING_PERMISSIONS as string[]).includes(p)) return true;
+	return false;
+}
+
+export const GIVING_IDLE_MINUTES = 30;
+export const DEFAULT_IDLE_MINUTES = 120;
+
+export function defaultIdleMinutes(perms: Iterable<string>): number {
+	return hasGivingPermission(perms) ? GIVING_IDLE_MINUTES : DEFAULT_IDLE_MINUTES;
+}

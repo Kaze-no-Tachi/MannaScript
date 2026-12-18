@@ -1,0 +1,6 @@
+# Caddy gets and renews a certificate for $DOMAIN automatically.
+# Point the domain's DNS at this server and open ports 80 and 443 first.
+{$DOMAIN} {
+	encode zstd gzip
+	reverse_proxy app:3000
+}

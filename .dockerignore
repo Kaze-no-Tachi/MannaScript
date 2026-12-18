@@ -1,0 +1,13 @@
+node_modules
+.svelte-kit
+build
+.git
+data
+backups
+photos
+test-results
+playwright-report
+.env
+.env.*
+!.env.example
+docs/mockups/screenshots

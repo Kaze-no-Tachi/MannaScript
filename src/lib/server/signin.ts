@@ -1,0 +1,78 @@
+import { sql } from 'drizzle-orm';
+import type { RequestEvent } from '@sveltejs/kit';
+import { db, schema } from './db';
+import { audit } from './audit';
+import { config } from './config';
+import { hashPassword, verifyPassword } from './password';
+
+export function clientIp(event: RequestEvent) {
+	try {
+		return event.getClientAddress();
+	} catch {
+		return null;
+	}
+}
+
+/** Only same-site relative paths are allowed as a post-sign-in destination. */
+export function safeNext(next: string | null | undefined) {
+	return next && next.startsWith('/') && !next.startsWith('//') ? next : '/';
+}
+
+export async function findUserByEmail(email: string) {
+	const [u] = await db
+		.select()
+		.from(schema.user)
+		.where(sql`lower(${schema.user.email}) = ${email.trim().toLowerCase()}`);
+	return u ?? null;
+}
+
+export async function logSignIn(
+	event: RequestEvent,
+	ok: boolean,
+	user: { id: string; name: string } | null,
+	meta: Record<string, unknown>
+) {
+	await audit(db, user ? { userId: user.id, name: user.name, ip: clientIp(event) } : { userId: '', name: '', ip: clientIp(event) }, {
+		action: ok ? 'sign_in' : 'sign_in_failed',
+		entity: 'session',
+		entityId: user?.id ?? null,
+		meta
+	});
+}
+
+/**
+ * Sign-in throttling. Failed attempts are already written to the audit log, so the counts come
+ * from there: they survive restarts and need no extra table. Both the account's email and the
+ * caller's IP address are limited within a sliding window.
+ */
+export async function signInBlocked(event: RequestEvent, email: string | null): Promise<boolean> {
+	const { windowMinutes, perEmail, perIp } = config.signInLimits;
+	const ip = clientIp(event);
+	const since = sql`now() - make_interval(mins => ${windowMinutes})`;
+	if (email) {
+		const [r] = await db
+			.select({ n: sql<number>`count(*)::int` })
+			.from(schema.auditLog)
+			.where(sql`${schema.auditLog.action} = 'sign_in_failed' and ${schema.auditLog.at} > ${since} and ${schema.auditLog.meta}->>'email' = ${email.trim().toLowerCase()}`);
+		if (r.n >= perEmail) return true;
+	}
+	if (ip) {
+		const [r] = await db
+			.select({ n: sql<number>`count(*)::int` })
+			.from(schema.auditLog)
+			.where(sql`${schema.auditLog.action} = 'sign_in_failed' and ${schema.auditLog.at} > ${since} and ${schema.auditLog.ip} = ${ip}`);
+		if (r.n >= perIp) return true;
+	}
+	return false;
+}
+
+let dummyHash: Promise<string> | null = null;
+
+/**
+ * Spends the same Argon2 work as a real password check, so an unknown or disabled email
+ * answers no faster than a known one.
+ */
+export async function equalTimePasswordCheck(password: string) {
+	dummyHash ??= hashPassword('not-a-real-password-' + Math.random());
+	await verifyPassword(await dummyHash, password);
+}
