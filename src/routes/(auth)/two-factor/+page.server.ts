@@ -15,7 +15,7 @@ export const actions: Actions = {
 		const code = String(form.get('code') ?? '').replace(/\s+/g, '');
 		const backup = form.get('mode') === 'backup';
 		const next = safeNext(String(form.get('next') ?? ''));
-		if (!code) return fail(400, { message: 'Enter the code.' });
+		if (!code) return fail(400, { message: 'Enter the code.', restart: false });
 		// Better Auth also allows only 5 tries per challenge and locks the second factor after repeated failures.
 		if (await signInBlocked(event, null)) {
 			await logSignIn(event, false, null, { reason: 'rate_limited' });

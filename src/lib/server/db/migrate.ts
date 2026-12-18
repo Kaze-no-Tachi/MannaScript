@@ -1,4 +1,3 @@
-// @ts-expect-error plain JS module shared with the Docker `migrate` service
 import { migrateAndGrant } from '../../../../scripts/migrate.mjs';
 import { config } from '../config';
 

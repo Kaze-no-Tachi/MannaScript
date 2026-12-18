@@ -1,4 +1,5 @@
-import { json, redirect, type Handle, type ServerInit } from '@sveltejs/kit';
+import { json, redirect } from '@sveltejs/kit';
+import type { Handle, ServerInit } from '@sveltejs/kit/hooks';
 import { eq } from 'drizzle-orm';
 import { startup } from '$lib/server/startup';
 import { getAuth } from '$lib/server/auth';

@@ -9,6 +9,7 @@ export function api(handler: RequestHandler): RequestHandler {
 		} catch (e) {
 			if (isRedirect(e)) throw e;
 			if (isHttpError(e)) return json({ error: e.body.message }, { status: e.status });
+			if (e instanceof SyntaxError) return json({ error: 'The request body is not valid JSON.' }, { status: 400 });
 			if (e instanceof z.ZodError) {
 				return json(
 					{ error: 'Some fields are not valid.', issues: e.issues.map((i) => ({ path: i.path.join('.'), message: i.message })) },

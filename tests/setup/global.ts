@@ -6,7 +6,6 @@ import type { TestProject } from 'vitest/node';
 import { rm } from 'node:fs/promises';
 import pg from 'pg';
 import { Client, totp } from '../helpers/client';
-// @ts-expect-error plain JS module
 import { migrateAndGrant } from '../../scripts/migrate.mjs';
 
 declare module 'vitest' {
