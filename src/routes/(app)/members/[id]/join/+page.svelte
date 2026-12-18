@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { call, fieldError } from '$lib/api';
+	import { fmtDate } from '$lib/format';
 	let { data } = $props();
 	const p = data.person;
 	const todayIso = (() => {
@@ -48,7 +49,9 @@
 		<div class="field"><label for="recv">Date received</label><input id="recv" type="date" bind:value={receivedDate} required /><span class="err">{fieldError(err, 'receivedDate')}</span></div>
 		<div class="field"><label for="meeting">Business meeting date (optional)</label><input id="meeting" name="businessMeetingDate" type="date" /></div>
 		{#if joining === 'received_letter'}<div class="field"><label for="church">From which church</label><input id="church" name="church" placeholder="Church name, city, state" /></div>{/if}
-		{#if joining === 'received_experience_baptism'}
+		{#if joining === 'received_experience_baptism' && data.baptism}
+			<p class="field">Baptized here {fmtDate(data.baptism.eventDate, '(date not known)')}{data.baptism.byWhom ? ` by ${data.baptism.byWhom}` : ''}. That baptism is used; no second one is recorded.</p>
+		{:else if joining === 'received_experience_baptism'}
 			<div class="field"><label for="bdate">Baptism date</label><input id="bdate" name="baptismDate" type="date" /><span class="hint">Leave blank if baptized the day they were received.</span></div>
 			<div class="field"><label for="bby">Baptized by</label><input id="bby" name="baptizedBy" /></div>
 		{/if}

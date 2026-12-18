@@ -83,3 +83,17 @@ describe('visits', () => {
 		expect((await v.get(`/api/v1/people/${p.id}`)).status).toBe(200);
 	});
 });
+
+describe('joining after a visit', () => {
+	it('joins by experience and baptism using a baptism already recorded here, and keeps the visits', async () => {
+		const p = await makePerson({ nonMemberStatus: 'visitor' });
+		await (await as('visitation')).post('/api/v1/visits', { personId: p.id, outcomes: ['saved'] });
+		const clerk = await as('clerk');
+		expect((await clerk.post(`/api/v1/people/${p.id}/spiritual-records`, { type: 'baptism', eventDate: '2026-12-13', byWhom: 'Bro. Example Pastor' })).status).toBe(201);
+		const j = await clerk.post(`/api/v1/people/${p.id}/join`, { joining: 'received_experience_baptism', receivedDate: '2026-12-13' });
+		expect(j.status, JSON.stringify(j.body)).toBe(201);
+		const baptisms = await q(`select event_date from spiritual_record where person_id = $1 and type = 'baptism' and deleted_at is null`, [p.id]);
+		expect(baptisms).toEqual([{ event_date: '2026-12-13' }]);
+		expect((await clerk.get(`/api/v1/people/${p.id}/visits`)).body).toHaveLength(1);
+	});
+});

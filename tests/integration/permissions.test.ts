@@ -99,6 +99,8 @@ const ROUTES: Entry[] = [
 	{ method: 'GET', route: '/api/v1/settings/visitation', path: () => '/api/v1/settings/visitation', any: ['people.view', 'admin.settings'] },
 	{ method: 'PATCH', route: '/api/v1/settings/visitation', path: () => '/api/v1/settings/visitation', any: settings, body: {} },
 	{ method: 'GET', route: '/api/v1/dashboard/follow-up', path: () => '/api/v1/dashboard/follow-up', any: peopleView },
+	{ method: 'GET', route: '/api/v1/visitation/sheet', path: () => '/api/v1/visitation/sheet', any: ['visitation.log'] },
+	{ method: 'GET', route: '/api/v1/pdf/visitation-sheet', path: () => '/api/v1/pdf/visitation-sheet?zip=00000', any: ['visitation.log'] },
 	{ method: 'GET', route: '/api/v1/visitors', path: () => '/api/v1/visitors', any: ['people.view', 'people.class'] },
 	{ method: 'GET', route: '/api/v1/visitation/workers', path: () => '/api/v1/visitation/workers', any: ['visitation.log', 'people.view'] },
 
@@ -193,6 +195,7 @@ const PAGES: Page[] = [
 	{ route: '/members/[id]/edit', path: (f) => `/members/${f.person}/edit`, any: peopleEdit },
 	{ route: '/members/[id]/join', path: (f) => `/members/${f.visitor}/join`, any: peopleEdit },
 	{ route: '/visitors', path: () => '/visitors', any: ['people.view', 'people.class'] },
+	{ route: '/visitors/sheet', path: () => '/visitors/sheet', any: ['visitation.log'] },
 	{ route: '/visits/new', path: (f) => `/visits/new?person=${f.visitor}`, any: ['visitation.log'] },
 	{ route: '/members/[id]/history', path: (f) => `/members/${f.person}/history`, any: peopleView, scoped: true },
 	{ route: '/households', path: () => '/households', any: peopleView },

@@ -15,6 +15,7 @@ import { config } from '../config';
 import { getChurch } from './settings';
 import { clerkReport, directory } from './reports';
 import { depositData } from './batches';
+import { today } from './common';
 import { DISMISSED_TYPES, EVENT_LABEL, RECEIVED_TYPES } from '$lib/churchbook';
 
 function longDate(d: string | Date) {
@@ -174,4 +175,32 @@ export async function depositPdf(actor: Actor | null, batchId: string) {
 	});
 	await logPdf(a, 'deposit_report', { batchId });
 	return { pdf, fileName: `deposit-${d.batch.batchDate}.pdf` };
+}
+
+export async function visitationSheetPdf(actor: Actor | null, input: unknown) {
+	const a = requireAny(actor, 'visitation.log');
+	const { visitationSheet } = await import('./visits');
+	const { OUTCOME_LABEL } = await import('$lib/visitation');
+	const sheet = await visitationSheet(a, input);
+	const church = await getChurch();
+	const short = (d: string | null) => (d ? new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }) : '');
+	const data = {
+		church,
+		date: longDate(new Date()),
+		area: sheet.filters.zip ?? '',
+		groups: sheet.groups.map((g) => ({
+			assignee: g.assignee,
+			entries: g.entries.map((e) => ({
+				names: e.names,
+				address: e.address,
+				phone: e.phone ?? '',
+				firstVisit: short(e.firstVisitDate),
+				lastContact: e.lastContactDate ? `${short(e.lastContactDate)} (${e.lastContactOutcomes.map((o) => OUTCOME_LABEL[o as keyof typeof OUTCOME_LABEL] ?? o).join(', ')})` : 'Not contacted',
+				nextStep: [e.nextStep, e.nextStepDue ? `by ${short(e.nextStepDue)}${e.nextStepDue < today() ? " (overdue)" : ""}` : null].filter(Boolean).join(" ")
+			}))
+		}))
+	};
+	const pdf = await renderTypst('visitation-sheet.typ', data);
+	await logPdf(a, 'visitation-sheet', { team: sheet.filters.team, zip: sheet.filters.zip ?? null, entries: sheet.groups.reduce((n, g) => n + g.entries.length, 0) });
+	return pdf;
 }

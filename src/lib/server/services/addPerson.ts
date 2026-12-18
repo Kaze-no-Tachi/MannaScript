@@ -7,7 +7,7 @@
 import { error } from '@sveltejs/kit';
 import { and, eq, isNull } from 'drizzle-orm';
 import { z } from 'zod';
-import { db, schema, type Tx } from '../db';
+import { db, schema, type Q, type Tx } from '../db';
 import { audit } from '../audit';
 import { can, requireAny, type Actor } from '../actor';
 import { emptyToNull, isoDate, optDate, optText, reqText, today } from './common';
@@ -169,6 +169,15 @@ export const joinSchema = z
  * Receives an existing person into membership: the membership event, and the baptism when received by
  * experience and baptism, in one transaction with an audit row each. Nothing about the person is re-entered.
  */
+/** A baptism at this church (not one elsewhere), if one is recorded. */
+export async function baptismHere(q: Q, personId: string) {
+	const [b] = await q
+		.select()
+		.from(schema.spiritualRecord)
+		.where(and(eq(schema.spiritualRecord.personId, personId), eq(schema.spiritualRecord.type, 'baptism'), eq(schema.spiritualRecord.elsewhere, false), isNull(schema.spiritualRecord.deletedAt)));
+	return b ?? null;
+}
+
 export async function joinPerson(actor: Actor | null, personId: string, input: unknown) {
 	const a = requireAny(actor, 'people.edit');
 	const d = joinSchema.parse(input);
@@ -183,7 +192,11 @@ export async function joinPerson(actor: Actor | null, personId: string, input: u
 		await validateTimeline(tx, personId);
 		await audit(tx, a, { action: 'create', entity: 'membership_event', entityId: event.id, after: event, meta: { personId } });
 		let baptism = null;
-		if (d.joining === 'received_experience_baptism') {
+		const existing = d.joining === 'received_experience_baptism' ? await baptismHere(tx, personId) : null;
+		if (d.joining === 'received_experience_baptism' && existing) {
+			// Already baptized here (recorded before joining): use that record; never a second baptism.
+			baptism = existing;
+		} else if (d.joining === 'received_experience_baptism') {
 			const [church] = await tx.select().from(schema.setting).where(eq(schema.setting.key, 'church'));
 			[baptism] = await tx
 				.insert(schema.spiritualRecord)

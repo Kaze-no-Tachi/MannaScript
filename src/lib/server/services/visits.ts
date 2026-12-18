@@ -372,3 +372,93 @@ export async function followUpSummary(actor: Actor | null) {
 		mine: mine ? { count: mine.length, overdue: mine.filter((p) => p.overdue).length } : null
 	};
 }
+
+// ---------------------------------------------------------------------------
+// Visitation night sheet
+// ---------------------------------------------------------------------------
+
+export const sheetQuerySchema = z.object({
+	/** The team: the assignees to include (comma-separated user ids). Empty means every assignee. */
+	team: z.preprocess((v) => (typeof v === 'string' ? v.split(',').map((s) => s.trim()).filter(Boolean) : v), z.array(z.string()).max(50).default([])),
+	/** An area: ZIP code, or its first digits. */
+	zip: z.preprocess((v) => (v === '' ? undefined : v), z.string().trim().regex(/^[0-9]{1,5}$/, 'Enter a ZIP code (digits only).').optional())
+});
+
+export interface SheetEntry {
+	key: string;
+	personIds: { id: string; name: string }[];
+	names: string;
+	address: string[];
+	postalCode: string | null;
+	phone: string | null;
+	firstVisitDate: string | null;
+	lastContactDate: string | null;
+	lastContactOutcomes: string[];
+	nextStep: string | null;
+	nextStepDue: string | null;
+}
+
+/**
+ * Everyone with an assigned follow-up, grouped by assignee. People of one household with the same
+ * assignee share an entry (a household visit assigns the head and spouse together).
+ */
+export async function visitationSheet(actor: Actor | null, input: unknown = {}) {
+	requireAny(actor, 'visitation.log');
+	const f = sheetQuerySchema.parse(input);
+	const where = [sql`p.deleted_at is null`, sql`p.follow_up_user_id is not null`, sql`p.deceased_date is null`];
+	if (f.team.length) where.push(sql`p.follow_up_user_id in (${sql.join(f.team.map((t) => sql`${t}`), sql`, `)})`);
+	if (f.zip) where.push(sql`coalesce(case when p.address1 is not null then p.postal_code end, h.postal_code, p.postal_code) like ${f.zip + '%'}`);
+	const visitsOf = sql`(v.person_id = p.id or (v.person_id is null and v.household_id = p.household_id))`;
+	const rows = await db.execute<Record<string, unknown>>(sql`
+		select p.id, p.first_name, p.last_name, p.preferred_name, p.household_id, p.household_role, p.first_visit_date,
+			p.follow_up_user_id, u.name as assignee, p.follow_up_step, p.follow_up_due,
+			coalesce(p.address1, h.address1) as address1,
+			case when p.address1 is not null then p.address2 else h.address2 end as address2,
+			case when p.address1 is not null then p.city else h.city end as city,
+			case when p.address1 is not null then p.state else h.state end as state,
+			case when p.address1 is not null then p.postal_code else h.postal_code end as postal_code,
+			coalesce(p.mobile_phone, h.home_phone) as phone,
+			lv.visit_date as last_date, lv.outcomes as last_outcomes
+		from person p
+		join "user" u on u.id = p.follow_up_user_id
+		left join household h on h.id = p.household_id
+		left join lateral (select v.visit_date, v.outcomes from visit v where v.deleted_at is null and ${visitsOf} order by v.visit_date desc, v.created_at desc limit 1) lv on true
+		where ${sql.join(where, sql` and `)}
+		order by u.name, p.follow_up_due nulls last, p.last_name, p.household_id, case p.household_role when 'head' then 0 when 'spouse' then 1 else 2 end, p.first_name`);
+
+	const groups = new Map<string, { assigneeId: string; assignee: string; entries: SheetEntry[] }>();
+	const byKey = new Map<string, SheetEntry>();
+	for (const r of rows.rows) {
+		const uid = r.follow_up_user_id as string;
+		if (!groups.has(uid)) groups.set(uid, { assigneeId: uid, assignee: r.assignee as string, entries: [] });
+		const name = `${(r.preferred_name as string | null) ?? (r.first_name as string)} ${r.last_name as string}`;
+		const key = `${uid}:${(r.household_id as string | null) ?? r.id}`;
+		const existing = byKey.get(key);
+		if (existing) {
+			existing.personIds.push({ id: r.id as string, name });
+			if (!existing.phone && r.phone) existing.phone = r.phone as string;
+			continue;
+		}
+		const cityLine = [r.city, [r.state, r.postal_code].filter(Boolean).join(' ')].filter(Boolean).join(', ');
+		const entry: SheetEntry = {
+			key,
+			personIds: [{ id: r.id as string, name }],
+			names: '',
+			address: [r.address1 as string | null, r.address2 as string | null, cityLine || null].filter((x): x is string => Boolean(x)),
+			postalCode: (r.postal_code as string | null) ?? null,
+			phone: (r.phone as string | null) ?? null,
+			firstVisitDate: (r.first_visit_date as string | null) ?? null,
+			lastContactDate: (r.last_date as string | null) ?? null,
+			lastContactOutcomes: (r.last_outcomes as string[] | null) ?? [],
+			nextStep: (r.follow_up_step as string | null) ?? null,
+			nextStepDue: (r.follow_up_due as string | null) ?? null
+		};
+		byKey.set(key, entry);
+		groups.get(uid)!.entries.push(entry);
+	}
+	for (const e of byKey.values()) {
+		const lasts = [...new Set(e.personIds.map((p) => p.name.split(' ').slice(1).join(' ')))];
+		e.names = lasts.length === 1 && e.personIds.length > 1 ? `${e.personIds.map((p) => p.name.split(' ')[0]).join(' and ')} ${lasts[0]}` : e.personIds.map((p) => p.name).join(', ');
+	}
+	return { filters: f, groups: [...groups.values()] };
+}

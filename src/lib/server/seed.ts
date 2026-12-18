@@ -234,6 +234,42 @@ async function seedDemo(tx: Tx) {
 		const u = await insertUser(tx, { name, email, password: config.demoPassword, roleKeys: [role] }, null);
 		if (role === 'teacher') await tx.insert(schema.ssClassTeacher).values({ classId: cls.id, userId: u.id });
 	}
+	// Visitation: some visitors and attenders visited, a few saved, a few follow-ups overdue, some never contacted.
+	const userId = async (email: string) => (await tx.execute<{ id: string }>(sql`select id from "user" where email = ${email}`)).rows[0]?.id ?? null;
+	const soulWinner = await userId('visitation@example.org');
+	const pastorUser = await userId('pastor@example.org');
+	const rel = (days: number) => {
+		const d = new Date(Date.now() + days * 86_400_000);
+		return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+	};
+	const prospects = people.filter((p) => (p.status === 'visitor' || p.status === 'attender') && p.role === 'head');
+	const workers = [
+		{ userId: soulWinner, name: 'Demo Soul-winner' },
+		{ userId: pastorUser, name: 'Demo Pastor' }
+	];
+	let n = 0;
+	for (const p of prospects) {
+		n++;
+		if (n % 4 === 0) continue; // never contacted
+		const assignee = n % 3 === 0 ? pastorUser : soulWinner;
+		const went = n % 3 === 0 ? [workers[1]] : [workers[0]];
+		const first = rel(-between(20, 40));
+		await tx.insert(schema.visit).values({ personId: p.id, visitDate: first, outcomes: n % 2 ? ['not_home', 'left_card'] : ['visited', 'invited'], workers: went, source: 'visitation_night', createdBy: soulWinner });
+		const saved = n === 2 || n === 5;
+		const overdue = n === 3 || n === 7;
+		const last = rel(-between(2, 12));
+		const outcomes = saved ? ['visited', 'gospel_presented', 'saved'] : ['visited', 'prayed_with'];
+		let salvationRecordId: string | null = null;
+		if (saved) {
+			const [sr] = await tx.insert(schema.spiritualRecord).values({ personId: p.id, type: 'salvation', eventDate: last, place: 'Visitation', byWhom: went[0].name }).returning();
+			salvationRecordId = sr.id;
+		}
+		const nextStep = saved ? 'Talk about baptism' : overdue ? 'Call about Sunday' : 'Pick up for church Sunday';
+		const due = overdue ? rel(-between(3, 9)) : rel(between(2, 10));
+		await tx.insert(schema.visit).values({ personId: p.id, visitDate: last, outcomes, workers: went, note: saved ? 'Prayed at the kitchen table (sample).' : null, nextStep, nextStepDue: due, assignedTo: assignee, source: n % 5 === 0 ? 'bus_route' : 'visitation_night', salvationRecordId, createdBy: soulWinner });
+		await tx.update(schema.person).set({ followUpUserId: assignee, followUpStep: nextStep, followUpDue: due }).where(sql`id = ${p.id}`);
+	}
+
 	if (firstHead) await tx.insert(schema.pastoralNote).values({ personId: firstHead.id, body: 'Sample note: visited in the hospital; recovering well.' });
 
 	await audit(tx, null, { action: 'import', entity: 'seed', meta: { demo: true, people: people.length, households: households.length, gifts: gifts.length } });

@@ -35,7 +35,8 @@ cleanup() {
 		"${COMPOSE[@]}" logs --tail 80 app migrate || true
 	fi
 	"${COMPOSE[@]}" down -v --remove-orphans >/dev/null 2>&1 || true
-	rm -rf "$WORK"
+	# SMOKE_KEEP=1 keeps the scratch folder (the rendered PDFs) for a look afterward.
+	[ -n "${SMOKE_KEEP:-}" ] || rm -rf "$WORK"
 	exit $status
 }
 trap cleanup EXIT
@@ -75,6 +76,11 @@ count="$(grep -o -m1 '[0-9]* people\.' "$WORK/members.html" || true)"
 echo "members list loaded: $count"
 curl -fsS -b "$JAR" -H 'Accept: application/json' -o "$WORK/people.json" "$BASE/api/v1/people" || fail "people API failed"
 grep -q '"firstName"' "$WORK/people.json" || fail "people API returned no people"
+
+step "The visitation sheet renders"
+curl -fsS -b "$JAR" -o "$WORK/visitation-sheet.pdf" "$BASE/api/v1/pdf/visitation-sheet" || fail "visitation sheet failed"
+head -c 5 "$WORK/visitation-sheet.pdf" > "$WORK/magic"
+grep -q '%PDF-' "$WORK/magic" || fail "visitation sheet is not a PDF"
 
 step "Memory in use"
 docker stats --no-stream --format '{{.Name}} {{.MemUsage}}' $("${COMPOSE[@]}" ps -q) || true

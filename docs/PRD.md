@@ -140,12 +140,14 @@ Members and visitors stay one people table, but get separate pages, so a visitor
 - **Members:** the church roll only (members and non-resident members). Former members and the deceased are one filter away.
 - **Visitors:** visitors, prospects and attenders, sorted by who needs follow-up. Columns: first visit, times visited, last contact, assigned to, next step. The one-step join form works from here, so a visitor moves to Members with their history intact.
 
-**Visitation records (phase 3)**
+**Visitation records (built; see prompts/visitation.md)**
 
-- Each contact is logged on the person: date, who went, outcome (visited, not home, left a card, gospel presented, saved, invited to church), a note, and the next step with an optional assignee.
-- Recording "saved" writes the salvation record in the same save (date, place, who led them to the Lord).
+- Each contact is logged on the person or the household: date, who went, outcomes (visited, not home, left a card, gospel presented, saved, invited to church, prayed with, phone call), how it came about (visitation night, phone call, church service, bus route, other), a note, and the next step with a due date and an assignee. The person keeps the current follow-up, which Assign can change without a visit.
+- Recording "saved" writes the salvation record in the same save (date, place, who led them to the Lord). Someone already saved gets no second record; the visit is marked as a profession of assurance.
 - Visitation notes are visible to anyone who can see people. Only pastoral notes are locked.
-- Dashboard lists: visitors not contacted in 7 days; saved but not yet baptized.
+- The Visitation team role (people.view and visitation.log) records visits and sees people, and nothing of giving, pastoral notes or the church book.
+- Dashboard cards: visitors not contacted in N days (a church setting, 7 by default); saved but not yet baptized; my follow-ups.
+- The visitation sheet: a printable PDF of everyone with a follow-up, grouped by assignee, for one team or one ZIP code, with blank lines for notes. The same list on screen opens each person straight into Record a visit.
 - Bus riders and new Sunday school enrollees can show up on the Visitors page as prospects later.
 
 ## Giving

@@ -60,7 +60,7 @@
 <div class="spread page-head">
 	<div><h1>Visitors</h1><p>Visitors, prospects and attenders. Those who need follow-up come first, then the newest first visit.</p></div>
 	<div class="row">
-		{#if data.canVisit}<a class="btn" href="/visits/new?back=/visitors">Record a visit</a>{/if}
+		{#if data.canVisit}<a class="btn" href="/visitors/sheet">Visitation sheet</a><a class="btn" href="/visits/new?back=/visitors">Record a visit</a>{/if}
 		{#if data.canEdit}<a class="btn primary" href="/members/new?joining=visitor">Add a visitor</a>{/if}
 	</div>
 </div>

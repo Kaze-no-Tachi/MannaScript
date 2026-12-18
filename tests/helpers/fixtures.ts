@@ -8,9 +8,9 @@ export function fake(prefix = 'Testperson') {
 	return `${prefix}${Date.now().toString(36).slice(-4)}${n}`;
 }
 
-export async function makeHousehold(name = fake('Household')) {
+export async function makeHousehold(name = fake('Household'), extra: Record<string, string> = {}) {
 	const clerk = await as('clerk');
-	const r = await clerk.post('/api/v1/households', { name: `${name} household`, address1: '100 Sample St', city: 'Sampletown', state: 'IN', postalCode: '47700' });
+	const r = await clerk.post('/api/v1/households', { name: `${name} household`, address1: '100 Sample St', city: 'Sampletown', state: 'IN', postalCode: '47700', ...extra });
 	if (r.status !== 201) throw new Error('household: ' + JSON.stringify(r.body));
 	return r.body as { id: string; name: string };
 }
