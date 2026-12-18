@@ -10,11 +10,11 @@
 <div class="page-head"><h1>Spiritual records</h1><p>Salvations and baptisms, and who still needs scriptural baptism here.</p></div>
 
 <section class="card">
-	<h2>No baptism recorded here</h2>
-	<p class="small muted" style="margin: -8px 0 12px">Members, and anyone saved, with no baptism at this church. Baptisms at another church are shown so the pastor can follow up.</p>
+	<h2>Needs baptism here</h2>
+	<p class="small muted" style="margin: -8px 0 12px">Members and anyone saved who have no baptism here, and baptisms at another church that were not accepted.</p>
 	<div class="table-wrap">
 		<table class="t">
-			<thead><tr><th scope="col">Name</th><th scope="col">Status</th><th scope="col">Saved</th><th scope="col">Baptized elsewhere</th></tr></thead>
+			<thead><tr><th scope="col">Name</th><th scope="col">Status</th><th scope="col">Saved</th><th scope="col">Baptized elsewhere (not accepted)</th></tr></thead>
 			<tbody>
 				{#each data.needs as n (n.id)}
 					<tr><th scope="row"><a href="/members/{n.id}" style="text-decoration: none">{n.name}</a></th><td><StatusChip status={n.status} /></td><td>{fmtDate(n.savedDate, '—')}</td><td>{n.baptizedElsewhere ?? '—'}</td></tr>
@@ -35,7 +35,7 @@
 			<thead><tr><th scope="col">Date</th><th scope="col">Name</th><th scope="col">Record</th><th scope="col">Where</th><th scope="col">By</th></tr></thead>
 			<tbody>
 				{#each data.records as r (r.id)}
-					<tr><td>{fmtDate(r.date)}</td><th scope="row"><a href="/members/{r.personId}" style="text-decoration: none">{r.name}</a></th><td>{r.type === 'salvation' ? 'Salvation' : 'Baptism'}{#if r.elsewhere} <span class="chip warn">Elsewhere</span>{/if}</td><td>{r.place ?? ''}</td><td>{r.byWhom ?? ''}</td></tr>
+					<tr><td>{fmtDate(r.date)}</td><th scope="row"><a href="/members/{r.personId}" style="text-decoration: none">{r.name}</a></th><td>{r.type === 'salvation' ? 'Salvation' : 'Baptism'}{#if r.elsewhere}{' '}(elsewhere){/if}</td><td>{r.place ?? ''}</td><td>{r.byWhom ?? ''}</td></tr>
 				{:else}<tr><td colspan="5" class="muted">None recorded this year.</td></tr>{/each}
 			</tbody>
 		</table>

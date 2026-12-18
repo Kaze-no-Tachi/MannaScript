@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { db, schema } from '../db';
 import { audit } from '../audit';
 import { can, classPersonIds, requireAny, type Actor } from '../actor';
-import { isoDate, statusSql, today } from './common';
+import { baptismStatusSql, isoDate, statusSql, today } from './common';
 import { listFiltersSchema } from './people';
 import { DISMISSED_TYPES, RECEIVED_TYPES } from '$lib/churchbook';
 
@@ -162,17 +162,15 @@ export async function directory(actor: Actor | null, opts: { includeVisitors?: b
 // Spiritual lists
 // ---------------------------------------------------------------------------
 
-/** Members and others who were saved or baptized elsewhere but have no baptism recorded here. */
+/** Who needs scriptural baptism here: the same rule as the members list chip (baptismStatusSql). */
 export async function needsBaptism(actor: Actor | null) {
 	requireAny(actor, 'spiritual.view');
 	const rows = await db.execute<{ id: string; first_name: string; last_name: string; preferred_name: string | null; status: string; elsewhere_church: string | null; saved_date: string | null }>(sql`
 		select p.id, p.first_name, p.last_name, p.preferred_name, ${statusSql()} as status,
-			(select s.place from spiritual_record s where s.person_id = p.id and s.deleted_at is null and s.type = 'baptism' and s.elsewhere order by s.event_date desc nulls last limit 1) as elsewhere_church,
+			(select s.place from spiritual_record s where s.person_id = p.id and s.deleted_at is null and s.type = 'baptism' and s.elsewhere and not coalesce(s.accepted, false) order by s.event_date desc nulls last limit 1) as elsewhere_church,
 			(select s.event_date from spiritual_record s where s.person_id = p.id and s.deleted_at is null and s.type = 'salvation' order by s.event_date desc nulls last limit 1) as saved_date
 		from person p
-		where p.deleted_at is null and ${statusSql()} not in ('former_member', 'deceased')
-			and not exists (select 1 from spiritual_record s where s.person_id = p.id and s.deleted_at is null and s.type = 'baptism' and not s.elsewhere)
-			and (exists (select 1 from spiritual_record s where s.person_id = p.id and s.deleted_at is null) or ${statusSql()} in ('member', 'non_resident_member'))
+		where p.deleted_at is null and ${statusSql()} not in ('former_member', 'deceased') and ${baptismStatusSql()} = 'needs'
 		order by p.last_name, p.first_name`);
 	return rows.rows.map((r) => ({
 		id: r.id,

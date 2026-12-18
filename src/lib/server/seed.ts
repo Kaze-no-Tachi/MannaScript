@@ -121,7 +121,7 @@ async function seedDemo(tx: Tx) {
 			const savedYear = type === 'received_experience_baptism' ? y : Math.max(p.birthYear + 8, y - between(1, 15));
 			spiritual.push({ personId: p.id, type: 'salvation', eventDate: day(savedYear, between(1, 12), between(1, 28)), place: pick(['Sunday morning service', 'Revival meeting', 'Home visitation', 'Vacation Bible School', 'Sunday evening service']), byWhom: pick(['Bro. Example Pastor', 'Bro. Sample Deacon', 'a Sunday school teacher', null]) });
 			if (type === 'received_experience_baptism') spiritual.push({ personId: p.id, type: 'baptism', eventDate: date, place: church.name, byWhom: 'Bro. Example Pastor' });
-			else spiritual.push({ personId: p.id, type: 'baptism', eventDate: day(savedYear, between(1, 12), between(1, 28)), place: pick(OTHER_CHURCHES), elsewhere: true });
+			else spiritual.push({ personId: p.id, type: 'baptism', eventDate: day(savedYear, between(1, 12), between(1, 28)), place: pick(OTHER_CHURCHES), elsewhere: true, accepted: type === 'received_letter' });
 			if (story === 7) {
 				events.push({ personId: p.id, type: 'dismissed_exclusion', eventDate: day(y + 3, 6, 14) });
 				events.push({ personId: p.id, type: 'received_restored', eventDate: day(y + 6, 1, 7) });

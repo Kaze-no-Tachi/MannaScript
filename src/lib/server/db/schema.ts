@@ -379,6 +379,11 @@ export const spiritualRecord = pgTable(
 		byWhom: text(),
 		/** Baptism at another church; the clerk sees who needs baptism here. */
 		elsewhere: boolean().notNull().default(false),
+		/**
+		 * For a baptism at another church: accepted (a church of like faith) or not (needs baptism here).
+		 * Null for salvation and for baptisms at this church.
+		 */
+		accepted: boolean(),
 		notes: text(),
 		createdAt: created(),
 		updatedAt: updated(),

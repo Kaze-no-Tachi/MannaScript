@@ -72,3 +72,22 @@ export function today() {
 export function defined<T extends Record<string, unknown>>(patch: T): Partial<T> {
 	return Object.fromEntries(Object.entries(patch).filter(([, v]) => v !== undefined)) as Partial<T>;
 }
+
+/**
+ * Baptism status for person alias `p`, the one rule behind the members list chip, the
+ * "needs baptism here" list and its filter:
+ * - yes: baptized at this church
+ * - yes_elsewhere: baptized at another church, accepted (a church of like faith)
+ * - needs: baptized elsewhere and not accepted, or no baptism for a member or anyone saved
+ * - unknown: a non-member with no salvation or baptism recorded
+ */
+export function baptismStatusSql() {
+	const bap = (cond: SQL) => sql`exists (select 1 from spiritual_record s where s.person_id = p.id and s.deleted_at is null and s.type = 'baptism' and ${cond})`;
+	return sql`(case
+		when ${bap(sql`not s.elsewhere`)} then 'yes'
+		when ${bap(sql`s.elsewhere and coalesce(s.accepted, false)`)} then 'yes_elsewhere'
+		when ${bap(sql`s.elsewhere`)} then 'needs'
+		when ${statusSql()} in ('member', 'non_resident_member')
+			or exists (select 1 from spiritual_record s where s.person_id = p.id and s.deleted_at is null and s.type = 'salvation') then 'needs'
+		else 'unknown' end)`;
+}

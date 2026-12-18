@@ -116,8 +116,19 @@ export const spiritualSchema = z.object({
 	place: optText(200),
 	byWhom: optText(200),
 	elsewhere: z.boolean().optional(),
+	/** Baptism elsewhere only: accepted, or needs baptism here. Defaults to accepted when received by letter. */
+	accepted: z.boolean().nullable().optional(),
 	notes: optText(2000)
 });
+
+/** A baptism at another church is accepted by default when the person was received by letter (a church of like faith). */
+export async function defaultAccepted(q: Q, personId: string) {
+	const [r] = await q
+		.select({ id: schema.membershipEvent.id })
+		.from(schema.membershipEvent)
+		.where(and(eq(schema.membershipEvent.personId, personId), eq(schema.membershipEvent.type, 'received_letter'), isNull(schema.membershipEvent.deletedAt)));
+	return Boolean(r);
+}
 
 export async function listSpiritualForPerson(actor: Actor | null, personId: string) {
 	requireAny(actor, 'spiritual.view');
@@ -133,9 +144,11 @@ export async function createSpiritual(actor: Actor | null, personId: string, inp
 	const data = spiritualSchema.parse(input);
 	return db.transaction(async (tx) => {
 		await requireLivePerson(tx, personId);
+		const elsewhere = data.type === 'baptism' ? Boolean(data.elsewhere) : false;
+		const accepted = elsewhere ? (data.accepted ?? (await defaultAccepted(tx, personId))) : null;
 		const [row] = await tx
 			.insert(schema.spiritualRecord)
-			.values({ ...data, elsewhere: data.type === 'baptism' ? Boolean(data.elsewhere) : false, personId })
+			.values({ ...data, elsewhere, accepted, personId })
 			.returning();
 		await audit(tx, a, { action: 'create', entity: 'spiritual_record', entityId: row.id, after: row, meta: { personId } });
 		return row;
@@ -148,7 +161,11 @@ export async function updateSpiritual(actor: Actor | null, id: string, input: un
 	return db.transaction(async (tx) => {
 		const [before] = await tx.select().from(schema.spiritualRecord).where(and(eq(schema.spiritualRecord.id, id), isNull(schema.spiritualRecord.deletedAt)));
 		if (!before) error(404, 'Record not found.');
-		const [after] = await tx.update(schema.spiritualRecord).set({ ...data, updatedAt: new Date() }).where(eq(schema.spiritualRecord.id, id)).returning();
+		const patch: Record<string, unknown> = { ...data };
+		const elsewhere = data.elsewhere ?? before.elsewhere;
+		if (before.type !== 'baptism' || !elsewhere) patch.accepted = null;
+		else if (data.accepted === undefined && before.accepted === null) patch.accepted = await defaultAccepted(tx, before.personId);
+		const [after] = await tx.update(schema.spiritualRecord).set({ ...patch, updatedAt: new Date() }).where(eq(schema.spiritualRecord.id, id)).returning();
 		await audit(tx, a, { action: 'update', entity: 'spiritual_record', entityId: id, before, after, meta: { personId: before.personId } });
 		return after;
 	});

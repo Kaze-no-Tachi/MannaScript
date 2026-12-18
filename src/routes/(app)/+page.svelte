@@ -18,7 +18,7 @@
 <div class="grid2">
 	{#if data.roll !== null}<a class="stat link" href="/roll"><div class="lbl">On the roll today</div><div class="v">{data.roll}</div></a>{/if}
 	{#if data.bulletin}<a class="stat link" href="/reports#bulletin"><div class="lbl">Birthdays in {monthName(data.month)}</div><div class="v">{data.bulletin.birthdays.length}</div></a>{/if}
-	{#if data.needsBaptism !== null}<a class="stat link" href="/spiritual"><div class="lbl">No baptism recorded here</div><div class="v">{data.needsBaptism}</div></a>{/if}
+	{#if data.needsBaptism !== null}<a class="stat link" href="/spiritual"><div class="lbl">Needs baptism here</div><div class="v">{data.needsBaptism}</div></a>{/if}
 	{#if data.giving}<a class="stat link" href="/giving"><div class="lbl">Given this year ({data.giving.units} giving units)</div><div class="v">{fmtMoney(data.giving.totalCents)}</div></a>{/if}
 </div>
 

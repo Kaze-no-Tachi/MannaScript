@@ -44,7 +44,7 @@ Plan: `docs/PLAN.md`. Run everything with `scripts/test.sh` (needs only Docker) 
 | --- | --- | --- |
 | 1 | Add a person and their membership in one step | Done |
 | 2 | Shorter add form | Done |
-| 3 | Baptized elsewhere: accepted or needs baptism here | |
+| 3 | Baptized elsewhere: accepted or needs baptism here | Done |
 | 4 | Gift entry: fewer keystrokes, no wrong method | |
 | 5 | Totals count only closed offerings and imported history | |
 | 6 | No one-click deletes in giving history | |

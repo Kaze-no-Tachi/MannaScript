@@ -17,6 +17,7 @@ import { can, requireAny, type Actor } from '../actor';
 import { validateCustom } from '../services/customFields';
 import { assignEnvelopeTx, envelopeOn, unitForEnvelope } from '../services/giving';
 import { today } from '../services/common';
+import { defaultAccepted } from '../services/churchbook';
 import { isKnownField, type ImportTarget } from './fields';
 import { clean, parseBool, parseDate, parseMoney, type DateOrder } from './parse';
 import type { Preset } from './presets';
@@ -393,7 +394,9 @@ async function importPersonRow(c: RowCtx, row: Record<string, string>, bump: Bum
 			bump('spiritual records', 'unchanged');
 			continue;
 		}
-		const [rec] = await tx.insert(schema.spiritualRecord).values({ personId: person.id, type: s.type, eventDate: s.date, place: s.place, elsewhere: s.type === 'baptism' && s.elsewhere }).returning();
+		const elsewhere = s.type === 'baptism' && s.elsewhere;
+		const accepted = elsewhere ? events.some((e) => e.type === 'received_letter') || (await defaultAccepted(tx, person.id)) : null;
+		const [rec] = await tx.insert(schema.spiritualRecord).values({ personId: person.id, type: s.type, eventDate: s.date, place: s.place, elsewhere, accepted }).returning();
 		await audit(tx, c.actor, { action: 'create', entity: 'spiritual_record', entityId: rec.id, after: rec, meta: { personId: person.id, importRunId: c.runId } });
 		bump('spiritual records', 'create');
 	}

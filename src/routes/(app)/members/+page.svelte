@@ -135,7 +135,7 @@
 					<div class="field"><label for="f-cv">Custom field value</label><input id="f-cv" name="customValue" value={data.filters.customValue ?? ''} /></div>
 				{/if}
 				{#if data.canSpiritual}
-					<label class="checkbox"><input type="checkbox" name="needsBaptism" checked={Boolean(data.filters.needsBaptism)} /> No baptism recorded here</label>
+					<label class="checkbox"><input type="checkbox" name="needsBaptism" checked={Boolean(data.filters.needsBaptism)} /> Needs baptism here</label>
 				{/if}
 				<div class="row"><button class="btn primary" type="submit">Apply filters</button><a class="btn" href="/members">Clear</a></div>
 			</form>
@@ -170,7 +170,7 @@
 						{#if data.canSpiritual}
 							<td>
 								{#if 'baptized' in p}
-									{#if p.baptized === 'yes'}Yes{:else if p.baptized === 'elsewhere'}<span class="chip warn">Elsewhere</span>{:else if p.baptized === 'not_yet'}<span class="chip warn">Not yet</span>{:else}<span class="muted">Unknown</span>{/if}
+									{#if p.baptized === 'yes'}Yes{:else if p.baptized === 'yes_elsewhere'}Yes (elsewhere){:else if p.baptized === 'needs'}<span class="chip warn">Needs baptism</span>{:else}<span class="muted">Unknown</span>{/if}
 								{/if}
 							</td>
 						{/if}

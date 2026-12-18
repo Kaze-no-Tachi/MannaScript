@@ -17,6 +17,8 @@
 	let busy = $state(false);
 	let eventType = $state('received_experience_baptism');
 	let spiritualType = $state<'salvation' | 'baptism'>('salvation');
+	let elsewhere = $state(false);
+	let receivedByLetter = $derived(data.events.some((e) => e.type === 'received_letter'));
 	let linkQuery = $state('');
 	let linkResults = $state<{ id: string; firstName: string; lastName: string }[]>([]);
 	let linkTarget = $state('');
@@ -64,7 +66,7 @@
 	function addSpiritual(e: SubmitEvent) {
 		e.preventDefault();
 		const fd = new FormData(e.currentTarget as HTMLFormElement);
-		act(() => call('POST', `/api/v1/people/${p.id}/spiritual-records`, { type: spiritualType, eventDate: val(fd, 'date'), place: val(fd, 'place'), byWhom: val(fd, 'byWhom'), elsewhere: fd.get('elsewhere') === 'on', notes: val(fd, 'notes') }));
+		act(() => call('POST', `/api/v1/people/${p.id}/spiritual-records`, { type: spiritualType, eventDate: val(fd, 'date'), place: val(fd, 'place'), byWhom: val(fd, 'byWhom'), elsewhere: fd.get('elsewhere') === 'on', accepted: fd.get('elsewhere') === 'on' ? fd.get('accepted') === 'yes' : null, notes: val(fd, 'notes') }));
 	}
 	async function findPeople() {
 		if (linkQuery.trim().length < 2) return;
@@ -239,9 +241,12 @@
 					<div class="rec">
 						<p class="lbl">Baptism</p>
 						{#each baptisms as b}
-							<div class="big">{fmtDate(b.eventDate, 'Date not known')} {#if b.elsewhere}<span class="chip warn">Elsewhere</span>{/if}</div>
+							<div class="big">{fmtDate(b.eventDate, 'Date not known')}{#if b.elsewhere && !b.accepted}{' '}<span class="chip warn">Needs baptism here</span>{/if}</div>
 							{#if b.place}<div>{b.place}</div>{/if}
 							{#if b.byWhom}<div class="small muted">Baptized by {b.byWhom}</div>{/if}
+							{#if b.elsewhere}
+								<div class="small muted">At another church{b.accepted ? ', accepted' : ', not accepted'}{#if data.can.spiritualEdit}{' · '}<button class="linkbtn small" type="button" onclick={() => act(() => call('PATCH', `/api/v1/spiritual-records/${b.id}`, { accepted: !b.accepted }))}>{b.accepted ? 'Needs baptism here' : 'Accept this baptism'}</button>{/if}</div>
+							{/if}
 						{:else}<div class="muted">Not recorded</div>{/each}
 					</div>
 				</div>
@@ -301,7 +306,15 @@
 			<div class="field"><label for="sp-place">{spiritualType === 'baptism' ? 'Church' : 'Place (service, visitation, home)'}</label><input id="sp-place" name="place" /></div>
 			<div class="field"><label for="sp-by">{spiritualType === 'baptism' ? 'Baptized by' : 'Led to the Lord by'}</label><input id="sp-by" name="byWhom" /></div>
 		</div>
-		{#if spiritualType === 'baptism'}<label class="checkbox"><input type="checkbox" name="elsewhere" /> Baptized at another church</label>{/if}
+		{#if spiritualType === 'baptism'}
+			<label class="checkbox"><input type="checkbox" name="elsewhere" bind:checked={elsewhere} /> Baptized at another church</label>
+			{#if elsewhere}
+				<div role="radiogroup" aria-label="Is this baptism accepted?" class="stack" style="gap: 6px">
+					<label class="checkbox"><input type="radio" name="accepted" value="yes" checked={receivedByLetter} /> Accepted (a church of like faith)</label>
+					<label class="checkbox"><input type="radio" name="accepted" value="no" checked={!receivedByLetter} /> Needs baptism here</label>
+				</div>
+			{/if}
+		{/if}
 		<div class="field"><label for="sp-notes">Notes (optional)</label><textarea id="sp-notes" name="notes"></textarea></div>
 		<button class="btn primary" type="submit" disabled={busy}>Save</button>
 	</form>

@@ -5,7 +5,7 @@ import { db, schema, type Q } from '../db';
 import { audit } from '../audit';
 import { can, classPersonIds, peopleScope, requireAny, requirePersonVisible, type Actor } from '../actor';
 import { validateCustom } from './customFields';
-import { STATUS_GROUPS, defined, isoDate, optDate, optText, reqText, statusSql, today, type PersonStatus } from './common';
+import { STATUS_GROUPS, baptismStatusSql, defined, isoDate, optDate, optText, reqText, statusSql, today, type PersonStatus } from './common';
 
 // ---------------------------------------------------------------------------
 // Input
@@ -84,7 +84,7 @@ export interface PersonRow {
 	email: string | null;
 	birthDate: string | null;
 	photoKey: string | null;
-	/** Only for actors with spiritual.view: yes | elsewhere | not_yet | unknown */
+	/** Only for actors with spiritual.view: yes | yes_elsewhere | needs | unknown */
 	baptized?: string;
 	savedDate?: string | null;
 }
@@ -123,7 +123,7 @@ export async function listPeople(actor: Actor | null, input: unknown = {}) {
 	}
 	if (f.needsBaptism) {
 		requireAny(a, 'spiritual.view');
-		where.push(sql`not exists (select 1 from spiritual_record s where s.person_id = p.id and s.deleted_at is null and s.type = 'baptism' and not s.elsewhere)`);
+		where.push(sql`${baptismStatusSql()} = 'needs'`);
 	}
 	if (f.customKey && f.customValue !== undefined) where.push(sql`p.custom ->> ${f.customKey} = ${f.customValue}`);
 
@@ -134,11 +134,7 @@ export async function listPeople(actor: Actor | null, input: unknown = {}) {
 			${statusSql()} as status,
 			r.event_date as received_date, r.type as received_type,
 			d.event_date as dismissed_date, d.type as dismissed_type
-			${spiritual ? sql`, (case
-				when exists (select 1 from spiritual_record s where s.person_id = p.id and s.deleted_at is null and s.type = 'baptism' and not s.elsewhere) then 'yes'
-				when exists (select 1 from spiritual_record s where s.person_id = p.id and s.deleted_at is null and s.type = 'baptism') then 'elsewhere'
-				when exists (select 1 from spiritual_record s where s.person_id = p.id and s.deleted_at is null and s.type = 'salvation') then 'not_yet'
-				else 'unknown' end) as baptized,
+			${spiritual ? sql`, ${baptismStatusSql()} as baptized,
 				(select s.event_date from spiritual_record s where s.person_id = p.id and s.deleted_at is null and s.type = 'salvation' order by s.event_date desc nulls last limit 1) as saved_date` : sql``}
 		from person p
 		left join household h on h.id = p.household_id
