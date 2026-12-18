@@ -204,16 +204,27 @@ export async function deleteBatch(actor: Actor | null, id: string) {
 	});
 }
 
+/**
+ * One gift entry. The method follows from what was typed: a check number means a check, no check
+ * number means cash. "other" (card, bank transfer) is only used when asked for explicitly.
+ */
 export const entrySchema = z
 	.object({
 		envelopeNumber: z.string().trim().max(12).optional(),
 		anonymous: z.boolean().optional(),
-		method: z.enum(['cash', 'check', 'other']),
+		method: z.enum(['cash', 'check', 'other']).optional(),
 		checkNumber: optText(30),
-		gifts: z.array(z.object({ fundId: z.string().uuid(), amountCents: z.number().int().min(1).max(100_000_000) })).min(1, 'Enter an amount for at least one fund.').max(20)
+		gifts: z
+			.array(z.object({ fundId: z.string().uuid(), amountCents: z.number({ message: 'Enter an amount.' }).int().min(1, 'Enter an amount.').max(100_000_000, 'That amount is too large.') }))
+			.min(1, 'Enter an amount.')
+			.max(20)
 	})
-	.refine((e) => e.anonymous || (e.envelopeNumber && e.envelopeNumber.length > 0), { message: 'Type the envelope number, or mark the gift as loose or unidentified.', path: ['envelopeNumber'] })
-	.refine((e) => e.method !== 'check' || Boolean(e.checkNumber), { message: 'Enter the check number.', path: ['checkNumber'] });
+	.refine((e) => e.anonymous || (e.envelopeNumber && e.envelopeNumber.length > 0), { message: 'Type the envelope number, or tick Loose cash.', path: ['envelopeNumber'] });
+
+export function entryMethod(e: { method?: 'cash' | 'check' | 'other'; checkNumber?: string | null }): 'cash' | 'check' | 'other' {
+	if (e.method === 'other') return 'other';
+	return e.checkNumber ? 'check' : 'cash';
+}
 
 /** Clears a second counter's sign-off: they signed off on totals that have now changed. */
 async function clearSignOff(tx: Q, b: Batch) {
@@ -225,12 +236,13 @@ export async function addEntry(actor: Actor | null, batchId: string, input: unkn
 	return db.transaction(async (tx) => {
 		const b = await loadBatch(tx, a, batchId, { work: true, open: true });
 		const data = entrySchema.parse(input);
+		const method = entryMethod(data);
 		let unitId: string | null = null;
 		let envelope: string | null = null;
 		if (!data.anonymous) {
 			envelope = data.envelopeNumber!;
 			unitId = await unitForEnvelope(tx, envelope, b.batchDate);
-			if (!unitId) error(422, `No giving unit has envelope ${envelope} on ${b.batchDate}. Check the number, or enter it as loose or unidentified.`);
+			if (!unitId) error(422, `No one has envelope ${envelope} on this date. Check the number, or tick Loose cash.`);
 		}
 		const funds = await tx.select({ id: schema.fund.id, name: schema.fund.name }).from(schema.fund).where(and(inArray(schema.fund.id, data.gifts.map((g) => g.fundId)), isNull(schema.fund.deletedAt), eq(schema.fund.active, true)));
 		if (funds.length !== new Set(data.gifts.map((g) => g.fundId)).size) error(400, 'One of the funds is not in use.');
@@ -243,8 +255,8 @@ export async function addEntry(actor: Actor | null, batchId: string, input: unkn
 					fundId: g.fundId,
 					giftDate: b.batchDate,
 					amountCents: g.amountCents,
-					method: data.method,
-					checkNumber: data.method === 'check' ? data.checkNumber : null,
+					method,
+					checkNumber: method === 'check' ? data.checkNumber : null,
 					batchRef: b.label,
 					source: 'batch',
 					envelopeNumber: envelope,
@@ -254,7 +266,7 @@ export async function addEntry(actor: Actor | null, batchId: string, input: unkn
 			)
 			.returning();
 		await clearSignOff(tx, b);
-		await audit(tx, a, { action: 'create', entity: 'batch_entry', entityId: entryId, after: { batchId: b.id, envelopeNumber: envelope, method: data.method, checkNumber: data.checkNumber ?? null, gifts: rows.map((r) => ({ id: r.id, fundId: r.fundId, amountCents: r.amountCents })) } });
+		await audit(tx, a, { action: 'create', entity: 'batch_entry', entityId: entryId, after: { batchId: b.id, envelopeNumber: envelope, method, checkNumber: method === 'check' ? data.checkNumber : null, gifts: rows.map((r) => ({ id: r.id, fundId: r.fundId, amountCents: r.amountCents })) } });
 		const [u] = unitId ? await tx.select({ name: schema.givingUnit.name }).from(schema.givingUnit).where(eq(schema.givingUnit.id, unitId)) : [null];
 		return { entryId, name: u?.name ?? null, envelopeNumber: envelope, gifts: rows.length };
 	});

@@ -224,8 +224,14 @@ export const fundSchema = z.object({
 	code: optText(20),
 	deductible: z.boolean().default(true),
 	active: z.boolean().default(true),
-	sortOrder: z.number().int().default(0)
+	sortOrder: z.number().int().optional()
 });
+
+/** New funds go to the end of the list unless a position is given. */
+export async function nextFundSortOrder(q: Q) {
+	const [r] = (await q.execute<{ n: number }>(sql`select coalesce(max(sort_order), 0)::int + 1 as n from fund`)).rows;
+	return r.n;
+}
 
 export async function listFunds(actor: Actor | null) {
 	requireAny(actor, 'giving.view', 'giving.batch', 'giving.entry');
@@ -236,7 +242,7 @@ export async function createFund(actor: Actor | null, input: unknown) {
 	const a = requireAny(actor, 'giving.edit');
 	const data = fundSchema.parse(input);
 	return db.transaction(async (tx) => {
-		const [row] = await tx.insert(schema.fund).values(data).returning();
+		const [row] = await tx.insert(schema.fund).values({ ...data, sortOrder: data.sortOrder ?? (await nextFundSortOrder(tx)) }).returning();
 		await audit(tx, a, { action: 'create', entity: 'fund', entityId: row.id, after: row });
 		return row;
 	});

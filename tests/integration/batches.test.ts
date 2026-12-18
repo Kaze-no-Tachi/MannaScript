@@ -38,7 +38,6 @@ describe('counting a batch', () => {
 		expect(e1.status, JSON.stringify(e1.body)).toBe(201);
 		expect(e1.body.name).toBe('Batch family a');
 		expect((await counter.post(`/api/v1/batches/${id}/entries`, { envelopeNumber: 'NOPE99', method: 'cash', gifts: [{ fundId: fund, amountCents: 100 }] })).status).toBe(422);
-		expect((await counter.post(`/api/v1/batches/${id}/entries`, { envelopeNumber: env.b, method: 'check', gifts: [{ fundId: fund, amountCents: 100 }] })).status).toBe(400);
 		const close1 = await counter.post(`/api/v1/batches/${id}/close`);
 		expect(close1.status).toBe(409);
 		expect(close1.body.error).toMatch(/Cash entered is under the count by 25.00/);
@@ -113,6 +112,37 @@ describe('counting a batch', () => {
 		expect((await t.post(`/api/v1/batches/${jan}/entries`, { envelopeNumber: neu, method: 'other', gifts: [{ fundId: fund, amountCents: 500 }] })).status).toBe(201);
 		const rows = await one(`select string_agg(envelope_number || '@' || gift_date, ',' order by gift_date) as s from contribution where giving_unit_id = $1`, [u.id]);
 		expect(rows.s).toBe(`${old}@2026-12-27,${neu}@2027-01-03`);
+	});
+});
+
+describe('the method follows what was typed', () => {
+	it('saves a gift with a check number as a check, and one without as cash; other only when asked', async () => {
+		const t = await as('treasurer');
+		const id = await openBatch(t, 0, 0);
+		await t.post(`/api/v1/batches/${id}/entries`, { envelopeNumber: env.a, checkNumber: '4001', gifts: [{ fundId: fund, amountCents: 1000 }] });
+		await t.post(`/api/v1/batches/${id}/entries`, { envelopeNumber: env.a, gifts: [{ fundId: fund, amountCents: 2000 }] });
+		await t.post(`/api/v1/batches/${id}/entries`, { anonymous: true, gifts: [{ fundId: fund, amountCents: 300 }] });
+		await t.post(`/api/v1/batches/${id}/entries`, { envelopeNumber: env.a, method: 'other', checkNumber: '999', gifts: [{ fundId: fund, amountCents: 4000 }] });
+		const rows = await (await import('../helpers/db')).q('select amount_cents, method, check_number from contribution where batch_id = $1 order by amount_cents', [id]);
+		expect(rows.map((r) => [Number(r.amount_cents), r.method, r.check_number])).toEqual([
+			[300, 'cash', null],
+			[1000, 'check', '4001'],
+			[2000, 'cash', null],
+			[4000, 'other', null]
+		]);
+	});
+
+	it('answers in plain words without field names', async () => {
+		const t = await as('treasurer');
+		const id = await openBatch(t, 0, 0);
+		const noAmount = await t.post(`/api/v1/batches/${id}/entries`, { envelopeNumber: env.a, gifts: [] });
+		expect(noAmount.status).toBe(400);
+		expect(noAmount.body.issues.map((i: any) => i.message)).toEqual(['Enter an amount.']);
+		const noEnvelope = await t.post(`/api/v1/batches/${id}/entries`, { gifts: [{ fundId: fund, amountCents: 100 }] });
+		expect(noEnvelope.body.issues.map((i: any) => i.message)).toEqual(['Type the envelope number, or tick Loose cash.']);
+		const unknown = await t.post(`/api/v1/batches/${id}/entries`, { envelopeNumber: 'ZZ999', gifts: [{ fundId: fund, amountCents: 100 }] });
+		expect(unknown.status).toBe(422);
+		expect(unknown.body.error).not.toMatch(/envelopeNumber|checkNumber|fundId/);
 	});
 });
 

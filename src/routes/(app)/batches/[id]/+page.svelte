@@ -3,7 +3,7 @@
 	import { tick } from 'svelte';
 	import Modal from '$lib/components/Modal.svelte';
 	import { fmtDate, fmtMoney } from '$lib/format';
-	import { call } from '$lib/api';
+	import { call, fieldError, type ApiError } from '$lib/api';
 
 	let { data } = $props();
 	let b = $derived(data.batch);
@@ -13,9 +13,12 @@
 	let who = $state<{ name: string } | null>(null);
 	let lookupMsg = $state('');
 	let amounts = $state<Record<string, string>>({});
-	let method = $state<'cash' | 'check' | 'other'>('check');
+	let otherMethod = $state(false);
 	let checkNumber = $state('');
 	let error = $state('');
+	let envError = $state('');
+	let amountError = $state('');
+	let firstAmount: HTMLInputElement | undefined = $state();
 	let busy = $state(false);
 	let envInput: HTMLInputElement | undefined = $state();
 	let open = $state<'' | 'sign' | 'reopen' | 'totals'>('');
@@ -41,23 +44,41 @@
 		}, 150);
 	}
 
+	function reset() {
+		envelope = '';
+		amounts = {};
+		checkNumber = '';
+		who = null;
+		lookupMsg = '';
+		anonymous = false;
+		otherMethod = false;
+	}
+
 	async function add(e: SubmitEvent) {
 		e.preventDefault();
-		error = '';
+		error = envError = amountError = '';
 		const gifts = data.funds.map((f) => ({ fundId: f.id, amountCents: cents(amounts[f.id] ?? '') })).filter((g) => g.amountCents > 0);
+		if (!anonymous && !envelope.trim()) envError = 'Type the envelope number, or tick Loose cash.';
+		if (!gifts.length) amountError = 'Enter an amount.';
+		if (envError || amountError) return;
 		busy = true;
 		try {
-			await call('POST', `/api/v1/batches/${b.id}/entries`, { envelopeNumber: anonymous ? undefined : envelope.trim(), anonymous, method, checkNumber: method === 'check' ? checkNumber : '', gifts });
-			envelope = '';
-			amounts = {};
-			checkNumber = '';
-			who = null;
-			anonymous = false;
+			await call('POST', `/api/v1/batches/${b.id}/entries`, {
+				envelopeNumber: anonymous ? undefined : envelope.trim(),
+				anonymous,
+				method: otherMethod ? 'other' : undefined,
+				checkNumber: otherMethod ? '' : checkNumber.trim(),
+				gifts
+			});
+			reset();
 			await invalidateAll();
 			await tick();
 			envInput?.focus();
 		} catch (err) {
-			error = (err as Error).message;
+			const message = (err as Error).message;
+			if ((err as ApiError).status === 422 || fieldError(err, 'envelopeNumber')) envError = fieldError(err, 'envelopeNumber') || message;
+			else if (fieldError(err, 'gifts')) amountError = fieldError(err, 'gifts');
+			else error = message;
 		} finally {
 			busy = false;
 		}
@@ -123,27 +144,42 @@
 {#if data.can.work}
 	<section class="card">
 		<h2 style="margin-bottom: 4px">Enter a gift</h2>
-		<p class="small muted" style="margin-bottom: 14px">Type the envelope number, then the amounts. Press Enter to add it; the cursor goes back to the envelope box.</p>
-		<form class="entry" onsubmit={add}>
+		<p class="small muted" style="margin-bottom: 14px">Type the envelope number, then the amounts. A check number makes it a check; leave it blank for cash. Press Enter to add it.</p>
+		<form class="entry" onsubmit={add} novalidate>
 			<div class="field env">
 				<label for="env">Envelope</label>
 				<!-- svelte-ignore a11y_autofocus -->
-				<input id="env" bind:this={envInput} bind:value={envelope} oninput={lookup} disabled={anonymous} autocomplete="off" inputmode="numeric" autofocus aria-describedby="who" />
-				<span id="who" class="who" aria-live="polite">{#if anonymous}Loose or unidentified{:else if who}{who.name}{:else if lookupMsg}<span class="bad">{lookupMsg}</span>{/if}</span>
+				<input id="env" bind:this={envInput} bind:value={envelope} oninput={() => { envError = ''; lookup(); }} disabled={anonymous} autocomplete="off" inputmode="numeric" autofocus aria-describedby="who env-err" aria-invalid={envError ? 'true' : undefined} />
+				<span id="who" class="who" aria-live="polite">{#if anonymous}Loose cash or unidentified{:else if who}{who.name}{:else if lookupMsg}<span class="bad">{lookupMsg}</span>{/if}</span>
+				<span id="env-err" class="err" role="alert">{envError}</span>
 			</div>
-			{#each data.funds as f}
-				<div class="field amt"><label for="f-{f.id}">{f.name}</label><input id="f-{f.id}" bind:value={amounts[f.id]} inputmode="decimal" autocomplete="off" placeholder="0.00" /></div>
-			{/each}
-			<div class="field">
-				<label for="method">Method</label>
-				<select id="method" bind:value={method}><option value="check">Check</option><option value="cash">Cash</option><option value="other">Other</option></select>
+			<div class="amounts" role="group" aria-label="Amounts" aria-describedby="amt-err">
+				{#each data.funds as f, i}
+					<div class="field amt">
+						<label for="f-{f.id}">{f.name}</label>
+						{#if i === 0}
+							<input id="f-{f.id}" bind:this={firstAmount} bind:value={amounts[f.id]} oninput={() => (amountError = '')} inputmode="decimal" autocomplete="off" placeholder="0.00" />
+						{:else}
+							<input id="f-{f.id}" bind:value={amounts[f.id]} oninput={() => (amountError = '')} inputmode="decimal" autocomplete="off" placeholder="0.00" />
+						{/if}
+					</div>
+				{/each}
+				<span id="amt-err" class="err" role="alert">{amountError}</span>
 			</div>
-			{#if method === 'check'}<div class="field amt"><label for="chk">Check no.</label><input id="chk" bind:value={checkNumber} autocomplete="off" inputmode="numeric" /></div>{/if}
-			<div class="field" style="justify-content: flex-end">
+			{#if otherMethod}
+				<div class="field amt"><span class="label">Method</span><span class="other">Other (card, transfer)</span></div>
+			{:else}
+				<div class="field amt"><label for="chk">Check no.</label><input id="chk" bind:value={checkNumber} autocomplete="off" inputmode="numeric" placeholder="Blank for cash" /></div>
+			{/if}
+			<div class="field add">
+				<span class="label" aria-hidden="true">&nbsp;</span>
 				<button class="btn primary" type="submit" disabled={busy}>Add {entryTotal ? fmtMoney(entryTotal) : ''}</button>
 			</div>
 		</form>
-		<label class="checkbox" style="margin-top: 10px"><input type="checkbox" bind:checked={anonymous} onchange={() => { if (anonymous) { method = 'cash'; who = null; } }} /> Loose cash or unidentified gift (no envelope)</label>
+		<div class="row" style="margin-top: 8px; gap: 18px">
+			<label class="checkbox"><input type="checkbox" bind:checked={anonymous} onchange={async () => { if (anonymous) { who = null; envError = ''; await tick(); firstAmount?.focus(); } }} /> Loose cash (no envelope)</label>
+			<button class="linkbtn small" type="button" onclick={() => (otherMethod = !otherMethod)}>{otherMethod ? 'Back to cash or check' : 'Other method (card, bank transfer)'}</button>
+		</div>
 	</section>
 {/if}
 
@@ -216,7 +252,12 @@
 	.entry { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; }
 	.entry .env { width: 220px; }
 	.entry .amt { width: 140px; }
-	.who { min-height: 1.2em; font-size: .8125rem; font-weight: 600; color: var(--ms-good); }
+	.who { min-height: 1.25em; font-size: .8125rem; font-weight: 600; color: var(--ms-good); }
+	.err { display: block; min-height: 1.25em; font-size: .8125rem; color: var(--ms-danger); }
+	.amounts { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; position: relative; padding-bottom: 1.4em; }
+	.amounts .err { position: absolute; left: 0; bottom: 0; }
+	.other { min-height: 40px; display: flex; align-items: center; font-size: .875rem; }
+	.label { font-size: .8125rem; font-weight: 600; }
 	.bad { color: var(--ms-danger); }
 	.ok { color: var(--ms-good); }
 </style>

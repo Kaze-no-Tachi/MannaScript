@@ -163,25 +163,67 @@ test('a counter enters a batch from the keyboard, balances it and closes it', as
 	await page.waitForLoadState('networkidle');
 	const dlg = await openDialog(page, 'Record a gift', 'Record a gift');
 	await dlg.getByLabel('Service').fill('Sunday morning (e2e)');
-	await dlg.getByLabel('Counted cash').fill('20.00');
+	await dlg.getByLabel('Counted cash').fill('70.00');
 	await dlg.getByLabel('Total of checks').fill('240.00');
 	await dlg.getByRole('button', { name: 'Start entering gifts' }).click();
 	await expect(page.getByRole('heading', { name: 'Sunday morning (e2e)' })).toBeVisible();
 	await page.waitForLoadState('networkidle');
 
 	const envelope = page.getByLabel('Envelope', { exact: true });
-	await envelope.fill('214');
+	await expect(envelope).toBeFocused();
+	const k = page.keyboard;
+	/** Presses Tab until the field is focused (keyboard only; the number of funds can vary). */
+	const tabTo = async (label: string) => {
+		const target = page.getByLabel(label, { exact: true });
+		for (let i = 0; i < 12 && !(await target.evaluate((el) => el === document.activeElement)); i++) await k.press('Tab');
+		await expect(target).toBeFocused();
+	};
+	// Gift 1: envelope 214, tithes 240 by check 5100. Tab order: envelope, each fund, check number, Add.
+	await k.type('214');
 	await expect(page.locator('#who')).toContainText('Sampleton');
-	await page.getByLabel('Tithes and offerings').fill('240');
-	await page.getByLabel('Check no.').fill('5100');
-	await page.getByLabel('Check no.').press('Enter');
+	await tabTo('Tithes and offerings');
+	await k.type('240');
+	await tabTo('Check no.');
+	await k.type('5100');
+	await k.press('Enter');
 	await expect(page.getByRole('cell', { name: 'Aaron and Lydia Sampleton' })).toBeVisible();
 	await expect(envelope).toBeFocused();
-	await expect(page.getByText('Short $20.00')).toBeVisible();
 
-	await page.getByLabel('Loose cash or unidentified gift (no envelope)').check();
-	await page.getByLabel('Tithes and offerings').fill('20');
-	await page.getByLabel('Tithes and offerings').press('Enter');
+	// Gift 2: envelope 231, 50.00 cash (no check number).
+	await k.type('231');
+	await expect(page.locator('#who')).not.toBeEmpty();
+	await tabTo('Tithes and offerings');
+	await k.type('50');
+	await k.press('Enter');
+	await expect(page.getByText('Short $20.00')).toBeVisible();
+	await expect(envelope).toBeFocused();
+
+	// Gift 3: loose cash 20.00. Ticking the box moves the cursor to the first amount.
+	await tabTo('Loose cash (no envelope)');
+	await k.press('Space');
+	await expect(page.locator('.amounts input').first()).toBeFocused();
+	await tabTo('Tithes and offerings');
+	await k.type('20');
+	await k.press('Enter');
+
+	// Nothing carries over: the next gift is not loose and not cash by default.
+	await expect(envelope).toBeFocused();
+	await expect(envelope).toBeEnabled();
+	await expect(page.getByLabel('Loose cash (no envelope)')).not.toBeChecked();
+	await expect(page.getByLabel('Check no.')).toHaveValue('');
+	await expect(page.getByLabel('Tithes and offerings')).toHaveValue('');
+	const rows = page.locator('tbody tr');
+	await expect(rows.filter({ hasText: 'Loose or unidentified' })).toContainText('Cash');
+	await expect(rows.filter({ hasText: 'Sampleton' })).toContainText('Check');
+
+	// A gift with no amount says so next to the amounts, and the page does not jump.
+	await k.type('214');
+	const before = await page.getByRole('button', { name: /^Add/ }).boundingBox();
+	await k.press('Enter');
+	await expect(page.getByText('Enter an amount.')).toBeVisible();
+	expect((await page.getByRole('button', { name: /^Add/ }).boundingBox())!.y).toBe(before!.y);
+	await envelope.fill('');
+
 	await expect(page.getByText('Balanced. Close the batch to lock it.')).toBeVisible();
 	await page.getByRole('button', { name: 'Close batch' }).click();
 	await expect(page).toHaveURL(/\/batches$/);

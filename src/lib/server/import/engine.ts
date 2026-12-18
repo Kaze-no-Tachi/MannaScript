@@ -15,7 +15,7 @@ import { db, schema, type Tx } from '../db';
 import { audit } from '../audit';
 import { can, requireAny, type Actor } from '../actor';
 import { validateCustom } from '../services/customFields';
-import { assignEnvelopeTx, envelopeOn, unitForEnvelope } from '../services/giving';
+import { assignEnvelopeTx, envelopeOn, nextFundSortOrder, unitForEnvelope } from '../services/giving';
 import { today } from '../services/common';
 import { defaultAccepted } from '../services/churchbook';
 import { isKnownField, type ImportTarget } from './fields';
@@ -461,7 +461,7 @@ async function importGiftRow(c: RowCtx, row: Record<string, string>, bump: Bump)
 	// Fund, by name or code
 	let [fund] = await tx.select().from(schema.fund).where(and(isNull(schema.fund.deletedAt), sql`(lower(${schema.fund.name}) = lower(${fundName}) or lower(${schema.fund.code}) = lower(${fundName}))`));
 	if (!fund) {
-		[fund] = await tx.insert(schema.fund).values({ name: fundName, deductible: true }).returning();
+		[fund] = await tx.insert(schema.fund).values({ name: fundName, deductible: true, sortOrder: await nextFundSortOrder(tx) }).returning();
 		await audit(tx, c.actor, { action: 'create', entity: 'fund', entityId: fund.id, after: fund, meta: { importRunId: c.runId } });
 		bump('funds', 'create');
 	}
