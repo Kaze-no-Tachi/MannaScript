@@ -24,13 +24,13 @@ Thank you for your gift to #data.church.name.
   [Date received], align(right)[#data.giftDateText],
   [Fund], align(right)[#data.fund],
   [Amount paid], align(right)[#money(data.amountCents)],
-  [Goods or services provided: #data.benefit], align(right)[#money(data.valueCents)],
+  [Goods or services provided (#data.benefit)], align(right)[#money(data.valueCents)],
   [*Deductible portion*], align(right)[*#money(data.deductibleCents)*],
 )
 
 #v(10pt)
 #block(fill: parchment, inset: 10pt, radius: 3pt, width: 100%)[
-  *Disclosure (Internal Revenue Code section 6115).* The amount of your contribution that is deductible for federal income tax purposes is limited to the excess of the money (and the value of any property) you contributed over the value of the goods or services provided by #data.church.name. In return for your payment of #money(data.amountCents), the church provided #data.benefit, with a good-faith estimated value of #money(data.valueCents). The deductible portion is #money(data.deductibleCents).
+  *Disclosure (Internal Revenue Code section 6115).* The amount of your contribution that is deductible for federal income tax purposes is limited to the excess of the money (and the value of any property) you contributed over the value of the goods or services provided by #data.church.name. For your payment of #money(data.amountCents), the church provided these goods or services: #data.benefit. The church's good-faith estimate of their value is #money(data.valueCents), so the deductible portion is #money(data.deductibleCents).
 ]
 
 #v(8pt)

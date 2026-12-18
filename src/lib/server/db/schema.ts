@@ -638,6 +638,46 @@ export const contribution = pgTable(
 	]
 );
 
+/**
+ * One statement run: every giving unit with deductible gifts in the period. Each statement keeps a
+ * snapshot of exactly what was issued, so it can be reprinted as issued even after later corrections.
+ */
+export const statementRun = pgTable('statement_run', {
+	id: uuid().primaryKey().defaultRandom(),
+	year: integer().notNull(),
+	periodStart: day().notNull(),
+	periodEnd: day().notNull(),
+	/** The wording, church details and signer used, as issued. */
+	settings: jsonb().notNull(),
+	statementCount: integer().notNull().default(0),
+	createdBy: text().notNull(),
+	createdAt: created(),
+	emailStartedAt: ts(),
+	emailFinishedAt: ts()
+});
+
+export const statement = pgTable(
+	'statement',
+	{
+		id: uuid().primaryKey().defaultRandom(),
+		runId: uuid()
+			.notNull()
+			.references(() => statementRun.id),
+		givingUnitId: uuid()
+			.notNull()
+			.references(() => givingUnit.id),
+		name: text().notNull(),
+		email: text(),
+		/** Gifts, totals and address exactly as printed. */
+		data: jsonb().notNull(),
+		totalCents: bigint({ mode: 'number' }).notNull(),
+		emailedAt: ts(),
+		emailError: text(),
+		createdAt: created()
+	},
+	(t) => [index().on(t.runId), index().on(t.givingUnitId)]
+);
+
 // ---------------------------------------------------------------------------
 // Import bookkeeping (backups are listed from the backup volume, not the database)
 // ---------------------------------------------------------------------------

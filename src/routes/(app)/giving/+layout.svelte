@@ -6,13 +6,14 @@
 			[
 				['/giving', 'Giving units', data.givingTabs.units],
 				['/giving/offerings', 'Offerings', data.givingTabs.offerings],
+				['/giving/statements', 'Statements', data.givingTabs.statements],
 				['/giving/funds', 'Funds', data.givingTabs.funds]
 			] as [string, string, boolean][]
 		).filter((t) => t[2])
 	);
 	function current(href: string) {
 		const p = page.url.pathname;
-		if (href === '/giving') return p === '/giving' || (/^\/giving\/[^/]+$/.test(p) && !p.startsWith('/giving/offerings') && !p.startsWith('/giving/funds'));
+		if (href === '/giving') return p === '/giving' || (/^\/giving\/[^/]+$/.test(p) && !['/giving/offerings', '/giving/funds', '/giving/statements', '/giving/faith-promise'].some((t) => p.startsWith(t)));
 		return p === href || p.startsWith(href + '/');
 	}
 </script>

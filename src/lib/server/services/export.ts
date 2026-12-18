@@ -39,7 +39,9 @@ export function exportPlan(actor: Actor) {
 			{ file: 'envelope_assignments.csv', query: sql`select * from envelope_assignment order by giving_unit_id, start_date` },
 			{ file: 'funds.csv', query: sql`select * from fund order by sort_order, name` },
 			{ file: 'contributions.csv', query: sql`select * from contribution order by gift_date, id` },
-			{ file: 'giving_batches.csv', query: sql`select * from giving_batch order by batch_date, created_at` }
+			{ file: 'giving_batches.csv', query: sql`select * from giving_batch order by batch_date, created_at` },
+			{ file: 'statement_runs.csv', query: sql`select id, year, period_start, period_end, statement_count, created_by, created_at, email_started_at, email_finished_at from statement_run order by created_at` },
+			{ file: 'statements.csv', query: sql`select id, run_id, giving_unit_id, name, email, total_cents, emailed_at, email_error, data from statement order by run_id, name` }
 		);
 	}
 	if (can(actor, 'admin.users')) {

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { goto, invalidateAll } from '$app/navigation';
 	import Modal from '$lib/components/Modal.svelte';
-	import { fmtDate, fmtMoney } from '$lib/format';
+	import { fmtDate, fmtDateTime, fmtMoney } from '$lib/format';
 	import { call } from '$lib/api';
 	import { NONCASH_ESTIMATES, NONCASH_ESTIMATE_LABEL, noncashNote } from '$lib/givingRules';
 	let { data } = $props();
@@ -67,7 +67,7 @@
 		<label for="year" class="small" style="font-weight: 600">Year</label>
 		<select id="year" style="width: 100px" value={String(data.year)} onchange={(e) => goto(`/giving/${u.id}?year=${(e.target as HTMLSelectElement).value}`)}>{#each years as y}<option value={String(y)}>{y}</option>{/each}</select>
 		{#if data.canEdit}<button class="btn" type="button" onclick={() => { error = ''; estimate = ''; open = 'noncash'; }}>Noncash gift</button><button class="btn" type="button" onclick={() => (open = 'envelope')}>New envelope number</button><button class="btn" type="button" onclick={() => (open = 'edit')}>Edit</button>{/if}
-		<!-- The year-end statement button appears here once statements exist (phase 2, step 3). -->
+		<a class="btn" href="/api/v1/giving-units/{u.id}/statement?year={data.year}" target="_blank" rel="noopener">Statement preview</a>
 	</div>
 </div>
 
@@ -123,6 +123,15 @@
 		{#if data.contributions.length}<tfoot><tr><td colspan="6">{data.contributions.length} shown</td><td class="num">{fmtMoney(data.totalCents)}</td>{#if data.canEdit}<td></td>{/if}</tr></tfoot>{/if}
 	</table>
 </div>
+
+{#if data.statements.length}
+	<section class="card" aria-labelledby="issued-h">
+		<h2 id="issued-h">Statements issued</h2>
+		<ul style="margin: 0; padding-left: 18px">
+			{#each data.statements as st (st.id)}<li><a href="/api/v1/statements/{st.id}/pdf" target="_blank" rel="noopener">{st.year}{st.periodEnd.endsWith('12-31') ? '' : ` through ${fmtDate(st.periodEnd)}`}</a>: {fmtMoney(st.totalCents)}, issued {fmtDateTime(st.issuedAt)}{st.emailedAt ? ', emailed' : ''}</li>{/each}
+		</ul>
+	</section>
+{/if}
 
 {#if data.assignments.length > 1}
 	<section class="card">

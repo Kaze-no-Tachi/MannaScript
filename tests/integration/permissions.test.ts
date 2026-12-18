@@ -45,6 +45,7 @@ interface Fx {
 	list: string;
 	photo: string;
 	batch: string;
+	run: string;
 	visitor: string;
 }
 
@@ -137,6 +138,16 @@ const ROUTES: Entry[] = [
 	{ method: 'GET', route: '/api/v1/giving-units/[id]', path: (f) => `/api/v1/giving-units/${f.unit}`, any: givingView },
 	{ method: 'PATCH', route: '/api/v1/giving-units/[id]', path: (f) => `/api/v1/giving-units/${f.unit}`, any: givingEdit, body: { name: '' } },
 	{ method: 'DELETE', route: '/api/v1/giving-units/[id]', path: () => `/api/v1/giving-units/${NONE}`, any: givingEdit },
+	{ method: 'GET', route: '/api/v1/giving-units/[id]/statement', path: (f) => `/api/v1/giving-units/${f.unit}/statement?year=1999`, any: givingView },
+	{ method: 'GET', route: '/api/v1/giving-units/[id]/statements', path: (f) => `/api/v1/giving-units/${f.unit}/statements`, any: givingView },
+	{ method: 'GET', route: '/api/v1/settings/statements', path: () => '/api/v1/settings/statements', any: givingView },
+	{ method: 'PATCH', route: '/api/v1/settings/statements', path: () => '/api/v1/settings/statements', any: givingEdit, body: { acknowledgment: 'x' } },
+	{ method: 'GET', route: '/api/v1/statement-runs', path: () => '/api/v1/statement-runs', any: givingView },
+	{ method: 'POST', route: '/api/v1/statement-runs', path: () => '/api/v1/statement-runs', any: givingEdit, body: { year: 1999 } },
+	{ method: 'GET', route: '/api/v1/statement-runs/[id]', path: (f) => `/api/v1/statement-runs/${f.run}`, any: givingView },
+	{ method: 'GET', route: '/api/v1/statement-runs/[id]/pdf', path: () => `/api/v1/statement-runs/${NONE}/pdf`, any: givingView },
+	{ method: 'POST', route: '/api/v1/statement-runs/[id]/email', path: () => `/api/v1/statement-runs/${NONE}/email`, any: givingEdit },
+	{ method: 'GET', route: '/api/v1/statements/[id]/pdf', path: () => `/api/v1/statements/${NONE}/pdf`, any: givingView },
 	{ method: 'POST', route: '/api/v1/giving-units/[id]/noncash', path: (f) => `/api/v1/giving-units/${f.unit}/noncash`, any: givingEdit, body: {} },
 	{ method: 'POST', route: '/api/v1/giving-units/[id]/envelopes', path: (f) => `/api/v1/giving-units/${f.unit}/envelopes`, any: givingEdit, body: {} },
 	{ method: 'GET', route: '/api/v1/envelopes/[number]', path: (f) => `/api/v1/envelopes/${f.envelope}`, any: ['giving.batch', 'giving.entry', 'giving.view'] },
@@ -210,6 +221,8 @@ const PAGES: Page[] = [
 	{ route: '/giving', path: () => '/giving', any: givingView, deniedAs: [403, 303] },
 	{ route: '/giving/[id]', path: (f) => `/giving/${f.unit}`, any: givingView },
 	{ route: '/giving/funds', path: () => '/giving/funds', any: givingView },
+	{ route: '/giving/statements', path: () => '/giving/statements', any: givingView },
+	{ route: '/giving/statements/[id]', path: (f) => `/giving/statements/${f.run}`, any: givingView },
 	{ route: '/giving/offerings', path: () => '/giving/offerings', any: ['giving.batch', 'giving.entry', 'giving.view'] },
 	{ route: '/giving/offerings/[id]', path: (f) => `/giving/offerings/${f.batch}`, any: ['giving.batch', 'giving.entry', 'giving.view'], scoped: true },
 	{ route: '/import', path: () => '/import', any: ['people.edit', 'giving.edit'] },
@@ -251,8 +264,9 @@ beforeAll(async () => {
 	const f = await one(`select id from fund where deleted_at is null limit 1`).catch(() => null);
 	const fundId = f?.id ?? (await clients.treasurer.post('/api/v1/funds', { name: 'Matrix fund' })).body.id;
 	const [c] = await q(`insert into contribution (giving_unit_id, fund_id, gift_date, amount_cents, method, source, envelope_number) values ($1, $2, '2026-02-01', 1000, 'cash', 'test', $3) returning id`, [unit.id, fundId, envelope]);
+	const run = (await clients.treasurer.post('/api/v1/statement-runs', { year: 2026 })).body.id;
 	const batch = (await clients.treasurer.post('/api/v1/batches', { batchDate: '2026-12-20', label: 'Matrix batch', expectedCashCents: 100, expectedCheckCents: 0 })).body.id;
-	fx = { person: p.id, household: h.id, event: ev.id, spiritual: sp.id, note: note.id, unit: unit.id, envelope, contribution: c.id, list: list.id, photo, batch, visitor: (await makePerson({ nonMemberStatus: 'visitor' })).id };
+	fx = { person: p.id, household: h.id, event: ev.id, spiritual: sp.id, note: note.id, unit: unit.id, envelope, contribution: c.id, list: list.id, photo, batch, run, visitor: (await makePerson({ nonMemberStatus: 'visitor' })).id };
 	for (const k of Object.keys(fx) as (keyof Fx)[]) if (!fx[k]) throw new Error('fixture missing: ' + k);
 });
 

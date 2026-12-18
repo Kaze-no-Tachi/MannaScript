@@ -37,7 +37,8 @@ export default async function setup(project: TestProject) {
 		CHURCH_NAME: 'Test Baptist Church',
 		JOBS_ENABLED: 'false',
 		RATE_LIMIT: 'false',
-		SEED_DEMO: 'false'
+		SEED_DEMO: 'false',
+		MAIL_CAPTURE_DIR: '/tmp/ms-mail'
 	});
 	// Reset and migrate as the owner; the server itself only ever gets the limited app role.
 	const ownerUrl = process.env.TEST_DATABASE_OWNER_URL!;
@@ -46,6 +47,7 @@ export default async function setup(project: TestProject) {
 	await migrateAndGrant({ ownerUrl, appUser: process.env.APP_DB_USER, appPassword: process.env.APP_DB_PASSWORD, migrationsDir: 'drizzle' });
 	await rm(process.env.DATA_DIR ?? '/tmp/ms-data', { recursive: true, force: true });
 	await rm(process.env.BACKUP_DIR ?? '/tmp/ms-backups', { recursive: true, force: true });
+	await rm('/tmp/ms-mail', { recursive: true, force: true });
 
 	const { createServer } = await import('vite');
 	const server = await createServer({

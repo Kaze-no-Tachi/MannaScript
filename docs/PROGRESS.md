@@ -34,8 +34,8 @@ Plan: `docs/PLAN.md`. Run everything with `scripts/test.sh` (needs only Docker) 
 | --- | --- | --- |
 | P1 | Batches and the counter's screen: counted totals first, keyboard entry by envelope with the name shown, loose cash line, balance before close, optional second-counter sign-off at the same screen, locked when closed, Treasurer reopens with a reason, deposit report PDF, counters see only their own open batch | Done |
 | P2 | Noncash gifts (Form 8283 note) and quid pro quo (6115 receipt at the time of the gift, low-cost and token exceptions) | Done |
-| P3 | Year-end statements (IRC 170(f)(8)), January 31 target shown | Next |
-| P4 | Faith promise | |
+| P3 | Year-end statements (IRC 170(f)(8)), January 31 target shown | Done |
+| P4 | Faith promise | Next |
 | P5 | Cutover and polish | |
 
 ## Workflow fixes (prompts/workflow-fixes.md)

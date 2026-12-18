@@ -184,6 +184,7 @@ Giving is recorded by envelope ID in balanced batches, and every gift belongs to
 **Statements**
 
 - Year-end statements for every unit, as PDF for printing and by email where an address exists. Quarterly statements optional.
+- The statements page shows the January 31 target for mailing, with days left, and warns about offerings still open. Each run keeps every statement exactly as issued for reprinting; a unit's page has a statement preview and its issued statements.
 - Statements meet the written acknowledgment rules of IRC 170(f)(8): church name, amount of each cash gift, description of noncash gifts, and the statement that no goods or services were provided other than intangible religious benefits (wording is editable per church).
 - If the church records a gift over $75 that bought something (a banquet ticket), flag it for the quid pro quo disclosure under IRC 6115, and offer a printable receipt with the disclosure as soon as the gift is entered. Insubstantial benefits (Rev. Proc. 90-12: the 2% and low-cost logo item tests, figures adjusted yearly) are not flagged; intangible religious benefits never are.
 
