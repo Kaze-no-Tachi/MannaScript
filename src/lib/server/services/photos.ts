@@ -29,7 +29,8 @@ export async function processImage(input: Buffer) {
 	return { full, thumb };
 }
 
-async function store(file: File) {
+/** Processes and saves an uploaded picture; returns its key. */
+export async function store(file: File) {
 	if (!file || typeof file.arrayBuffer !== 'function') error(400, 'Choose a photo to upload.');
 	if (file.size > MAX_BYTES) error(413, 'That photo is too large (15 MB limit).');
 	if (file.type && !file.type.startsWith('image/')) error(400, 'That file is not a picture.');
@@ -46,7 +47,7 @@ async function store(file: File) {
 	return key;
 }
 
-async function removeFiles(key: string | null) {
+export async function removeFiles(key: string | null) {
 	if (!key) return;
 	await rm(filePath(key, 'full'), { force: true });
 	await rm(filePath(key, 'thumb'), { force: true });

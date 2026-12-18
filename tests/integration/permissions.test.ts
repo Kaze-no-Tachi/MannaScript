@@ -68,6 +68,7 @@ const ROUTES: Entry[] = [
 
 	{ method: 'GET', route: '/api/v1/people', path: () => '/api/v1/people', any: ['people.view', 'people.class', 'people.names'] },
 	{ method: 'POST', route: '/api/v1/people', path: () => '/api/v1/people', any: peopleEdit, body: {} },
+	{ method: 'POST', route: '/api/v1/people/add', path: () => '/api/v1/people/add', any: peopleEdit, body: {} },
 	{ method: 'GET', route: '/api/v1/people/[id]', path: (f) => `/api/v1/people/${f.person}`, any: ['people.view', 'people.class'], scoped: true },
 	{ method: 'PATCH', route: '/api/v1/people/[id]', path: (f) => `/api/v1/people/${f.person}`, any: peopleEdit, body: { firstName: '' } },
 	{ method: 'DELETE', route: '/api/v1/people/[id]', path: () => `/api/v1/people/${NONE}`, any: peopleEdit },

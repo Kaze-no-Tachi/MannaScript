@@ -36,7 +36,7 @@ async function openDialog(page: Page, button: string, dialog: string, exact = fa
 	return dlg;
 }
 
-test('clerk adds a member with a household and a photo', async ({ page }) => {
+test('clerk adds a member received by letter, with a new household and a photo, from one form', async ({ page }) => {
 	const dir = path.join(os.tmpdir(), 'ms-e2e');
 	await mkdir(dir, { recursive: true });
 	const photo = path.join(dir, 'portrait.jpg');
@@ -53,10 +53,13 @@ test('clerk adds a member with a household and a photo', async ({ page }) => {
 	await page.getByLabel('Last name').fill(lastName);
 	await page.getByLabel('Mobile phone').fill('(812) 555-0190');
 	await page.getByLabel('Birth date').fill('1984-03-11');
-	await page.getByLabel('Gender').selectOption('male');
+	await page.getByLabel('Choose one').selectOption('received_letter');
+	await page.getByLabel('Date received').fill('2026-11-08');
+	await page.getByLabel('Business meeting date (optional)').fill('2026-11-04');
+	await page.getByLabel('From which church').fill('Calvary Fictional Baptist Church, Sampleville, KY');
 	await page.getByLabel('Household name').fill(`${lastName} household`);
-	await page.getByLabel('Street').last().fill('12 Sample St');
-	await page.getByLabel('City').last().fill('Sampletown');
+	await page.getByLabel('Street').fill('12 Sample St');
+	await page.getByLabel('City').fill('Sampletown');
 
 	await page.getByLabel('Choose a photo').setInputFiles(photo);
 	await page.getByLabel('Zoom').fill('1.5');
@@ -66,6 +69,9 @@ test('clerk adds a member with a household and a photo', async ({ page }) => {
 	await page.getByRole('button', { name: 'Add person' }).click();
 	await expect(page.getByRole('heading', { name: `Tobias ${lastName}` })).toBeVisible();
 	await expect(page.getByText(`${lastName} household`).first()).toBeVisible();
+	await expect(page.getByText('Received by letter').first()).toBeVisible();
+	await expect(page.getByText('Voted at the business meeting of Nov 4, 2026')).toBeVisible();
+	await expect(page.locator('.chip', { hasText: 'Member' }).first()).toBeVisible();
 	const img = page.getByRole('img', { name: `Tobias ${lastName}` });
 	await expect(img).toHaveAttribute('src', /\/photos\/[0-9a-f-]+/);
 	const src = await img.getAttribute('src');
@@ -73,20 +79,12 @@ test('clerk adds a member with a household and a photo', async ({ page }) => {
 	expect(res.headers()['content-type']).toBe('image/jpeg');
 });
 
-test('clerk records received by letter and a baptism', async ({ page }) => {
+test('clerk records a baptism at another church on the member page', async ({ page }) => {
 	await signIn(page, 'clerk@example.org');
 	await page.goto('/members?q=' + lastName);
 	await page.getByRole('link', { name: `Tobias ${lastName}` }).click();
 
-	const dlg = await openDialog(page, 'Record an event', 'Record an event');
-	await dlg.getByLabel('What happened').selectOption('received_letter');
-	await dlg.getByLabel('Date', { exact: true }).fill('2026-11-08');
-	await dlg.getByLabel('Business meeting date (optional)').fill('2026-11-04');
-	await dlg.getByLabel('From which church').fill('Calvary Fictional Baptist Church, Sampleville, KY');
-	await dlg.getByRole('button', { name: 'Save to the church book' }).click();
 	await expect(page.getByText('Received by letter').first()).toBeVisible();
-	await expect(page.getByText('Voted at the business meeting of Nov 4, 2026')).toBeVisible();
-	await expect(page.locator('.chip', { hasText: 'Member' }).first()).toBeVisible();
 
 	const sp = await openDialog(page, 'Add', 'Add a spiritual record', true);
 	await sp.getByLabel('Record').selectOption('baptism');

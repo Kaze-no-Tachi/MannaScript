@@ -15,6 +15,7 @@ import { fake } from '../helpers/fixtures';
 const EXEMPT: Record<string, string> = {
 	'POST /api/v1/import': 'one audit row per record created or changed plus an import summary (import.test.ts)',
 	'POST /api/v1/import/inspect': 'reads the file only; writes nothing',
+	'POST /api/v1/people/add': 'one audit row for each record it creates: household, person, membership event, baptism (add-person.test.ts)',
 	'POST /api/v1/settings/email/test': 'sends a test message; changes nothing (settings.test.ts)',
 	'POST /api/v1/backups/[name]/restore': 'replaces the data; writes one restore row and keeps later rows (backup.test.ts)'
 };

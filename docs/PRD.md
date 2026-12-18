@@ -129,6 +129,23 @@ The person is the center of the system. Membership, salvation and baptism are da
 - Pictorial directory as PDF, and the in-app directory with photos.
 - Birthdays and anniversaries for the bulletin.
 
+## Visitors and visitation
+
+Members and visitors stay one people table, but get separate pages, so a visitor's path from first visit to joining keeps all of its history on one person.
+
+**Pages**
+
+- **Members:** the church roll only (members and non-resident members). Former members and the deceased are one filter away.
+- **Visitors:** visitors, prospects and attenders, sorted by who needs follow-up. Columns: first visit, times visited, last contact, assigned to, next step. The one-step join form works from here, so a visitor moves to Members with their history intact.
+
+**Visitation records (phase 3)**
+
+- Each contact is logged on the person: date, who went, outcome (visited, not home, left a card, gospel presented, saved, invited to church), a note, and the next step with an optional assignee.
+- Recording "saved" writes the salvation record in the same save (date, place, who led them to the Lord).
+- Visitation notes are visible to anyone who can see people. Only pastoral notes are locked.
+- Dashboard lists: visitors not contacted in 7 days; saved but not yet baptized.
+- Bus riders and new Sunday school enrollees can show up on the Visitors page as prospects later.
+
 ## Giving
 
 Giving is recorded by envelope ID in balanced batches, and every gift belongs to a giving unit, which is what the year-end statement is addressed to.
@@ -186,7 +203,7 @@ Sunday school ships in phase 2 because it depends on a clean people list; the ot
 
 - Service attendance: Sunday morning, Sunday evening, Wednesday, special meetings.
 - Bus routes: riders, captains, and Sunday ridership.
-- Visitation and soul-winning: assignments, follow-up, and salvations recorded straight into the person’s spiritual record.
+- Visitation: moved to phase 3 (see Visitors and visitation).
 - Member self-service: directory, update own contact info, view own giving.
 - Prayer list integration with Without Ceasing.
 
@@ -234,8 +251,8 @@ Membership, access control and giving records come first because everything else
 
 1. **Phase 1, the church book:** ACL and audit log, people, households, relationships, photos, membership events, spiritual records, directory, imports, giving records (giving units, envelope IDs, funds, imported giving history, giving history and fund reports), Docker packaging and backups.
 2. **Phase 2, giving entry:** batch entry, year-end statements, faith promise. Goes live as soon as it is ready, mid-year if needed: at cutover, import year-to-date giving from Servant Keeper so the year’s statements still come from MannaScript alone.
-3. **Phase 3, Sunday school:** classes, enrollment, attendance, attendance board.
-4. **Phase 4, outreach and members:** service attendance, bus routes, visitation, member self-service, hosted offering at scale, and a mobile app if churches ask for one.
+3. **Phase 3, Sunday school and visitation:** classes, enrollment, attendance, attendance board; visitation records and the visitor follow-up lists.
+4. **Phase 4, outreach and members:** service attendance, bus routes, member self-service, hosted offering at scale, and a mobile app if churches ask for one.
 
 **Decisions**
 

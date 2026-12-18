@@ -14,8 +14,10 @@ export async function call<T = any>(method: string, url: string, body?: unknown)
 	});
 	const data = await res.json().catch(() => ({}));
 	if (!res.ok) {
-		const detail = data.issues?.length ? ' ' + data.issues.map((i: { path: string; message: string }) => `${i.path}: ${i.message}`).join('; ') : '';
-		throw new ApiError((data.error ?? 'Something went wrong.') + detail, res.status, data.issues ?? []);
+		// Plain words only: field messages, never internal field names.
+		const issues: { path: string; message: string }[] = data.issues ?? [];
+		const message = issues.length ? [...new Set(issues.map((i) => i.message))].join(' ') : (data.error ?? 'Something went wrong.');
+		throw new ApiError(message, res.status, issues);
 	}
 	return data as T;
 }
@@ -23,4 +25,11 @@ export async function call<T = any>(method: string, url: string, body?: unknown)
 /** Turns a form into a plain object; empty strings stay empty so the server can treat them as "clear". */
 export function formObject(form: HTMLFormElement): Record<string, string> {
 	return Object.fromEntries([...new FormData(form).entries()].map(([k, v]) => [k, String(v)]));
+}
+
+/** The first message for a field (or any of its sub-fields) from an ApiError, for showing next to that field. */
+export function fieldError(e: unknown, ...paths: string[]): string {
+	if (!(e instanceof ApiError)) return '';
+	const hit = e.issues.find((i) => paths.some((p) => i.path === p || i.path.startsWith(p + '.')));
+	return hit?.message ?? '';
 }

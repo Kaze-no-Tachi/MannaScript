@@ -37,3 +37,18 @@ Plan: `docs/PLAN.md`. Run everything with `scripts/test.sh` (needs only Docker) 
 | P3 | Year-end statements (IRC 170(f)(8)), January 31 target shown | |
 | P4 | Faith promise | |
 | P5 | Cutover and polish | |
+
+## Workflow fixes (prompts/workflow-fixes.md)
+
+| # | Group | Status |
+| --- | --- | --- |
+| 1 | Add a person and their membership in one step | Done |
+| 2 | Shorter add form | Done |
+| 3 | Baptized elsewhere: accepted or needs baptism here | |
+| 4 | Gift entry: fewer keystrokes, no wrong method | |
+| 5 | Totals count only closed offerings and imported history | |
+| 6 | No one-click deletes in giving history | |
+| 7 | Remove stale phase 2 wording | |
+| 8 | One Giving section, simpler dashboard | |
+| 9 | Every name is a link | |
+| 10 | Small fixes | |
