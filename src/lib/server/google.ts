@@ -8,8 +8,9 @@
  * - The first Google sign-in connects Google to the account. After the user or an administrator
  *   disconnects it, Google sign-in stays off for that account until the user connects again from
  *   Settings > My account.
- * - The church's two-factor policy still applies: a user who must use two-factor enters their
- *   authenticator code after Google (the session waits, with nothing open, until they do).
+ * - Two-factor still applies: anyone with an authenticator turned on enters its code after Google,
+ *   whatever the church's policy (the session waits, with nothing open, until they do), just as after
+ *   a password. Someone the policy requires to use two-factor who has not set it up is sent to set it up.
  *
  * GOOGLE_AUTH_URL, GOOGLE_TOKEN_URL and GOOGLE_USERINFO_URL exist for tests (a mock Google); leave them unset.
  */
@@ -21,8 +22,6 @@ import { audit } from './audit';
 import { config } from './config';
 import { logSignIn, safeNext } from './signin';
 import { startSession } from './sessions';
-import { getTwoFactorPolicy, twoFactorRequiredFor } from './services/securityPolicy';
-import { hasGivingPermission, type Permission } from '$lib/permissions';
 import type { Actor } from './actor';
 
 const env = (k: string) => (process.env[k] ?? '').trim();
@@ -96,11 +95,6 @@ async function exchange(code: string, verifier: string) {
 	return { sub: String(info.sub), email: String(info.email).toLowerCase(), verified: info.email_verified === true || info.email_verified === 'true' };
 }
 
-async function seesGiving(userId: string) {
-	const rows = await db.execute<{ permissions: string[] }>(sql`select r.permissions from user_role ur join role r on r.id = ur.role_id where ur.user_id = ${userId}`);
-	return hasGivingPermission(new Set(rows.rows.flatMap((r) => r.permissions) as Permission[]));
-}
-
 /** Google came back. Returns where to send the browser. */
 export async function finishGoogle(event: RequestEvent, actor: Actor | null): Promise<string> {
 	const id = event.cookies.get(STATE_COOKIE);
@@ -136,8 +130,9 @@ export async function finishGoogle(event: RequestEvent, actor: Actor | null): Pr
 		return '/sign-in?google=unknown';
 	}
 	if (!linked) await db.insert(schema.account).values({ id: randomUUID(), userId: u.id, providerId: 'google', accountId: info.sub });
-	const required = twoFactorRequiredFor(await getTwoFactorPolicy(), u.twoFactorRequired, await seesGiving(u.id));
-	const pending = required && Boolean(u.twoFactorEnabled);
+	// Anyone with an authenticator turned on enters its code after Google, whatever the church's policy,
+	// as they do after a password. (Someone the policy requires to set one up is sent to set it up.)
+	const pending = Boolean(u.twoFactorEnabled);
 	await startSession(event, u.id, 'google', { secondFactorPending: pending });
 	if (pending) {
 		await logSignIn(event, true, { id: u.id, name: u.name }, { email: info.email, method: 'google', twoFactor: 'pending' });

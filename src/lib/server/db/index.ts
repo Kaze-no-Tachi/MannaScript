@@ -2,6 +2,7 @@ import pg from 'pg';
 import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres';
 import * as schema from './schema';
 import { config } from '../config';
+import { sessionOptions } from './timezone';
 
 // DATE columns come back as 'YYYY-MM-DD' strings, never as JS Dates shifted by time zone.
 pg.types.setTypeParser(1082, (v) => v);
@@ -14,7 +15,8 @@ const g = globalThis as unknown as { __msPool?: pg.Pool; __msDb?: DB };
 
 export function getPool(): pg.Pool {
 	if (!g.__msPool) {
-		g.__msPool = new pg.Pool({ connectionString: config.databaseUrl, max: 10 });
+		// The session runs in the church's time zone (TZ), so current_date and now()::date agree with today().
+		g.__msPool = new pg.Pool({ connectionString: config.databaseUrl, max: 10, options: sessionOptions() });
 		g.__msPool.on('error', (err) => console.error('[db] idle client error', err.message));
 	}
 	return g.__msPool;

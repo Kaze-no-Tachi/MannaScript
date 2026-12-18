@@ -8,6 +8,8 @@ The shape of it:
 - MannaScript does its own sign-in (password, passkeys, optional Google, two-factor). Cloudflare Access protects **SSH and admin tools only**, never the app.
 - Backups are made every night, encrypted on the server with a public key, and copied to R2 or B2. The private key lives offline.
 
+> **On Dokploy instead?** Dokploy brings its own Traefik, so skip the tunnel profile: give the `app` service a domain on port 3000 in Dokploy and set `TRUSTED_PROXY=traefik` (it trusts the `dokploy-traefik` container; see "Dokploy (or your own Traefik)" in the README). Keep Cloudflare's proxy off (DNS only) for MannaScript's hostname, or MannaScript sees Cloudflare's addresses instead of visitors'.
+
 Throughout, replace `book.example-church.org` with the church's address and `example-church.org` with its domain.
 
 > **What was checked, and what was not.** The scripts this runbook uses were run on Docker while writing it: `scripts/drill-offsite-restore.sh` makes a real encrypted backup, sends it to an S3 stand-in, deletes the stack's volumes and restores with `scripts/restore-offsite.sh` (same people count after); `scripts/drill-update-rollback.sh` runs `deploy/update.sh` and `deploy/rollback.sh` on a scratch clone (new image, healthy, then the old image and the pre-update data). `docker compose config` was checked with and without the tunnel profile. The cloud-init file was checked for YAML syntax only. The steps in the Cloudflare and Google consoles, and a full walk-through on a fresh VM, still have to be done by hand (see docs/PROGRESS.md).

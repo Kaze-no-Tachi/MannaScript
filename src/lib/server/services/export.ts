@@ -10,7 +10,7 @@ import { readdir } from 'node:fs/promises';
 import path from 'node:path';
 import { Readable } from 'node:stream';
 import { db } from '../db';
-import { audit, GIVING_ENTITIES } from '../audit';
+import { audit, auditVisible } from '../audit';
 import { can, requireAny, type Actor } from '../actor';
 import { config } from '../config';
 
@@ -54,8 +54,9 @@ export function exportPlan(actor: Actor) {
 		);
 	}
 	if (can(actor, 'audit.view')) {
-		const hidden = ['pastoral_note', ...(can(actor, 'giving.view') ? [] : GIVING_ENTITIES), ...(can(actor, 'spiritual.view') ? [] : ['spiritual_record'])];
-		t.push({ file: 'audit_log.csv', query: sql`select * from audit_log where entity not in (${sql.join(hidden.map((h) => sql`${h}`), sql`, `)}) order by id` });
+		// Pastoral notes are never exported, whoever asks.
+		const visible = auditVisible(actor, ['pastoral_note']);
+		t.push({ file: 'audit_log.csv', query: sql`select * from audit_log where ${visible ?? sql`true`} order by id` });
 	}
 	return t;
 }
