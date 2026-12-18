@@ -1,0 +1,20 @@
+:root {
+  --ms-ink-blue: #1F4E79;
+  --ms-deep-ink: #14304D;
+  --ms-manna-gold: #B07A1F;
+  --ms-gold-light: #D9A441;
+  --ms-gold-text: #8A5E12;
+  --ms-parchment: #F7F3EA;
+  --ms-slate: #1B2430;
+  --ms-muted: #5B6573;
+  --ms-line: #E3E6EB;
+  --ms-app-bg: #F7F8FA;
+  --ms-accent-tint: #E8EFF7;
+  --ms-good: #2F6B3F;      --ms-good-bg: #E6F2E9;
+  --ms-warn: #7A4F00;      --ms-warn-bg: #FBF1DC;
+  --ms-neutral: #3A4350;   --ms-neutral-bg: #EEF0F3;
+  --ms-font-brand: 'Libre Caslon Text', Georgia, serif;
+  --ms-font-ui: Inter, system-ui, sans-serif;
+  --ms-radius-control: 8px;
+  --ms-radius-card: 12px;
+}

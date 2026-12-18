@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Member profile</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Libre+Caslon+Text:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#1F4E79}a:hover{color:#163A5C}
+.nav a{display:flex;align-items:center;padding:9px 12px;border-radius:8px;color:#3A4350;text-decoration:none;font-size:14px;font-weight:500}
+.nav a:hover{background:#EEF2F7;color:#1B2430}
+.card{background:#fff;border:1px solid #E3E6EB;border-radius:12px;padding:20px;box-sizing:border-box}
+.chip{display:inline-block;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
+.av{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;flex:none}
+.lbl{font-size:12px;font-weight:600;color:#5B6573;margin:0 0 4px}
+</style>
+</head>
+<body>
+<div style="min-height: 100vh; display: flex; flex-wrap: wrap; background: #F7F8FA; font-family: Inter, system-ui, sans-serif; color: #1B2430">
+<aside style="flex: 1 1 220px; max-width: 260px; background: #FFFFFF; border-right: 1px solid #E3E6EB; padding: 20px 14px; box-sizing: border-box; display: flex; flex-direction: column; gap: 22px">
+<div style="display: flex; align-items: center; gap: 10px; padding: 4px 8px">
+<svg viewBox="0 0 120 120" width="34" height="34" aria-hidden="true"><path d="M12 38c17-7 33-6 48 4v56c-15-10-31-11-48-4z" fill="none" stroke="#1F4E79" stroke-width="8" stroke-linejoin="round"></path><path d="M108 38c-17-7-33-6-48 4v56c15-10 31-11 48-4z" fill="none" stroke="#1F4E79" stroke-width="8" stroke-linejoin="round"></path><circle cx="60" cy="20" r="10" fill="#B07A1F"></circle></svg>
+<div><div style="font-family: 'Libre Caslon Text', Georgia, serif; font-size: 19px; color: #14304D; line-height: 1.15">Manna<em style="font-style: italic; color: #1F4E79">Script</em></div><div style="font-size: 12px; color: #5B6573">Maranatha</div></div>
+</div>
+<nav class="nav" aria-label="Main" style="display: flex; flex-direction: column; gap: 2px">
+<a href="#">Dashboard</a>
+<a href="members.html" aria-current="page" style="background: #E8EFF7; color: #1F4E79; font-weight: 600">Members</a>
+<a href="#">Households</a>
+<a href="#">Church roll</a>
+<a href="#">Spiritual records</a>
+<a href="#">Reports</a>
+<a href="#">Import</a>
+<a href="#">Settings</a>
+</nav>
+<div style="margin-top: auto; display: flex; align-items: center; gap: 10px; padding: 10px 8px; border-top: 1px solid #EEF0F3">
+<div class="av" style="background: #EEF0F3; color: #3A4350">CL</div>
+<div><div style="font-size: 13px; font-weight: 600">Church clerk</div><div style="font-size: 12px; color: #5B6573">Clerk role</div></div>
+</div>
+</aside>
+<main style="flex: 999 1 560px; min-width: 0; padding: 24px 36px 40px; box-sizing: border-box; display: flex; flex-direction: column; gap: 20px">
+<a href="members.html" style="font-size: 14px; font-weight: 500; text-decoration: none; align-self: flex-start">Back to Members</a>
+<div class="card" style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px; padding: 24px">
+<div style="display: flex; align-items: center; gap: 18px">
+<div aria-hidden="true" style="width: 76px; height: 76px; border-radius: 50%; background: #E8EFF7; color: #1F4E79; display: flex; align-items: center; justify-content: center; font-size: 26px; font-weight: 700">MS</div>
+<div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px"><h1 style="margin: 0; font-size: 28px; font-weight: 700; letter-spacing: -0.01em">Mary Smith</h1><span class="chip" style="background: #E6F2E9; color: #2F6B3F">Member</span><span class="chip" style="background: #FBF1DC; color: #7A4F00">Sample data</span></div>
+<p style="margin: 6px 0 0; font-size: 14px; color: #5B6573">Smith household · Member since Mar 9, 2014 · Born Apr 22, 1975</p>
+</div>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 10px">
+<a href="#" style="display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border-radius: 8px; border: 1px solid #D5DAE1; background: #FFFFFF; color: #1B2430; text-decoration: none; font-size: 14px; font-weight: 600">Edit</a>
+<a href="#" style="display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border-radius: 8px; border: 1px solid #D5DAE1; background: #FFFFFF; color: #1B2430; text-decoration: none; font-size: 14px; font-weight: 600">Letter of transfer</a>
+<a href="#" style="display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border-radius: 8px; background: #1F4E79; color: #FFFFFF; text-decoration: none; font-size: 14px; font-weight: 600">Record an event</a>
+</div>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+<div style="flex: 1 1 300px; display: flex; flex-direction: column; gap: 20px; min-width: 0">
+<section class="card" aria-labelledby="contact-h">
+<h2 id="contact-h" style="margin: 0 0 16px; font-size: 16px; font-weight: 700">Contact</h2>
+<div style="display: flex; flex-direction: column; gap: 14px; font-size: 14px">
+<div><p class="lbl">Mobile</p><div>(812) 555-0142</div></div>
+<div><p class="lbl">Email</p><div>mary.smith@example.com</div></div>
+<div><p class="lbl">Address (from household)</p><div>1408 Elm St, Evansville, IN 47710</div></div>
+</div>
+</section>
+<section class="card" aria-labelledby="family-h">
+<h2 id="family-h" style="margin: 0 0 4px; font-size: 16px; font-weight: 700">Family</h2>
+<p style="margin: 0 0 14px; font-size: 13px; color: #5B6573">Smith household</p>
+<div style="display: flex; flex-direction: column; gap: 12px; font-size: 14px">
+<div style="display: flex; align-items: center; gap: 10px"><div class="av" style="background: #E8EFF7; color: #1F4E79">JS</div><div><div style="font-weight: 600">John Smith</div><div style="font-size: 12px; color: #5B6573">Husband · Head of household</div></div></div>
+<div style="display: flex; align-items: center; gap: 10px"><div class="av" style="background: #E8EFF7; color: #1F4E79">AS</div><div><div style="font-weight: 600">Anna Smith</div><div style="font-size: 12px; color: #5B6573">Daughter · Attender</div></div></div>
+</div>
+<div style="border-top: 1px solid #EEF0F3; margin: 16px 0 12px"></div>
+<p class="lbl">Other households</p>
+<div style="display: flex; flex-direction: column; gap: 12px; font-size: 14px; margin-top: 8px">
+<div style="display: flex; align-items: center; gap: 10px"><div class="av" style="background: #F7EDE6; color: #7A3E12">RH</div><div><div style="font-weight: 600">Ruth Hale</div><div style="font-size: 12px; color: #5B6573">Mother · Hale household</div></div></div>
+<div style="display: flex; align-items: center; gap: 10px"><div class="av" style="background: #EFE9F7; color: #4E3A79">PS</div><div><div style="font-weight: 600">Peter Smith</div><div style="font-size: 12px; color: #5B6573">Son · Moved out 2023</div></div></div>
+</div>
+<a href="#" style="display: inline-block; margin-top: 16px; font-size: 14px; font-weight: 600; text-decoration: none">Add family link</a>
+</section>
+</div>
+<div style="flex: 2 1 480px; display: flex; flex-direction: column; gap: 20px; min-width: 0">
+<section class="card" aria-labelledby="book-h">
+<h2 id="book-h" style="margin: 0 0 4px; font-size: 16px; font-weight: 700">Church book</h2>
+<p style="margin: 0 0 18px; font-size: 13px; color: #5B6573">Membership events, newest first</p>
+<div style="display: flex; flex-direction: column; gap: 0">
+<div style="display: flex; gap: 14px">
+<div style="display: flex; flex-direction: column; align-items: center"><div style="width: 12px; height: 12px; border-radius: 50%; background: #2F6B3F; margin-top: 4px"></div><div style="flex: 1; width: 2px; background: #E3E6EB; margin: 4px 0"></div></div>
+<div style="padding-bottom: 20px">
+<div style="font-size: 15px; font-weight: 600">Received by letter</div>
+<div style="font-size: 14px; color: #3A4350; margin-top: 2px">Mar 9, 2014 · From Calvary Baptist Church, Henderson, KY</div>
+<div style="font-size: 13px; color: #5B6573; margin-top: 2px">Voted at the business meeting of Mar 5, 2014</div>
+</div>
+</div>
+<div style="display: flex; gap: 14px">
+<div style="display: flex; flex-direction: column; align-items: center"><div style="width: 12px; height: 12px; border-radius: 50%; background: #9AA3AE; margin-top: 4px"></div></div>
+<div>
+<div style="font-size: 15px; font-weight: 600">Requested letter from former church</div>
+<div style="font-size: 14px; color: #3A4350; margin-top: 2px">Feb 16, 2014 · Came forward for membership; letter requested</div>
+</div>
+</div>
+</div>
+</section>
+<section class="card" aria-labelledby="spirit-h">
+<h2 id="spirit-h" style="margin: 0 0 16px; font-size: 16px; font-weight: 700">Spiritual records</h2>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px">
+<div style="border: 1px solid #EEF0F3; border-radius: 10px; padding: 16px">
+<p class="lbl">Salvation</p>
+<div style="font-size: 15px; font-weight: 600">Jul 18, 1996</div>
+<div style="font-size: 14px; color: #3A4350; margin-top: 4px">Revival meeting, Calvary Baptist Church</div>
+<div style="font-size: 13px; color: #5B6573; margin-top: 4px">Led to the Lord by Bro. James Hale</div>
+</div>
+<div style="border: 1px solid #EEF0F3; border-radius: 10px; padding: 16px">
+<p class="lbl">Baptism</p>
+<div style="font-size: 15px; font-weight: 600">Aug 4, 1996</div>
+<div style="font-size: 14px; color: #3A4350; margin-top: 4px">Calvary Baptist Church, Henderson, KY</div>
+<div style="font-size: 13px; color: #5B6573; margin-top: 4px">Baptized by Pastor R. Wells</div>
+</div>
+</div>
+</section>
+<section class="card" aria-labelledby="notes-h" style="background: #FAFBFC">
+<div style="display: flex; align-items: center; gap: 10px">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5B6573" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg>
+<h2 id="notes-h" style="margin: 0; font-size: 16px; font-weight: 700">Pastoral notes</h2>
+</div>
+<p style="margin: 8px 0 0; font-size: 14px; color: #5B6573">Only the Pastor role can see these notes.</p>
+</section>
+<p style="margin: 0; font-size: 13px; color: #5B6573">Last changed Dec 12, 2026 by Church clerk. <a href="#" style="font-weight: 600; text-decoration: none">View history</a></p>
+</div>
+</div>
+</main>
+</div>
+</body>
+</html>

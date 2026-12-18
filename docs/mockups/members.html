@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Members list</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Libre+Caslon+Text:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#1F4E79}a:hover{color:#163A5C}
+.nav a{display:flex;align-items:center;padding:9px 12px;border-radius:8px;color:#3A4350;text-decoration:none;font-size:14px;font-weight:500}
+.nav a:hover{background:#EEF2F7;color:#1B2430}
+.t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip;border:1px solid #E3E6EB;border-radius:10px;background:#fff;font-size:14px}
+.t th{text-align:left;font-size:12px;font-weight:600;color:#5B6573;padding:10px 14px;background:#FAFBFC;border-bottom:1px solid #E3E6EB}
+.t td{padding:12px 14px;border-bottom:1px solid #EEF0F3;vertical-align:middle;color:#1B2430}
+.t tbody th{background:#fff;font-size:14px;color:#1B2430}
+.t tbody tr:last-child td{border-bottom:none}
+.chip{display:inline-block;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
+.av{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;flex:none}
+.pill{padding:7px 14px;border-radius:999px;border:1px solid #D5DAE1;background:#fff;font:500 13px Inter,system-ui,sans-serif;color:#3A4350;cursor:pointer;min-height:36px}
+</style>
+</head>
+<body>
+<div style="min-height: 100vh; display: flex; flex-wrap: wrap; background: #F7F8FA; font-family: Inter, system-ui, sans-serif; color: #1B2430">
+<aside style="flex: 1 1 220px; max-width: 260px; background: #FFFFFF; border-right: 1px solid #E3E6EB; padding: 20px 14px; box-sizing: border-box; display: flex; flex-direction: column; gap: 22px">
+<div style="display: flex; align-items: center; gap: 10px; padding: 4px 8px">
+<svg viewBox="0 0 120 120" width="34" height="34" aria-hidden="true"><path d="M12 38c17-7 33-6 48 4v56c-15-10-31-11-48-4z" fill="none" stroke="#1F4E79" stroke-width="8" stroke-linejoin="round"></path><path d="M108 38c-17-7-33-6-48 4v56c15-10 31-11 48-4z" fill="none" stroke="#1F4E79" stroke-width="8" stroke-linejoin="round"></path><circle cx="60" cy="20" r="10" fill="#B07A1F"></circle></svg>
+<div><div style="font-family: 'Libre Caslon Text', Georgia, serif; font-size: 19px; color: #14304D; line-height: 1.15">Manna<em style="font-style: italic; color: #1F4E79">Script</em></div><div style="font-size: 12px; color: #5B6573">Maranatha</div></div>
+</div>
+<nav class="nav" aria-label="Main" style="display: flex; flex-direction: column; gap: 2px">
+<a href="#">Dashboard</a>
+<a href="members.html" aria-current="page" style="background: #E8EFF7; color: #1F4E79; font-weight: 600">Members</a>
+<a href="#">Households</a>
+<a href="#">Church roll</a>
+<a href="#">Spiritual records</a>
+<a href="#">Reports</a>
+<a href="#">Import</a>
+<a href="#">Settings</a>
+</nav>
+<div style="margin-top: auto; display: flex; align-items: center; gap: 10px; padding: 10px 8px; border-top: 1px solid #EEF0F3">
+<div class="av" style="background: #EEF0F3; color: #3A4350">CL</div>
+<div><div style="font-size: 13px; font-weight: 600">Church clerk</div><div style="font-size: 12px; color: #5B6573">Clerk role</div></div>
+</div>
+</aside>
+<main style="flex: 999 1 560px; min-width: 0; padding: 28px 36px 40px; box-sizing: border-box; display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px">
+<div>
+<div style="display: flex; align-items: center; gap: 10px"><h1 style="margin: 0; font-size: 28px; font-weight: 700; letter-spacing: -0.01em">Members</h1><span class="chip" style="background: #FBF1DC; color: #7A4F00">Sample data</span></div>
+<p style="margin: 6px 0 0; color: #5B6573; font-size: 14px">The church roll and everyone else the church keeps a record of.</p>
+</div>
+<div style="display: flex; gap: 10px; flex-wrap: wrap">
+<a href="#" style="display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border-radius: 8px; border: 1px solid #D5DAE1; background: #FFFFFF; color: #1B2430; text-decoration: none; font-size: 14px; font-weight: 600">Import from Servant Keeper</a>
+<a href="#" style="display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border-radius: 8px; background: #1F4E79; color: #FFFFFF; text-decoration: none; font-size: 14px; font-weight: 600">Add member</a>
+</div>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center">
+<label for="search" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Search people</label>
+<div style="flex: 1 1 280px; max-width: 420px; display: flex; align-items: center; gap: 8px; background: #FFFFFF; border: 1px solid #D5DAE1; border-radius: 8px; padding: 0 12px; min-height: 40px">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5B6573" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
+<input id="search" type="search" placeholder="Search by name, household or phone" style="border: none; outline: none; flex: 1; font: 14px Inter, system-ui, sans-serif; color: #1B2430; background: transparent; min-width: 0">
+</div>
+<div role="group" aria-label="Status" style="display: flex; flex-wrap: wrap; gap: 8px">
+<button class="pill" aria-pressed="true" style="background: #1F4E79; border-color: #1F4E79; color: #FFFFFF">All</button>
+<button class="pill" aria-pressed="false">Members</button>
+<button class="pill" aria-pressed="false">Non-resident</button>
+<button class="pill" aria-pressed="false">Attenders</button>
+<button class="pill" aria-pressed="false">Visitors</button>
+<button class="pill" aria-pressed="false">Former and deceased</button>
+</div>
+</div>
+<div style="overflow-x: auto">
+<table class="t" style="min-width: 860px">
+<thead>
+<tr>
+<th scope="col" style="width: 24%">Name</th>
+<th scope="col" style="width: 16%">Household</th>
+<th scope="col" style="width: 13%">Status</th>
+<th scope="col" style="width: 22%">Received</th>
+<th scope="col" style="width: 12%">Baptized</th>
+<th scope="col" style="width: 13%">Phone</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th scope="row" style="text-align: left; font-weight: 600; padding: 12px 14px; border-bottom: 1px solid #EEF0F3"><div style="display: flex; align-items: center; gap: 10px"><div class="av" style="background: #E8EFF7; color: #1F4E79">MS</div><a href="member-profile.html" style="font-weight: 600; text-decoration: none">Mary Smith</a></div></th>
+<td>Smith household</td>
+<td><span class="chip" style="background: #E6F2E9; color: #2F6B3F">Member</span></td>
+<td><div>Mar 9, 2014</div><div style="font-size: 12px; color: #5B6573">By letter</div></td>
+<td>Yes</td>
+<td>(812) 555-0142</td>
+</tr>
+<tr>
+<th scope="row" style="text-align: left; font-weight: 600; padding: 12px 14px; border-bottom: 1px solid #EEF0F3"><div style="display: flex; align-items: center; gap: 10px"><div class="av" style="background: #E8EFF7; color: #1F4E79">JS</div><span>John Smith</span></div></th>
+<td>Smith household</td>
+<td><span class="chip" style="background: #E6F2E9; color: #2F6B3F">Member</span></td>
+<td><div>Mar 9, 2014</div><div style="font-size: 12px; color: #5B6573">By letter</div></td>
+<td>Yes</td>
+<td>(812) 555-0141</td>
+</tr>
+<tr>
+<th scope="row" style="text-align: left; font-weight: 600; padding: 12px 14px; border-bottom: 1px solid #EEF0F3"><div style="display: flex; align-items: center; gap: 10px"><div class="av" style="background: #EFE9F7; color: #4E3A79">CT</div><span>Caleb Turner</span></div></th>
+<td>Turner household</td>
+<td><span class="chip" style="background: #E6F2E9; color: #2F6B3F">Member</span></td>
+<td><div>Jun 2, 2019</div><div style="font-size: 12px; color: #5B6573">By experience and baptism</div></td>
+<td>Yes</td>
+<td>(812) 555-0187</td>
+</tr>
+<tr>
+<th scope="row" style="text-align: left; font-weight: 600; padding: 12px 14px; border-bottom: 1px solid #EEF0F3"><div style="display: flex; align-items: center; gap: 10px"><div class="av" style="background: #F7EDE6; color: #7A3E12">RH</div><span>Ruth Hale</span></div></th>
+<td>Hale household</td>
+<td><span class="chip" style="background: #E8EFF7; color: #1F4E79">Non-resident</span></td>
+<td><div>Aug 14, 2005</div><div style="font-size: 12px; color: #5B6573">By statement</div></td>
+<td>Yes</td>
+<td>(270) 555-0119</td>
+</tr>
+<tr>
+<th scope="row" style="text-align: left; font-weight: 600; padding: 12px 14px; border-bottom: 1px solid #EEF0F3"><div style="display: flex; align-items: center; gap: 10px"><div class="av" style="background: #E6F2E9; color: #2F6B3F">DO</div><span>Daniel Ortiz</span></div></th>
+<td>Ortiz household</td>
+<td><span class="chip" style="background: #EEF0F3; color: #3A4350">Attender</span></td>
+<td><div style="color: #5B6573">Not a member</div><div style="font-size: 12px; color: #5B6573">Saved Oct 18, 2026</div></td>
+<td><span class="chip" style="background: #FBF1DC; color: #7A4F00">Not yet</span></td>
+<td>(812) 555-0163</td>
+</tr>
+<tr>
+<th scope="row" style="text-align: left; font-weight: 600; padding: 12px 14px; border-bottom: 1px solid #EEF0F3"><div style="display: flex; align-items: center; gap: 10px"><div class="av" style="background: #E6F2E9; color: #2F6B3F">GO</div><span>Grace Ortiz</span></div></th>
+<td>Ortiz household</td>
+<td><span class="chip" style="background: #EEF0F3; color: #3A4350">Visitor</span></td>
+<td><div style="color: #5B6573">Not a member</div><div style="font-size: 12px; color: #5B6573">First visit Nov 2, 2026</div></td>
+<td style="color: #5B6573">Unknown</td>
+<td>(812) 555-0164</td>
+</tr>
+<tr>
+<th scope="row" style="text-align: left; font-weight: 600; padding: 12px 14px; border-bottom: 1px solid #EEF0F3"><div style="display: flex; align-items: center; gap: 10px"><div class="av" style="background: #EFE9F7; color: #4E3A79">HB</div><span>Harold Benton</span></div></th>
+<td>Benton household</td>
+<td><span class="chip" style="background: #E6F2E9; color: #2F6B3F">Member</span></td>
+<td><div>Jan 11, 1987</div><div style="font-size: 12px; color: #5B6573">By experience and baptism</div></td>
+<td>Yes</td>
+<td>(812) 555-0108</td>
+</tr>
+<tr>
+<th scope="row" style="text-align: left; font-weight: 600; padding: 12px 14px"><div style="display: flex; align-items: center; gap: 10px"><div class="av" style="background: #EEF0F3; color: #3A4350">EB</div><span>Esther Benton</span></div></th>
+<td>Benton household</td>
+<td><span class="chip" style="background: #EEF0F3; color: #3A4350">Deceased</span></td>
+<td><div>Jan 11, 1987</div><div style="font-size: 12px; color: #5B6573">Dismissed by death, Feb 3, 2025</div></td>
+<td>Yes</td>
+<td style="color: #5B6573">None</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p style="margin: 0; font-size: 13px; color: #5B6573">Giving columns never appear here: the Clerk role has no giving permission.</p>
+</main>
+</div>
+</body>
+</html>

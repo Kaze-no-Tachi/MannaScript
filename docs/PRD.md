@@ -1,0 +1,257 @@
+# MannaScript PRD
+
+Dec 17, 2026 · Jeremy Roman
+
+## Overview
+
+MannaScript is a web-based church management system that keeps the church book: the membership roll, salvation and baptism records, giving by envelope number, and Sunday school. A church can self-host it in Docker or let us host it.
+
+**Problem.** Small churches are stuck between Servant Keeper-style Windows desktop software and cloud ChMS products built for large churches (small groups, kiosks, worship planning). What a church of 50 to 500 actually needs is an accurate roll, a clerk-friendly record of how each member was received and dismissed, clean giving records, and year-end statements, without handing member and giving data to a vendor they don’t know.
+
+**Primary users.** Church clerk, treasurer or financial secretary, counters, pastor, Sunday school superintendent and teachers. Members get directory access in a later phase.
+
+**Positioning.** The church book, kept the way Baptist clerks have always kept it, on a modern web app the church can run on its own server. The name ties to Exodus 16:32-33: the omer of manna laid up “to be kept for your generations.”
+
+## Goals and non-goals
+
+Version 1 succeeds when a church can retire its paper church book or Servant Keeper and run membership and giving in MannaScript alone.
+
+**Goals for v1**
+
+1. A clerk can add a new member, with household, photo, and how they were received, in under 2 minutes.
+2. A counter can enter a Sunday’s envelopes in one sitting from the keyboard, and the batch must balance to the deposit before it closes.
+3. The treasurer can produce year-end contribution statements for every giving unit in one run.
+4. Self-host is one `docker compose up`, with backups on by default.
+5. Import from Servant Keeper exports and CSV, so no church re-keys its roll.
+6. Giving amounts are never visible to anyone without a giving permission.
+
+**Not in v1**
+
+- Online giving or card processing (record gifts only)
+- Check-in kiosks and child security labels
+- Worship and service planning
+- Church website (Tentmaker covers this)
+- General ledger or fund accounting beyond contribution records
+- Bulk email and SMS campaigns
+
+## Deployment
+
+One codebase ships two ways: a self-hosted Docker stack and a hosted instance we run. Mobile is a low priority.
+
+**Self-hosted (Docker)**
+
+- `docker-compose.yml` with two services: the app container and Postgres. Photos and backups live on named volumes.
+- All config through environment variables (base URL, SMTP, backup target). SMTP is optional; without it, password resets go through an admin-generated reset link.
+- Database migrations run automatically on container start. Updating is `docker compose pull && docker compose up -d`.
+- Nightly backup on by default: a Postgres dump plus a photo archive to the backup volume, with an optional S3-compatible target (Backblaze B2, Cloudflare R2). Keep 30 days.
+- One-click restore from the admin screen, plus a full export (CSV and photos as a zip) so a church can always leave with its data.
+- Runs on a small VPS or a church office mini PC; target footprint under 1 GB RAM.
+
+**Hosted**
+
+- Same image, run by us. Each church gets its own database for clean isolation and easy export or hand-off to self-hosting.
+- Hosted adds managed backups, TLS, and email delivery.
+
+**Mobile**
+
+- Low priority. v1 is a responsive web app that works in a phone or tablet browser; no PWA or native app work is scheduled.
+- If mobile moves up later, the API is designed so a PWA or native app needs no backend changes.
+
+**Sign-in**
+
+- Email and password with TOTP two-factor; two-factor is required for any role that can see giving.
+- Session timeout configurable per role; giving roles default to 30 minutes idle.
+
+## Access control (ACL)
+
+Access is role-based, built from granular permissions, and enforced at the API layer so the web app, PWA, exports and reports all obey the same rules. Built-in roles cover most churches; an admin can clone one into a custom role.
+
+| Role | Members | Spiritual records | Pastoral notes | Giving entry | Giving history and statements | Sunday school | Users and settings |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Administrator | Edit | Edit | None | None | None | Edit | Edit |
+| Pastor | Edit | Edit | Edit | None | View | View | None |
+| Clerk | Edit | Edit | None | None | None | View | None |
+| Treasurer | View | None | None | Edit | Edit | None | None |
+| Counter | Name and envelope only | None | None | Open batch only | None | None | None |
+| Superintendent | View | View | None | None | None | Edit | None |
+| Teacher | Own class only | None | None | None | None | Own class attendance | None |
+| Deacon (read-only) | View | View | None | None | None | View | None |
+
+**Rules**
+
+- Giving data is invisible without a giving permission: no totals on member profiles, no giving columns in search, exports or the directory.
+- Administrator is a technical role and does not see giving or pastoral notes by default. A church can grant both to one person, but it takes two separate grants.
+- Pastoral notes (counseling, discipline) are visible only to roles granted that permission; they never appear in exports.
+- Counters see only the batch they are entering; they cannot look up a member’s past giving.
+- Teachers see only their own class roster and attendance.
+
+**Audit log**
+
+- Every create, update and delete on people, membership events, spiritual records and contributions is logged with user, time, and before and after values.
+- The log is append-only; no role can edit or delete it.
+- Closed giving batches are locked. Reopening one requires the Treasurer role and a written reason, which goes in the log.
+- Logins, failed logins, exports and statement runs are logged too.
+
+## Members
+
+The person is the center of the system. Membership, salvation and baptism are dated events on that person, not checkboxes, so the church roll can be rebuilt as of any date.
+
+**Person record**
+
+- Name, preferred name, photo, birth date, gender, phone, email, address (inherited from household unless overridden), custom fields.
+- Status: Member, Non-resident member, Attender, Visitor, Prospect, Former member, Deceased.
+- Photos: one per person plus one per household for the pictorial directory. Uploaded from phone or desktop, cropped in the browser, thumbnails generated on the server.
+
+**Households and family links**
+
+- A household holds the shared address, home phone, household photo, and the default giving unit (envelope ID).
+- Each person belongs to one household with a role: head, spouse, child, other.
+- Relationships are separate person-to-person links (spouse, parent and child, sibling, guardian, grandparent) and can cross households, so grown children who move out stay linked to their parents.
+- Moving a person to a new household (marriage, leaving home) is one action that keeps their history.
+
+**Membership events (the church roll)**
+
+- Received: date and how, using the clerk’s wording: *By experience and baptism*, *By letter*, *By statement*, *Restored*. For a letter, record the church it came from.
+- Dismissed: date and how: *By letter* (to which church), *Death*, *Exclusion*, *At own request*.
+- Each event can carry the business meeting date it was voted on.
+- Generate a letter of transfer as a PDF when a member is dismissed by letter.
+
+**Spiritual records**
+
+- Salvation: date, place (service, visitation, home), who led them to the Lord, notes. Recorded for anyone, including visitors who never join.
+- Baptism: date, church, who baptized them. Baptism at another church is recorded but flagged so the clerk can see who needs scriptural baptism here.
+
+**Lists and reports**
+
+- Search and filter by any field; save filters as lists (shut-ins, new members this year, no attendance in 8 weeks).
+- Church roll as of a date.
+- Annual clerk’s report: received by baptism, by letter, by statement; dismissed by letter, death, exclusion; net change.
+- Pictorial directory as PDF, and the in-app directory with photos.
+- Birthdays and anniversaries for the bulletin.
+
+## Giving
+
+Giving is recorded by envelope ID in balanced batches, and every gift belongs to a giving unit, which is what the year-end statement is addressed to.
+
+**Giving units and envelope IDs**
+
+- A giving unit is usually a household; an individual can be split out (a working teen, a widow living with family).
+- Each unit has one active envelope ID, unique within the church. Envelope numbers are reassigned yearly when boxes are ordered; the history keeps the number in use on each gift date, so old reports stay correct.
+- A retired number is not reissued in the same calendar year.
+- Bulk-assign or import the new year’s numbers from the envelope vendor’s list.
+
+**Funds**
+
+- Church-defined funds: Tithes and offerings, Missions (faith promise), Building, Benevolence, and designated funds.
+- Each fund has a deductible flag; non-deductible funds (for example, a gift designated to a specific individual) stay off statements.
+- Faith promise: record each unit’s annual commitment and show progress against it.
+
+**Batch entry**
+
+- A batch is one count (usually one service). The counter enters the expected cash and check totals first.
+- Keyboard-first entry: envelope ID, then amount per fund, then method (cash, check with check number, other). The name appears as soon as the envelope ID is typed, to catch typos.
+- Loose cash and unidentified gifts go to an anonymous line.
+- The batch closes only when entries equal the counted totals. Optional second-counter sign-off.
+- No bank account or routing numbers are stored; check number only.
+- Deposit report per batch for the bank deposit slip.
+
+**Noncash gifts**
+
+- Record a description of the property and the date. The church does not assign a value; the statement describes the item only.
+
+**Statements**
+
+- Year-end statements for every unit, as PDF for printing and by email where an address exists. Quarterly statements optional.
+- Statements meet the written acknowledgment rules of IRC 170(f)(8): church name, amount of each cash gift, description of noncash gifts, and the statement that no goods or services were provided other than intangible religious benefits (wording is editable per church).
+- If the church records a gift over $75 that bought something (a banquet ticket), flag it for the quid pro quo disclosure under IRC 6115.
+
+**Reports**
+
+- Giving by fund for any period, with month and year comparison.
+- Giving unit history (Treasurer and Pastor only).
+- Batches and deposits by date.
+
+## Sunday school and later modules
+
+Sunday school ships in phase 2 because it depends on a clean people list; the other modules follow once membership and giving are proven.
+
+**Sunday school (phase 2)**
+
+- Classes with teachers, age group or grade, and room.
+- Enrollment links people to classes; visitors can be added on the spot from the attendance screen.
+- Attendance per Sunday from a phone, with class totals and an attendance board report (enrolled, present, visitors, Bibles, offering) for the superintendent.
+- Promotion Sunday: move classes up in bulk.
+
+**Later**
+
+- Service attendance: Sunday morning, Sunday evening, Wednesday, special meetings.
+- Bus routes: riders, captains, and Sunday ridership.
+- Visitation and soul-winning: assignments, follow-up, and salvations recorded straight into the person’s spiritual record.
+- Member self-service: directory, update own contact info, view own giving.
+- Prayer list integration with Without Ceasing.
+
+## Data model
+
+The person is the hub: households, relationships, membership events and spiritual records hang off them, giving units connect a household to its contributions, and enrollments connect people to classes.
+
+![Core data model](data-model.png)
+
+```mermaid
+erDiagram
+  HOUSEHOLD ||--o{ PERSON : contains
+  PERSON ||--o{ RELATIONSHIP : "linked to"
+  PERSON ||--o{ MEMBERSHIP_EVENT : "received / dismissed"
+  PERSON ||--o{ SPIRITUAL_RECORD : "salvation / baptism"
+  HOUSEHOLD ||--o{ GIVING_UNIT : "gives as"
+  PERSON |o--o{ GIVING_UNIT : "or gives alone"
+  GIVING_UNIT ||--o{ ENVELOPE_ASSIGNMENT : "has number per period"
+  GIVING_UNIT ||--o{ CONTRIBUTION : makes
+  FUND ||--o{ CONTRIBUTION : receives
+  BATCH ||--o{ CONTRIBUTION : groups
+  CLASS ||--o{ ENROLLMENT : has
+  PERSON ||--o{ ENROLLMENT : "enrolled in"
+  ENROLLMENT ||--o{ ATTENDANCE : records
+```
+
+Contributions keep the envelope ID in use on the gift date, so changing a unit’s number next year never rewrites old statements.
+
+## Security, privacy and data
+
+Member, salvation and giving records are the most private data a church keeps, so the defaults are locked down and the church always owns and can export its data.
+
+- TLS everywhere. The Docker stack ships with a reverse proxy option (Caddy) that gets certificates automatically.
+- Passwords hashed with Argon2; two-factor required for giving roles.
+- No Social Security numbers, bank account numbers or card numbers are collected anywhere in the product.
+- Photos are served only to signed-in users with directory access; no public URLs.
+- No telemetry from self-hosted installs unless the church opts in.
+- Import: Servant Keeper export, generic CSV with a column mapper, and a dry-run preview before anything is written.
+- Export: full CSV plus photos as a zip at any time, and a documented REST API.
+- Accessibility: large type option and high contrast for older clerks and treasurers; everything works from the keyboard.
+
+## Phases and decisions
+
+Membership, access control and giving records come first because everything else hangs off a clean people list; giving entry follows in phase 2.
+
+1. **Phase 1, the church book:** ACL and audit log, people, households, relationships, photos, membership events, spiritual records, directory, imports, giving records (giving units, envelope IDs, funds, imported giving history, giving history and fund reports), Docker packaging and backups.
+2. **Phase 2, giving entry:** batch entry, year-end statements, faith promise. Goes live as soon as it is ready, mid-year if needed: at cutover, import year-to-date giving from Servant Keeper so the year’s statements still come from MannaScript alone.
+3. **Phase 3, Sunday school:** classes, enrollment, attendance, attendance board.
+4. **Phase 4, outreach and members:** service attendance, bus routes, visitation, member self-service, hosted offering at scale, and a mobile app if churches ask for one.
+
+**Decisions**
+
+- **Pilot church:** Maranatha, currently on Servant Keeper. The Servant Keeper importer (members and giving history) is a phase 1 must-have.
+- **Pricing:** self-hosting is free; hosting is paid.
+- **Locations:** one church per install. Multiple locations and mission churches are not on the roadmap.
+- **Giving phasing:** giving records ship in phase 1; giving entry and statements ship in phase 2.
+- **Stack:** TypeScript end to end, chosen for the fewest moving parts in a self-hosted install.
+  - SvelteKit (Node adapter) serves the app and the REST API from one container.
+  - PostgreSQL 17 with Drizzle ORM and versioned migrations.
+  - Better Auth with TOTP two-factor.
+  - pg-boss for background jobs (backups, statement runs), so no Redis.
+  - sharp for photo thumbnails; Typst for PDFs (statements, pictorial directory, letters of transfer).
+  - Caddy as the optional reverse proxy for automatic TLS.
+
+**Still open**
+
+- [ ] Get a Servant Keeper export from Maranatha (members, families, giving) and note the Servant Keeper version.
+- [ ] Hosted price (deferred).
