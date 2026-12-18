@@ -23,9 +23,9 @@ Plan: `docs/PLAN.md`. Run everything with `scripts/test.sh` (needs only Docker) 
 ## Test counts at the last full run
 
 - Type check: 0 errors.
-- Unit: 138 tests (including the WCAG contrast check of every token pair, both themes).
-- Integration: 445 tests in 41 files (includes the permission matrix over every API route and page for all 9 roles, the Giving panel check on member and household pages, and audit coverage of every mutating route).
-- End to end (Playwright, Chromium): 25 tests.
+- Unit: 142 tests (including the WCAG contrast check of every token pair, both themes).
+- Integration: 449 tests in 42 files (includes the permission matrix over every API route and page for all 9 roles, the Giving panel check on member and household pages, and audit coverage of every mutating route).
+- End to end (Playwright, Chromium): 26 tests.
 - `scripts/smoke.sh`: passes from clean volumes.
 
 ## Phase 2 (plan: `docs/PLAN-phase-2.md`)
@@ -126,4 +126,13 @@ Sidebar screenshots per role, light and dark: `docs/screenshots/navigation/`.
 | --- | --- | --- |
 | 1 | Branding: short name, tagline, contact block (address, city, state, ZIP, phone, email, website, pastor), service times, primary and accent colors with a live sample and a contrast warning, logo upload (PNG, JPG or a safe SVG; trimmed, at most 1200px, 1-bit copy; preview on light and dark), Print sample. Every printed piece uses the church letterhead, logo and colors, falling back to MannaScript's mark; the directory has a cover with service times and pastor and a running header with the short name; statements reprint as issued. Logo and short name on sign-in and in the sidebar. | Done |
 | 2 | Visitor cards: front (logo and short name, name, household with ages, address in big print, phones, first visit, invited by, reason, assignment, last visit, assigned to, household notes cut to fit, salvation and baptism only with spiritual.view) and back (visit report with outcome boxes, note lines, QR code to Record a visit); one per 4 × 6 card or four per letter sheet with cut marks and mirrored backs, last choice remembered per user; printed from the person page, Visitors, the follow-up lists and the visitation night sheet; one audit row per print naming everyone | Done |
+
+## Deployment (prompts/deployment.md)
+
+| # | Part | Status |
+| --- | --- | --- |
+| 1 | Safe behind a proxy: TRUSTED_PROXY (none, caddy, cloudflare) trusted only from the proxy container; app port on 127.0.0.1 unless APP_BIND says otherwise; cloudflared tunnel profile; HSTS and secure cookies over https; a content security policy on every page (checked by a browser test over every menu page); camera allowed only on photo pages; new installs require two-factor for giving roles, with a warning card for administrators on a public address left at per-account; /healthz with a rate limit, used by the Docker health check | Done |
+| 2 | Google sign-in and passkeys | Next |
+| 3 | Encrypted off-site backups | |
+| 4 | The VPS runbook (docs/DEPLOY.md, deploy/) | |
 

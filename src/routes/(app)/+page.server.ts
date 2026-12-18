@@ -1,3 +1,4 @@
+import { twoFactorRisk } from '$lib/server/services/settings';
 import { can } from '$lib/server/actor';
 import { birthdaysAndAnniversaries, churchRoll, needsBaptism, recentChanges } from '$lib/server/services/reports';
 import { listUnits } from '$lib/server/services/giving';
@@ -14,6 +15,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 		giving = { units: units.length, totalCents: units.reduce((n, u) => n + u.yearTotalCents, 0) };
 	}
 	return {
+		twoFactorRisk: await twoFactorRisk(a),
 		roll: people ? (await churchRoll(a)).count : null,
 		bulletin: people ? await birthdaysAndAnniversaries(a, month) : null,
 		needsBaptism: can(a, 'spiritual.view') ? (await needsBaptism(a)).length : null,

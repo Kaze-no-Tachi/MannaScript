@@ -36,11 +36,40 @@ export async function getChurch(): Promise<ChurchSettings> {
 	return churchSettingsSchema.parse(row?.value ?? { name: config.churchName });
 }
 
+/** The two-factor policy an install starts with: new installs protect giving; older ones keep per-account. */
+export const initialTwoFactorPolicy = (existingUsers: number) => (existingUsers === 0 ? 'giving_roles' : 'per_account');
+
 export async function ensureSettings() {
 	await db
 		.insert(schema.setting)
 		.values({ key: 'church', value: churchSettingsSchema.parse({ name: config.churchName }) })
 		.onConflictDoNothing();
+	// The two-factor policy: a new install (no users yet) starts with "everyone who can see giving";
+	// an install from before this setting existed keeps what it had (each account decides).
+	const [{ n }] = (await db.execute<{ n: number }>(sql`select count(*)::int as n from "user"`)).rows;
+	await db
+		.insert(schema.setting)
+		.values({ key: 'security', value: { twoFactorPolicy: initialTwoFactorPolicy(n) } })
+		.onConflictDoNothing();
+	clearTwoFactorPolicyCache();
+}
+
+/** True when BASE_URL is an https address on the open internet (not localhost or a private network). */
+export function publicHttps(url = config.baseUrl) {
+	try {
+		const u = new URL(url);
+		if (u.protocol !== 'https:') return false;
+		const h = u.hostname;
+		return !(h === 'localhost' || h.endsWith('.local') || h.endsWith('.lan') || h.endsWith('.internal') || /^(127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.)/.test(h) || h === '::1' || /^\[?f[cd]/i.test(h));
+	} catch {
+		return false;
+	}
+}
+
+/** For administrators: the warning shown when a public install lets each account decide on two-factor. */
+export async function twoFactorRisk(actor: Actor | null) {
+	if (!actor || !actor.perms.has('admin.settings')) return false;
+	return publicHttps() && (await getTwoFactorPolicy()) === 'per_account';
 }
 
 export async function updateChurch(actor: Actor | null, input: Partial<ChurchSettings>, opts: { allowLogo?: boolean } = {}) {

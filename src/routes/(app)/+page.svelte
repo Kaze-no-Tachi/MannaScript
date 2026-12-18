@@ -1,4 +1,5 @@
 <script lang="ts">
+	import TwoFactorRisk from '$lib/components/TwoFactorRisk.svelte';
 	import Icon from '$lib/components/Icon.svelte';
 	import Section from '$lib/components/Section.svelte';
 	import { page } from '$app/state';
@@ -13,6 +14,7 @@
 </script>
 
 <svelte:head><title>Dashboard · MannaScript</title></svelte:head>
+{#if data.twoFactorRisk}<TwoFactorRisk />{/if}
 <div class="page-head">
 	<h1>Welcome, {data.me.name.split(' ')[0]}</h1>
 	<p>{data.church.name}</p>

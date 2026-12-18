@@ -5,12 +5,9 @@ import { audit } from './audit';
 import { config } from './config';
 import { hashPassword, verifyPassword } from './password';
 
+/** The real client IP (see clientIp.ts), worked out once per request in hooks.server.ts. */
 export function clientIp(event: RequestEvent) {
-	try {
-		return event.getClientAddress();
-	} catch {
-		return null;
-	}
+	return event.locals.ip ?? null;
 }
 
 /** Only same-site relative paths are allowed as a post-sign-in destination. */

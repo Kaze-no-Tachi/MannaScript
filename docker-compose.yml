@@ -1,7 +1,11 @@
 # MannaScript self-hosted stack. Copy .env.example to .env, fill it in, then:
 #   docker compose up -d --build
-# With automatic HTTPS (set DOMAIN in .env first):
+# With automatic HTTPS from Caddy (set DOMAIN and TRUSTED_PROXY=caddy in .env first):
 #   docker compose --profile tls up -d --build
+# Behind Cloudflare with a tunnel, no inbound ports (set CLOUDFLARE_TUNNEL_TOKEN and TRUSTED_PROXY=cloudflare):
+#   docker compose --profile tunnel up -d --build
+# The app port is published on 127.0.0.1 only. Set APP_BIND=0.0.0.0 to reach it from the church network.
+# Postgres is never published.
 name: mannascript
 
 services:
@@ -13,7 +17,7 @@ services:
       migrate:
         condition: service_completed_successfully
     ports:
-      - "${APP_PORT:-3000}:3000"
+      - "${APP_BIND:-127.0.0.1}:${APP_PORT:-3000}:3000"
     environment:
       # The app signs in to Postgres with its own limited user, never the owner (see scripts/migrate.mjs).
       DATABASE_URL: postgres://${APP_DB_USER:-mannascript_app}:${APP_DB_PASSWORD:?Set APP_DB_PASSWORD in .env}@db:5432/${POSTGRES_DB:-mannascript}
@@ -27,6 +31,8 @@ services:
       SEED_DEMO: ${SEED_DEMO:-false}
       DEMO_PASSWORD: ${DEMO_PASSWORD:-demo-password-1}
       TZ: ${TZ:-America/Chicago}
+      # Where the real client IP comes from: none (the connection), caddy or cloudflare. See README.
+      TRUSTED_PROXY: ${TRUSTED_PROXY:-none}
       BACKUP_ENABLED: ${BACKUP_ENABLED:-true}
       BACKUP_CRON: ${BACKUP_CRON:-0 2 * * *}
       BACKUP_RETENTION_DAYS: ${BACKUP_RETENTION_DAYS:-30}
@@ -91,6 +97,18 @@ services:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
       - caddy_config:/config
+
+  # Optional Cloudflare Tunnel: no inbound ports on the server. Enable with --profile tunnel.
+  # In the Cloudflare dashboard, point the tunnel's public hostname at http://app:3000.
+  cloudflared:
+    image: ${CLOUDFLARED_IMAGE:-cloudflare/cloudflared:2026.6.1}
+    profiles: ["tunnel"]
+    restart: unless-stopped
+    depends_on:
+      - app
+    command: ["tunnel", "--no-autoupdate", "run"]
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:-}
 
 volumes:
   pgdata:

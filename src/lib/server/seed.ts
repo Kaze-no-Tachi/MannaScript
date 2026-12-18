@@ -2,7 +2,7 @@
  * The demo church: entirely fictional people with obviously made-up surnames, 555-01xx phone
  * numbers and example.org email addresses. Loaded on first start when SEED_DEMO=true.
  */
-import { sql } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { db, schema, type Tx } from './db';
 import { audit } from './audit';
 import { config } from './config';
@@ -37,6 +37,10 @@ export async function seedDemoIfEmpty(): Promise<boolean> {
 	const [{ n }] = (await db.execute<{ n: number }>(sql`select count(*)::int as n from person`)).rows;
 	if (n > 0) return false;
 	await db.transaction((tx) => seedDemo(tx));
+	// The demo church is for trying MannaScript: its sample accounts have no authenticator, so it lets
+	// each account decide on two-factor. A real install starts with "everyone who can see giving".
+	await db.update(schema.setting).set({ value: { twoFactorPolicy: 'per_account' } }).where(eq(schema.setting.key, 'security'));
+	(await import('./services/securityPolicy')).clearTwoFactorPolicyCache();
 	return true;
 }
 

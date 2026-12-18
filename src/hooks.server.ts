@@ -6,13 +6,15 @@ import { getAuth } from '$lib/server/auth';
 import { loadActor } from '$lib/server/actor';
 import { db, schema } from '$lib/server/db';
 import { clearNavCounts } from '$lib/server/services/navCounts';
+import { realClientIp } from '$lib/server/clientIp';
+import { config } from '$lib/server/config';
 
 export const init: ServerInit = async () => {
 	await startup();
 };
 
 /** Paths a giving-role user may reach before setting up two-factor. */
-const SETUP_ALLOWED = ['/setup-2fa', '/sign-out', '/sign-in', '/api/health'];
+const SETUP_ALLOWED = ['/setup-2fa', '/sign-out', '/sign-in', '/api/health', '/healthz'];
 const PUBLIC_ASSET = /^\/(_app|fonts|brand|favicon)/;
 
 export const handle: Handle = async ({ event, resolve }) => {
@@ -20,17 +22,18 @@ export const handle: Handle = async ({ event, resolve }) => {
 	const path = event.url.pathname;
 	event.locals.actor = null;
 	event.locals.idleExpired = false;
+	let socket: string | null = null;
+	try {
+		socket = event.getClientAddress();
+	} catch {
+		socket = null;
+	}
+	event.locals.ip = await realClientIp({ socket, header: (n) => event.request.headers.get(n) });
 
-	if (!PUBLIC_ASSET.test(path) && path !== '/api/health') {
+	if (!PUBLIC_ASSET.test(path) && path !== '/api/health' && path !== '/healthz') {
 		const session = await getAuth().api.getSession({ headers: event.request.headers });
 		if (session) {
-			let ip: string | null = null;
-			try {
-				ip = event.getClientAddress();
-			} catch {
-				ip = null;
-			}
-			const actor = await loadActor(session.user.id, { sessionId: session.session.id, ip });
+			const actor = await loadActor(session.user.id, { sessionId: session.session.id, ip: event.locals.ip });
 			const [row] = await db
 				.select({ lastSeenAt: schema.session.lastSeenAt })
 				.from(schema.session)
@@ -72,7 +75,11 @@ export const handle: Handle = async ({ event, resolve }) => {
 	response.headers.set('X-Content-Type-Options', 'nosniff');
 	response.headers.set('X-Frame-Options', 'DENY');
 	response.headers.set('Referrer-Policy', 'same-origin');
-	response.headers.set('Permissions-Policy', 'camera=(self), geolocation=(), microphone=()');
+	// The camera only where photo capture needs it (a person's or household's page, and Add member).
+	const camera = /^\/(members\/(new|[0-9a-f-]{36})|households\/[0-9a-f-]{36})\/?$/.test(path) ? 'camera=(self)' : 'camera=()';
+	response.headers.set('Permissions-Policy', `${camera}, geolocation=(), microphone=(), payment=(), usb=()`);
+	// Over https: browsers remember to use https for a year (no preload unless the church opts in).
+	if (config.secureCookies) response.headers.set('Strict-Transport-Security', `max-age=31536000${process.env.HSTS_PRELOAD === 'true' ? '; includeSubDomains; preload' : ''}`);
 	if (path.startsWith('/api/v1/')) response.headers.set('Cache-Control', 'no-store');
 	return response;
 };

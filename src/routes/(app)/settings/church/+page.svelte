@@ -1,4 +1,5 @@
 <script lang="ts">
+	import TwoFactorRisk from '$lib/components/TwoFactorRisk.svelte';
 	import { invalidateAll } from '$app/navigation';
 	import { call, formObject } from '$lib/api';
 	import Section from '$lib/components/Section.svelte';
@@ -91,6 +92,7 @@
 </script>
 
 <svelte:head><title>Settings · Administration · MannaScript</title></svelte:head>
+{#if data.twoFactorRisk}<TwoFactorRisk />{/if}
 
 
 

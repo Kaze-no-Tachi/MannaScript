@@ -43,13 +43,33 @@ Put `SEED_DEMO=true` in `.env` before the first start. MannaScript then loads a 
 `admin@example.org`, `pastor@example.org`, `clerk@example.org`, `treasurer@example.org`, `counter@example.org`, `superintendent@example.org`, `teacher@example.org`, `deacon@example.org`, `visitation@example.org` (Visitation team).
 To start over with real data later: `docker compose down -v` (this erases everything), set `SEED_DEMO=false`, and start again.
 
+### Who can reach it
+
+Out of the box the app answers only on the server itself (`http://localhost:3000`), and the database is never reachable from outside. To use it from other computers in the church building, set `APP_BIND=0.0.0.0` in `.env` on purpose.
+
 ### Secure web address (HTTPS)
 
-If people will reach MannaScript over the internet, use the built-in Caddy option, which gets a free certificate automatically:
+If people will reach MannaScript over the internet, pick one of these. Either way, set `BASE_URL` to the https address: MannaScript then marks its cookies secure and tells browsers to use https for a year.
+
+**Caddy on your own server.** Caddy gets a free certificate automatically.
 
 1. Point your domain (for example `book.yourchurch.org`) at the server, and open ports 80 and 443.
-2. In `.env`, set `DOMAIN=book.yourchurch.org` and `BASE_URL=https://book.yourchurch.org`.
+2. In `.env`, set `DOMAIN=book.yourchurch.org`, `BASE_URL=https://book.yourchurch.org` and `TRUSTED_PROXY=caddy`.
 3. Start with: `docker compose --profile tls up -d --build`
+
+**Cloudflare Tunnel (no open ports).** The server makes an outgoing connection to Cloudflare; nothing listens on the internet.
+
+1. In Cloudflare Zero Trust, create a tunnel, add a public hostname (for example `book.yourchurch.org`) whose service is `http://app:3000`, and copy the tunnel token.
+2. In `.env`, set `CLOUDFLARE_TUNNEL_TOKEN=` (the token), `BASE_URL=https://book.yourchurch.org` and `TRUSTED_PROXY=cloudflare`.
+3. Start with: `docker compose --profile tunnel up -d --build`
+
+`TRUSTED_PROXY` tells MannaScript where the visitor's real address comes from (used to slow down password guessing and in the audit log). It trusts that header only from the Caddy or cloudflared container, so nobody can fake an address by sending it directly. Leave it at `none` when people connect straight to the app.
+
+`docs/DEPLOY.md` walks through a whole internet-facing server, step by step.
+
+### Health check
+
+`/healthz` answers without signing in with `{ ok, db, lastBackupAgeHours, version }` and nothing about the church. Point an uptime monitor at it. Docker uses it too.
 
 ## Everyday use
 
@@ -63,7 +83,7 @@ Who can see what is set by roles: Administrator, Pastor, Clerk, Treasurer, Count
 
 ### Two-factor sign-in
 
-Anyone can turn on two-factor sign-in in **Settings** (they need an authenticator app on their phone). An administrator decides who must use it in **Administration → Settings**: no one, everyone who can see giving, or everyone. It can also be required for one person in **Administration → Users**, which flags anyone who can see giving without it. Requiring it for giving roles is strongly recommended. Turn it on for your own account first; MannaScript will not let you choose a rule that would lock you out.
+Anyone can turn on two-factor sign-in in **Settings** (they need an authenticator app on their phone). An administrator decides who must use it in **Administration → Settings**: no one, everyone who can see giving, or everyone. It can also be required for one person in **Administration → Users**, which flags anyone who can see giving without it. New installs start by requiring it for everyone who can see giving (the demo church starts with each account deciding). If the address is public and the rule is "each account decides", administrators see a warning with a button to switch. Turn it on for your own account first; MannaScript will not let you choose a rule that would lock you out.
 
 ### Forgotten passwords
 
