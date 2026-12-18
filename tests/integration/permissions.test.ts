@@ -44,6 +44,7 @@ interface Fx {
 	contribution: string;
 	list: string;
 	photo: string;
+	batch: string;
 }
 
 const peopleView: Permission[] = ['people.view'];
@@ -130,6 +131,20 @@ const ROUTES: Entry[] = [
 	{ method: 'PATCH', route: '/api/v1/contributions/[id]', path: (f) => `/api/v1/contributions/${f.contribution}`, any: givingEdit, body: { amountCents: 'x' } },
 	{ method: 'DELETE', route: '/api/v1/contributions/[id]', path: () => `/api/v1/contributions/${NONE}`, any: givingEdit },
 
+	{ method: 'GET', route: '/api/v1/batches', path: () => '/api/v1/batches', any: ['giving.batch', 'giving.entry', 'giving.view'] },
+	{ method: 'POST', route: '/api/v1/batches', path: () => '/api/v1/batches', any: ['giving.batch', 'giving.entry'], body: {} },
+	{ method: 'GET', route: '/api/v1/batches/[id]', path: (f) => `/api/v1/batches/${f.batch}`, any: ['giving.batch', 'giving.entry', 'giving.view'], scoped: true },
+	{ method: 'PATCH', route: '/api/v1/batches/[id]', path: (f) => `/api/v1/batches/${f.batch}`, any: ['giving.batch', 'giving.entry'], scoped: true, body: { label: '' } },
+	{ method: 'DELETE', route: '/api/v1/batches/[id]', path: () => `/api/v1/batches/${NONE}`, any: ['giving.batch', 'giving.entry'], scoped: true },
+	{ method: 'POST', route: '/api/v1/batches/[id]/entries', path: (f) => `/api/v1/batches/${f.batch}/entries`, any: ['giving.batch', 'giving.entry'], scoped: true, body: {} },
+	{ method: 'DELETE', route: '/api/v1/batches/[id]/entries/[entryId]', path: (f) => `/api/v1/batches/${f.batch}/entries/${NONE}`, any: ['giving.batch', 'giving.entry'], scoped: true },
+	{ method: 'POST', route: '/api/v1/batches/[id]/sign-off', path: (f) => `/api/v1/batches/${f.batch}/sign-off`, any: ['giving.batch', 'giving.entry'], scoped: true, body: {} },
+	{ method: 'POST', route: '/api/v1/batches/[id]/close', path: (f) => `/api/v1/batches/${f.batch}/close`, any: ['giving.batch', 'giving.entry'], scoped: true },
+	{ method: 'POST', route: '/api/v1/batches/[id]/reopen', path: (f) => `/api/v1/batches/${f.batch}/reopen`, any: givingEdit, body: {} },
+	{ method: 'GET', route: '/api/v1/batches/[id]/deposit', path: (f) => `/api/v1/batches/${f.batch}/deposit`, any: ['giving.batch', 'giving.entry', 'giving.view'], scoped: true },
+	{ method: 'GET', route: '/api/v1/settings/giving', path: () => '/api/v1/settings/giving', any: ['giving.batch', 'giving.entry', 'giving.view'] },
+	{ method: 'PATCH', route: '/api/v1/settings/giving', path: () => '/api/v1/settings/giving', any: givingEdit, body: {} },
+
 	{ method: 'GET', route: '/api/v1/import/presets', path: () => '/api/v1/import/presets', any: ['people.edit', 'giving.edit'] },
 	{ method: 'POST', route: '/api/v1/import/inspect', path: () => '/api/v1/import/inspect', any: ['people.edit', 'giving.edit'], multipart: true },
 	{ method: 'POST', route: '/api/v1/import', path: () => '/api/v1/import', any: ['people.edit', 'giving.edit'], multipart: true },
@@ -171,6 +186,8 @@ const PAGES: Page[] = [
 	{ route: '/giving', path: () => '/giving', any: givingView },
 	{ route: '/giving/[id]', path: (f) => `/giving/${f.unit}`, any: givingView },
 	{ route: '/funds', path: () => '/funds', any: givingView },
+	{ route: '/batches', path: () => '/batches', any: ['giving.batch', 'giving.entry', 'giving.view'] },
+	{ route: '/batches/[id]', path: (f) => `/batches/${f.batch}`, any: ['giving.batch', 'giving.entry', 'giving.view'], scoped: true },
 	{ route: '/import', path: () => '/import', any: ['people.edit', 'giving.edit'] },
 	{ route: '/admin/users', path: () => '/admin/users', any: admin },
 	{ route: '/admin/roles', path: () => '/admin/roles', any: admin },
@@ -185,8 +202,9 @@ function expected(role: RoleKey, e: { any: Access; scoped?: boolean }) {
 	const perms = builtinPermissions(role);
 	const hits = e.any.filter((p) => perms.includes(p));
 	if (!hits.length) return false;
-	// A teacher's access is only their own class; the fixture person is outside it.
-	if (e.scoped && hits.every((p) => p === 'people.class')) return false;
+	// Scoped permissions reach only the holder's own records: a teacher's class, a counter's own open batch.
+	// The fixtures are outside both.
+	if (e.scoped && hits.every((p) => p === 'people.class' || p === 'giving.batch')) return false;
 	return true;
 }
 
@@ -209,7 +227,8 @@ beforeAll(async () => {
 	const f = await one(`select id from fund where deleted_at is null limit 1`).catch(() => null);
 	const fundId = f?.id ?? (await clients.treasurer.post('/api/v1/funds', { name: 'Matrix fund' })).body.id;
 	const [c] = await q(`insert into contribution (giving_unit_id, fund_id, gift_date, amount_cents, method, source, envelope_number) values ($1, $2, '2026-02-01', 1000, 'cash', 'test', $3) returning id`, [unit.id, fundId, envelope]);
-	fx = { person: p.id, household: h.id, event: ev.id, spiritual: sp.id, note: note.id, unit: unit.id, envelope, contribution: c.id, list: list.id, photo };
+	const batch = (await clients.treasurer.post('/api/v1/batches', { batchDate: '2026-12-20', label: 'Matrix batch', expectedCashCents: 100, expectedCheckCents: 0 })).body.id;
+	fx = { person: p.id, household: h.id, event: ev.id, spiritual: sp.id, note: note.id, unit: unit.id, envelope, contribution: c.id, list: list.id, photo, batch };
 	for (const k of Object.keys(fx) as (keyof Fx)[]) if (!fx[k]) throw new Error('fixture missing: ' + k);
 });
 

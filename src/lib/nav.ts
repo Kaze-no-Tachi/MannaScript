@@ -14,6 +14,7 @@ export const NAV: NavItem[] = [
 	{ href: '/roll', label: 'Church roll', any: ['people.view'] },
 	{ href: '/spiritual', label: 'Spiritual records', any: ['spiritual.view'] },
 	{ href: '/directory', label: 'Directory', any: ['people.view', 'people.class'] },
+	{ href: '/batches', label: 'Batches', any: ['giving.batch', 'giving.entry', 'giving.view'] },
 	{ href: '/giving', label: 'Giving', any: ['giving.view'] },
 	{ href: '/funds', label: 'Funds', any: ['giving.view'] },
 	{ href: '/reports', label: 'Reports', any: ['people.view', 'giving.view'] },

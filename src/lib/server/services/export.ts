@@ -38,7 +38,8 @@ export function exportPlan(actor: Actor) {
 			{ file: 'giving_units.csv', query: sql`select * from giving_unit order by name` },
 			{ file: 'envelope_assignments.csv', query: sql`select * from envelope_assignment order by giving_unit_id, start_date` },
 			{ file: 'funds.csv', query: sql`select * from fund order by sort_order, name` },
-			{ file: 'contributions.csv', query: sql`select * from contribution order by gift_date, id` }
+			{ file: 'contributions.csv', query: sql`select * from contribution order by gift_date, id` },
+			{ file: 'giving_batches.csv', query: sql`select * from giving_batch order by batch_date, created_at` }
 		);
 	}
 	if (can(actor, 'admin.users')) {

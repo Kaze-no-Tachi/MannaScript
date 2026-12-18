@@ -1,0 +1,222 @@
+<script lang="ts">
+	import { goto, invalidateAll } from '$app/navigation';
+	import { tick } from 'svelte';
+	import Modal from '$lib/components/Modal.svelte';
+	import { fmtDate, fmtMoney } from '$lib/format';
+	import { call } from '$lib/api';
+
+	let { data } = $props();
+	let b = $derived(data.batch);
+	let s = $derived(data.summary);
+	let envelope = $state('');
+	let anonymous = $state(false);
+	let who = $state<{ name: string } | null>(null);
+	let lookupMsg = $state('');
+	let amounts = $state<Record<string, string>>({});
+	let method = $state<'cash' | 'check' | 'other'>('check');
+	let checkNumber = $state('');
+	let error = $state('');
+	let busy = $state(false);
+	let envInput: HTMLInputElement | undefined = $state();
+	let open = $state<'' | 'sign' | 'reopen' | 'totals'>('');
+	let dlgError = $state('');
+	let timer: ReturnType<typeof setTimeout>;
+
+	const cents = (v: string) => Math.round(Number((v || '0').replace(/[$,\s]/g, '')) * 100);
+	let entryTotal = $derived(Object.values(amounts).reduce((n, v) => n + (cents(v) || 0), 0));
+
+	function lookup() {
+		clearTimeout(timer);
+		who = null;
+		lookupMsg = '';
+		const n = envelope.trim();
+		if (!n) return;
+		timer = setTimeout(async () => {
+			try {
+				const r = await call<{ name: string }>('GET', `/api/v1/envelopes/${encodeURIComponent(n)}?date=${b.batchDate}`);
+				if (envelope.trim() === n) who = r;
+			} catch {
+				if (envelope.trim() === n) lookupMsg = `No giving unit has envelope ${n}.`;
+			}
+		}, 150);
+	}
+
+	async function add(e: SubmitEvent) {
+		e.preventDefault();
+		error = '';
+		const gifts = data.funds.map((f) => ({ fundId: f.id, amountCents: cents(amounts[f.id] ?? '') })).filter((g) => g.amountCents > 0);
+		busy = true;
+		try {
+			await call('POST', `/api/v1/batches/${b.id}/entries`, { envelopeNumber: anonymous ? undefined : envelope.trim(), anonymous, method, checkNumber: method === 'check' ? checkNumber : '', gifts });
+			envelope = '';
+			amounts = {};
+			checkNumber = '';
+			who = null;
+			anonymous = false;
+			await invalidateAll();
+			await tick();
+			envInput?.focus();
+		} catch (err) {
+			error = (err as Error).message;
+		} finally {
+			busy = false;
+		}
+	}
+	async function act(fn: () => Promise<unknown>, after?: () => void) {
+		dlgError = '';
+		error = '';
+		try {
+			await fn();
+			open = '';
+			after?.();
+			await invalidateAll();
+		} catch (err) {
+			if (open) dlgError = (err as Error).message;
+			else error = (err as Error).message;
+		}
+	}
+	function removeEntry(id: string) {
+		if (confirm('Remove this gift from the batch?')) act(() => call('DELETE', `/api/v1/batches/${b.id}/entries/${id}`));
+	}
+	function signOff(e: SubmitEvent) {
+		e.preventDefault();
+		const fd = new FormData(e.currentTarget as HTMLFormElement);
+		act(() => call('POST', `/api/v1/batches/${b.id}/sign-off`, { email: String(fd.get('email')), password: String(fd.get('password')), code: String(fd.get('code') ?? '') || undefined }));
+	}
+	function reopen(e: SubmitEvent) {
+		e.preventDefault();
+		const fd = new FormData(e.currentTarget as HTMLFormElement);
+		act(() => call('POST', `/api/v1/batches/${b.id}/reopen`, { reason: String(fd.get('reason')) }));
+	}
+	function saveTotals(e: SubmitEvent) {
+		e.preventDefault();
+		const fd = new FormData(e.currentTarget as HTMLFormElement);
+		act(() => call('PATCH', `/api/v1/batches/${b.id}`, { expectedCashCents: cents(String(fd.get('cash'))), expectedCheckCents: cents(String(fd.get('checks'))) }));
+	}
+	function close() {
+		act(() => call('POST', `/api/v1/batches/${b.id}/close`), () => goto('/batches'));
+	}
+	const diff = (c: number) => (c === 0 ? 'Balanced' : `${c > 0 ? 'Over' : 'Short'} ${fmtMoney(Math.abs(c))}`);
+</script>
+
+<svelte:head><title>{b.label}, {fmtDate(b.batchDate)} · Batches · MannaScript</title></svelte:head>
+<a class="back" href="/batches">Back to batches</a>
+<div class="spread">
+	<div>
+		<div class="row" style="gap: 10px"><h1>{b.label}</h1>{#if b.status === 'closed'}<span class="chip good">Closed</span>{:else}<span class="chip warn">Open</span>{/if}</div>
+		<p class="muted" style="margin-top: 6px">{fmtDate(b.batchDate)} · counted by {b.openedByName}{#if b.secondCounterName}{' · '}signed off by {b.secondCounterName}{/if}{#if b.reopenCount}{' · '}reopened {b.reopenCount} {b.reopenCount === 1 ? 'time' : 'times'}{/if}</p>
+	</div>
+	<div class="row">
+		<a class="btn" href="/api/v1/batches/{b.id}/deposit" target="_blank" rel="noopener">Deposit report</a>
+		{#if data.can.reopen}<button class="btn" type="button" onclick={() => (open = 'reopen')}>Reopen</button>{/if}
+	</div>
+</div>
+
+<div class="stats">
+	<div class="stat"><div class="lbl">Cash: counted {fmtMoney(b.expectedCashCents)}</div><div class="v">{fmtMoney(s.cashCents)}</div><div class="small" class:bad={s.cashDiffCents !== 0} class:ok={s.cashDiffCents === 0}>{diff(s.cashDiffCents)}</div></div>
+	<div class="stat"><div class="lbl">Checks: counted {fmtMoney(b.expectedCheckCents)}</div><div class="v">{fmtMoney(s.checkCents)}</div><div class="small" class:bad={s.checkDiffCents !== 0} class:ok={s.checkDiffCents === 0}>{diff(s.checkDiffCents)}</div></div>
+	<div class="stat"><div class="lbl">Total entered</div><div class="v">{fmtMoney(s.totalCents)}</div><div class="small muted">{data.entries.length} {data.entries.length === 1 ? 'gift' : 'gifts'}{s.otherCents ? `, ${fmtMoney(s.otherCents)} other` : ''}</div></div>
+</div>
+
+{#if error}<p class="alert error" role="alert">{error}</p>{/if}
+
+{#if data.can.work}
+	<section class="card">
+		<h2 style="margin-bottom: 4px">Enter a gift</h2>
+		<p class="small muted" style="margin-bottom: 14px">Type the envelope number, then the amounts. Press Enter to add it; the cursor goes back to the envelope box.</p>
+		<form class="entry" onsubmit={add}>
+			<div class="field env">
+				<label for="env">Envelope</label>
+				<!-- svelte-ignore a11y_autofocus -->
+				<input id="env" bind:this={envInput} bind:value={envelope} oninput={lookup} disabled={anonymous} autocomplete="off" inputmode="numeric" autofocus aria-describedby="who" />
+				<span id="who" class="who" aria-live="polite">{#if anonymous}Loose or unidentified{:else if who}{who.name}{:else if lookupMsg}<span class="bad">{lookupMsg}</span>{/if}</span>
+			</div>
+			{#each data.funds as f}
+				<div class="field amt"><label for="f-{f.id}">{f.name}</label><input id="f-{f.id}" bind:value={amounts[f.id]} inputmode="decimal" autocomplete="off" placeholder="0.00" /></div>
+			{/each}
+			<div class="field">
+				<label for="method">Method</label>
+				<select id="method" bind:value={method}><option value="check">Check</option><option value="cash">Cash</option><option value="other">Other</option></select>
+			</div>
+			{#if method === 'check'}<div class="field amt"><label for="chk">Check no.</label><input id="chk" bind:value={checkNumber} autocomplete="off" inputmode="numeric" /></div>{/if}
+			<div class="field" style="justify-content: flex-end">
+				<button class="btn primary" type="submit" disabled={busy}>Add {entryTotal ? fmtMoney(entryTotal) : ''}</button>
+			</div>
+		</form>
+		<label class="checkbox" style="margin-top: 10px"><input type="checkbox" bind:checked={anonymous} onchange={() => { if (anonymous) { method = 'cash'; who = null; } }} /> Loose cash or unidentified gift (no envelope)</label>
+	</section>
+{/if}
+
+<div class="table-wrap">
+	<table class="t">
+		<thead><tr><th scope="col">Envelope</th><th scope="col">Name</th><th scope="col">Gifts</th><th scope="col">Method</th><th scope="col">Check no.</th><th scope="col" class="num">Amount</th>{#if data.can.work}<th scope="col"><span class="sr-only">Actions</span></th>{/if}</tr></thead>
+		<tbody>
+			{#each data.entries as e (e.entryId)}
+				<tr>
+					<td>{e.envelopeNumber ?? '—'}</td>
+					<td>{e.name ?? 'Loose or unidentified'}</td>
+					<td class="small">{e.gifts.map((g) => `${g.fundName} ${fmtMoney(g.amountCents)}`).join(', ')}</td>
+					<td>{e.method === 'check' ? 'Check' : e.method === 'cash' ? 'Cash' : 'Other'}</td>
+					<td>{e.checkNumber ?? ''}</td>
+					<td class="num">{fmtMoney(e.totalCents)}</td>
+					{#if data.can.work}<td><button class="linkbtn small" type="button" onclick={() => removeEntry(e.entryId)} aria-label="Remove gift of {fmtMoney(e.totalCents)}">Remove</button></td>{/if}
+				</tr>
+			{:else}<tr><td colspan="7" class="muted">No gifts entered yet.</td></tr>{/each}
+		</tbody>
+	</table>
+</div>
+
+{#if data.can.work}
+	<section class="card stack" style="gap: 12px">
+		<h2 style="margin: 0">Close the batch</h2>
+		{#if s.problems.length}
+			<ul class="small" style="margin: 0; padding-left: 18px">{#each s.problems as p}<li>{p}</li>{/each}</ul>
+		{:else}
+			<p class="alert ok">Balanced. Close the batch to lock it.</p>
+		{/if}
+		<div class="row">
+			<button class="btn primary" type="button" onclick={close} disabled={s.problems.length > 0}>Close batch</button>
+			{#if data.secondCounterRequired && !b.secondSignedAt}<button class="btn" type="button" onclick={() => (open = 'sign')}>Second counter sign-off</button>{/if}
+			<button class="btn" type="button" onclick={() => (open = 'totals')}>Change counted totals</button>
+		</div>
+	</section>
+{/if}
+
+<Modal open={open === 'sign'} onclose={() => (open = '')} title="Second counter sign-off">
+	<form onsubmit={signOff}>
+		{#if dlgError}<p class="alert error" role="alert">{dlgError}</p>{/if}
+		<p class="muted">The second counter checks the totals, then signs in here with their own account. They do not need to sign out the first counter.</p>
+		<div class="field"><label for="so-email">Their email</label><input id="so-email" name="email" type="email" autocomplete="off" required /></div>
+		<div class="field"><label for="so-pw">Their password</label><input id="so-pw" name="password" type="password" autocomplete="off" required /></div>
+		<div class="field"><label for="so-code">Their two-factor code (if they use it)</label><input id="so-code" name="code" inputmode="numeric" autocomplete="off" /></div>
+		<button class="btn primary" type="submit">Sign off</button>
+	</form>
+</Modal>
+<Modal open={open === 'reopen'} onclose={() => (open = '')} title="Reopen this batch">
+	<form onsubmit={reopen}>
+		{#if dlgError}<p class="alert error" role="alert">{dlgError}</p>{/if}
+		<p class="muted">Reopening unlocks the batch so gifts can be corrected. The reason is kept in the audit log.</p>
+		<div class="field"><label for="reason">Reason</label><textarea id="reason" name="reason" required minlength="5"></textarea></div>
+		<button class="btn primary" type="submit">Reopen</button>
+	</form>
+</Modal>
+<Modal open={open === 'totals'} onclose={() => (open = '')} title="Counted totals">
+	<form onsubmit={saveTotals}>
+		{#if dlgError}<p class="alert error" role="alert">{dlgError}</p>{/if}
+		<div class="form-grid">
+			<div class="field"><label for="t-cash">Counted cash</label><input id="t-cash" name="cash" inputmode="decimal" value={(b.expectedCashCents / 100).toFixed(2)} /></div>
+			<div class="field"><label for="t-checks">Total of checks</label><input id="t-checks" name="checks" inputmode="decimal" value={(b.expectedCheckCents / 100).toFixed(2)} /></div>
+		</div>
+		<button class="btn primary" type="submit">Save</button>
+	</form>
+</Modal>
+
+<style>
+	.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
+	.entry { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; }
+	.entry .env { width: 220px; }
+	.entry .amt { width: 140px; }
+	.who { min-height: 1.2em; font-size: .8125rem; font-weight: 600; color: var(--ms-good); }
+	.bad { color: var(--ms-danger); }
+	.ok { color: var(--ms-good); }
+</style>

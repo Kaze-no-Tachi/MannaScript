@@ -14,6 +14,7 @@ import { requireAny, type Actor } from '../actor';
 import { config } from '../config';
 import { getChurch } from './settings';
 import { clerkReport, directory } from './reports';
+import { depositData } from './batches';
 import { DISMISSED_TYPES, EVENT_LABEL, RECEIVED_TYPES } from '$lib/churchbook';
 
 function longDate(d: string | Date) {
@@ -152,4 +153,25 @@ export async function clerkReportPdf(actor: Actor | null, year: number) {
 	const pdf = await renderTypst('clerk-report.typ', data);
 	await logPdf(a, 'clerk_report', { year });
 	return pdf;
+}
+
+export async function depositPdf(actor: Actor | null, batchId: string) {
+	const a = requireAny(actor, 'giving.batch', 'giving.entry', 'giving.view');
+	const d = await depositData(a, batchId);
+	const church = await getChurch();
+	const pdf = await renderTypst('deposit-report.typ', {
+		church,
+		label: d.batch.label,
+		dateText: longDate(d.batch.batchDate),
+		statusText: d.batch.status === 'closed' ? 'Closed' : 'Open (not yet closed)',
+		cashCents: d.summary.cashCents,
+		checkCents: d.summary.checkCents,
+		otherCents: d.summary.otherCents,
+		checks: d.checks,
+		byFund: d.byFund,
+		openedBy: d.batch.openedByName,
+		secondCounter: d.batch.secondCounterName
+	});
+	await logPdf(a, 'deposit_report', { batchId });
+	return { pdf, fileName: `deposit-${d.batch.batchDate}.pdf` };
 }

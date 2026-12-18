@@ -6,7 +6,8 @@ import { describe, it, expect } from 'vitest';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import sharp from 'sharp';
-import { as, ROLES, type RoleKey } from '../helpers/session';
+import { as, ROLES, userOf, type RoleKey } from '../helpers/session';
+import { totp } from '../helpers/client';
 import { maxAuditId, auditSince, q } from '../helpers/db';
 import { fake } from '../helpers/fixtures';
 
@@ -122,6 +123,22 @@ describe('audit log: one row per change', () => {
 		const f2 = (await (await as('treasurer')).post('/api/v1/funds', { name: 'Audit empty fund ' + fake('x') })).body;
 		await step('/api/v1/funds/[id]', 'treasurer', 'DELETE', `/api/v1/funds/${f2.id}`, undefined, { entity: 'fund', action: 'delete', before: { active: true }, after: { active: false } });
 		await step('/api/v1/giving-units/[id]', 'treasurer', 'DELETE', `/api/v1/giving-units/${u.id}`, undefined, { entity: 'giving_unit', action: 'delete', before: { active: true } });
+	});
+
+	it('records batches, entries, sign-offs, closing and reopening', async () => {
+		const fund = (await (await as('treasurer')).post('/api/v1/funds', { name: 'Audit batch fund ' + fake('x') })).body.id;
+		await step('/api/v1/settings/giving', 'treasurer', 'PATCH', '/api/v1/settings/giving', { secondCounterRequired: false }, { entity: 'setting', action: 'update', entityId: 'giving', after: { secondCounterRequired: false } });
+		const b = await step('/api/v1/batches', 'treasurer', 'POST', '/api/v1/batches', { batchDate: '2026-12-20', label: 'Audit count', expectedCashCents: 0, expectedCheckCents: 2500 }, { entity: 'giving_batch', action: 'create', after: { label: 'Audit count', status: 'open' } });
+		await step('/api/v1/batches/[id]', 'treasurer', 'PATCH', `/api/v1/batches/${b.id}`, { label: 'Audit count (am)' }, { entity: 'giving_batch', action: 'update', before: { label: 'Audit count' }, after: { label: 'Audit count (am)' } });
+		const e = await step('/api/v1/batches/[id]/entries', 'treasurer', 'POST', `/api/v1/batches/${b.id}/entries`, { anonymous: true, method: 'check', checkNumber: '9', gifts: [{ fundId: fund, amountCents: 100 }] }, { entity: 'batch_entry', action: 'create', after: { method: 'check' } });
+		await step('/api/v1/batches/[id]/entries/[entryId]', 'treasurer', 'DELETE', `/api/v1/batches/${b.id}/entries/${e.entryId}`, undefined, { entity: 'batch_entry', action: 'delete', entityId: e.entryId });
+		await (await as('treasurer')).post(`/api/v1/batches/${b.id}/entries`, { anonymous: true, method: 'check', checkNumber: '10', gifts: [{ fundId: fund, amountCents: 2500 }] });
+		const c = userOf('counter');
+		await step('/api/v1/batches/[id]/sign-off', 'treasurer', 'POST', `/api/v1/batches/${b.id}/sign-off`, { email: c.email, password: c.password, code: totp(c.totp!) }, { entity: 'giving_batch', action: 'sign_off', entityId: b.id }, { status: 200 });
+		await step('/api/v1/batches/[id]/close', 'treasurer', 'POST', `/api/v1/batches/${b.id}/close`, undefined, { entity: 'giving_batch', action: 'close', before: { status: 'open' }, after: { status: 'closed', checkCents: 2500 } }, { status: 200 });
+		await step('/api/v1/batches/[id]/reopen', 'treasurer', 'POST', `/api/v1/batches/${b.id}/reopen`, { reason: 'Audit test reopening' }, { entity: 'giving_batch', action: 'reopen', after: { status: 'open' } }, { status: 200 });
+		const empty = (await (await as('treasurer')).post('/api/v1/batches', { batchDate: '2026-12-20', label: 'Mistake', expectedCashCents: 0, expectedCheckCents: 0 })).body;
+		await step('/api/v1/batches/[id]', 'treasurer', 'DELETE', `/api/v1/batches/${empty.id}`, undefined, { entity: 'giving_batch', action: 'delete', before: { label: 'Mistake' } });
 	});
 
 	it('records users, roles, reset links and backups', async () => {

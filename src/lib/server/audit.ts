@@ -23,10 +23,13 @@ export type AuditAction =
 	| 'import'
 	| 'backup'
 	| 'restore'
-	| 'pdf';
+	| 'pdf'
+	| 'close'
+	| 'reopen'
+	| 'sign_off';
 
 /** Entities whose audit rows carry giving data. */
-export const GIVING_ENTITIES = ['giving_unit', 'envelope_assignment', 'fund', 'contribution', 'import:giving'];
+export const GIVING_ENTITIES = ['giving_unit', 'envelope_assignment', 'fund', 'contribution', 'import:giving', 'giving_batch', 'batch_entry'];
 /** Entities whose audit rows carry pastoral notes. */
 export const PASTORAL_ENTITIES = ['pastoral_note'];
 
@@ -77,7 +80,9 @@ const RECORD_HISTORY: Record<string, Permission> = {
 	giving_unit: 'giving.view',
 	envelope_assignment: 'giving.view',
 	fund: 'giving.view',
-	contribution: 'giving.view'
+	contribution: 'giving.view',
+	giving_batch: 'giving.view',
+	batch_entry: 'giving.view'
 };
 
 export type AuditRow = typeof schema.auditLog.$inferSelect;

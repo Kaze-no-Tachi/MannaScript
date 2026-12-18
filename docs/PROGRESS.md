@@ -24,10 +24,16 @@ Plan: `docs/PLAN.md`. Run everything with `scripts/test.sh` (needs only Docker) 
 
 - Type check: 0 errors.
 - Unit: 7 tests.
-- Integration: 195 tests in 13 files (includes the permission matrix over 90 API routes and 23 pages for all 8 roles, and audit coverage of every mutating route).
-- End to end (Playwright, Chromium): 6 tests (plus an optional screenshot pass, `SCREENSHOTS=1`).
+- Integration: 14 files (includes the permission matrix over 103 API routes and 25 pages for all 8 roles, and audit coverage of every mutating route).
+- End to end (Playwright, Chromium): 7 tests (plus an optional screenshot pass, `SCREENSHOTS=1`).
 - `scripts/smoke.sh`: passes from clean volumes.
 
-## Next (phase 2)
+## Phase 2 (plan: `docs/PLAN-phase-2.md`)
 
-Weekly giving batch entry, year-end statements, faith promise. See `docs/OPEN-ITEMS.md` for what needs Jeremy first.
+| # | Milestone | Status |
+| --- | --- | --- |
+| P1 | Batches and the counter's screen: counted totals first, keyboard entry by envelope with the name shown, loose cash line, balance before close, optional second-counter sign-off at the same screen, locked when closed, Treasurer reopens with a reason, deposit report PDF, counters see only their own open batch | Done |
+| P2 | Noncash gifts (Form 8283 note) and quid pro quo (6115 receipt at the time of the gift, low-cost and token exceptions) | Next |
+| P3 | Year-end statements (IRC 170(f)(8)), January 31 target shown | |
+| P4 | Faith promise | |
+| P5 | Cutover and polish | |

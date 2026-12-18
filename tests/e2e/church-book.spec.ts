@@ -151,6 +151,36 @@ test('a deacon turns on two-factor sign-in from Settings', async ({ page }) => {
 	await expect(page.getByText('Two-factor sign-in is on.', { exact: false }).first()).toBeVisible();
 });
 
+test('a counter enters a batch from the keyboard, balances it and closes it', async ({ page }) => {
+	await signIn(page, 'counter@example.org');
+	await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Batches' }).click();
+	const dlg = await openDialog(page, 'Start a count', 'Start a count');
+	await dlg.getByLabel('Service').fill('Sunday morning (e2e)');
+	await dlg.getByLabel('Counted cash').fill('20.00');
+	await dlg.getByLabel('Total of checks').fill('240.00');
+	await dlg.getByRole('button', { name: 'Start entering gifts' }).click();
+	await expect(page.getByRole('heading', { name: 'Sunday morning (e2e)' })).toBeVisible();
+	await page.waitForLoadState('networkidle');
+
+	const envelope = page.getByLabel('Envelope', { exact: true });
+	await envelope.fill('214');
+	await expect(page.locator('#who')).toContainText('Sampleton');
+	await page.getByLabel('Tithes and offerings').fill('240');
+	await page.getByLabel('Check no.').fill('5100');
+	await page.getByLabel('Check no.').press('Enter');
+	await expect(page.getByRole('cell', { name: 'Aaron and Lydia Sampleton' })).toBeVisible();
+	await expect(envelope).toBeFocused();
+	await expect(page.getByText('Short $20.00')).toBeVisible();
+
+	await page.getByLabel('Loose cash or unidentified gift (no envelope)').check();
+	await page.getByLabel('Tithes and offerings').fill('20');
+	await page.getByLabel('Tithes and offerings').press('Enter');
+	await expect(page.getByText('Balanced. Close the batch to lock it.')).toBeVisible();
+	await page.getByRole('button', { name: 'Close batch' }).click();
+	await expect(page).toHaveURL(/\/batches$/);
+	await expect(page.getByRole('link', { name: 'Sunday morning (e2e)' })).toHaveCount(0);
+});
+
 test('the clerk never sees giving, and a phone-sized screen still works', async ({ page }) => {
 	await page.setViewportSize({ width: 390, height: 844 });
 	await signIn(page, 'clerk@example.org');

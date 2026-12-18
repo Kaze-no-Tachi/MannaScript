@@ -510,6 +510,34 @@ export const fund = pgTable('fund', {
 	deletedAt: ts()
 });
 
+/**
+ * A count: usually one service. The counter enters the expected cash and check totals first; the batch
+ * closes only when the entries match them. Closed batches are locked; only the Treasurer reopens one, with a reason.
+ */
+export const givingBatch = pgTable(
+	'giving_batch',
+	{
+		id: uuid().primaryKey().defaultRandom(),
+		batchDate: day().notNull(),
+		label: text().notNull(),
+		expectedCashCents: bigint({ mode: 'number' }).notNull().default(0),
+		expectedCheckCents: bigint({ mode: 'number' }).notNull().default(0),
+		/** open | closed */
+		status: text().notNull().default('open'),
+		openedBy: text().notNull(),
+		secondCounterUserId: text(),
+		secondCounterName: text(),
+		secondSignedAt: ts(),
+		closedBy: text(),
+		closedAt: ts(),
+		reopenCount: integer().notNull().default(0),
+		notes: text(),
+		createdAt: created(),
+		updatedAt: updated()
+	},
+	(t) => [index().on(t.batchDate), check('giving_batch_status', sql`${t.status} in ('open','closed')`)]
+);
+
 export const contribution = pgTable(
 	'contribution',
 	{
@@ -535,6 +563,10 @@ export const contribution = pgTable(
 		notes: text(),
 		importKey: text().unique(),
 		importRunId: uuid(),
+		/** The counted batch this gift was entered in (phase 2). Imported history has none. */
+		batchId: uuid().references(() => givingBatch.id),
+		/** Gifts typed as one entry (one envelope, several funds) share an entry id. */
+		entryId: uuid(),
 		createdAt: created(),
 		updatedAt: updated(),
 		deletedAt: ts()
@@ -542,6 +574,7 @@ export const contribution = pgTable(
 	(t) => [
 		index().on(t.givingUnitId, t.giftDate),
 		index().on(t.fundId, t.giftDate),
+		index().on(t.batchId),
 		check('contribution_method', sql`${t.method} in ('cash','check','other','noncash')`)
 	]
 );

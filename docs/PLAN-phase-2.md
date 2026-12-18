@@ -15,13 +15,17 @@ Tests: a batch will not close until it balances; counters cannot read closed bat
 
 ## P2. Noncash gifts and quid pro quo
 
-- Noncash gifts: description of the property and the date, no value assigned by the church; the statement describes the item only (IRC 170(f)(8)(B); Treas. Reg. 1.170A-13(f)).
-- Quid pro quo: a gift over $75 that also bought something (a banquet ticket, for example) records the good-faith value of what the giver received and is flagged for the IRC 6115 disclosure; the deductible amount is the gift minus that value.
+- **Noncash gifts:** a description of the property and the date; the church assigns no value, and the statement describes the item only (IRC 170(f)(8)(B); Treas. Reg. 1.170A-13(f)). The treasurer can note the donor's own estimate as a range (under $500, $500 to $5,000, over $5,000). Above $500, a short note says the donor files **Form 8283**. Above $5,000, the note says the donor needs a qualified appraisal and **the church signs the Donee Acknowledgment in Form 8283 Section B (Part V)**, and that selling the item within three years means the church files **Form 8282**. One note on the gift and the giving unit page, not a separate feature.
+- **Quid pro quo (IRC 6115):** a payment over $75 that is partly a gift and partly for goods or services (a banquet ticket, for example) records a good-faith estimate of the value received; the deductible part is the payment minus that value.
+  - **Timing:** the disclosure is due when the payment is solicited or received, not only at year end. Recording such a gift offers a printable **receipt with the 6115 disclosure** right away (PDF), and the gift is also listed with the disclosure on the year-end statement.
+  - **Insubstantial benefit exceptions (Rev. Proc. 90-12, amounts adjusted yearly):** no flag when the benefit is a low-cost article bearing the church's name or logo and the payment meets the minimum, or when the benefit is worth no more than 2% of the payment or the yearly cap, whichever is less. 2026 figures (Rev. Proc. 2025-32 as reported): low-cost article $13.90, minimum payment $69.50, cap $139.00 (2025: $13.60, $68.00, $136.00). Kept in a dated table in code; confirm against the Rev. Proc. text and update each year.
+  - Intangible religious benefits never trigger the flag.
 
-Tests: noncash gifts carry no amount into deductible totals; gifts over $75 with goods or services are flagged and show the disclosure text.
+Tests: noncash gifts carry no amount into deductible totals; the Form 8283 note appears at the right ranges; a qualifying banquet gift is flagged, gets a receipt PDF with the disclosure, and appears on the statement; low-cost and 2% token cases are not flagged.
 
 ## P3. Year-end statements
 
+- The year-end run shows the **January 31 target date** for mailing statements, with how many days remain.
 - One run produces a statement for every giving unit with gifts in the year (PDF for printing, one combined file plus one per unit), and emails each unit that has an address on file when SMTP is set up. Quarterly statements optional.
 - Each statement meets the written acknowledgment rules of IRC 170(f)(8): the church's name; the date and amount of each cash gift; a description (not a value) of each noncash gift; and the statement that no goods or services were provided other than intangible religious benefits, or a description and good-faith estimate of any that were (IRC 170(f)(8)(B); IRS Publication 1771). The wording is editable per church in settings, with that text as the default.
 - Non-deductible funds stay off statements (phase 1 fund flag).
