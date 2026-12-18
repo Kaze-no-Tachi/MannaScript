@@ -67,7 +67,7 @@
 	}
 </script>
 
-<Modal bind:open title="Statement for {unitName}">
+<Modal icon="doc" tint="nv" bind:open title="Statement for {unitName}">
 	<div class="stack" style="gap: 12px">
 		{#if error}<p class="alert error" role="alert">{error}</p>{/if}
 		<fieldset class="row" style="gap: 16px; border: 0; padding: 0; margin: 0" disabled={Boolean(issued)}>

@@ -111,76 +111,90 @@
 	}
 </script>
 
-<Modal bind:open title="Record a gift" onclose={closed}>
-	<form onsubmit={save} novalidate class="stack" style="gap: 12px">
+<Modal bind:open title="Record a gift" subtitle="One gift, not part of an offering. It counts right away." icon="coins" onclose={closed}>
+	<form onsubmit={save} novalidate>
 		{#if saved}
 			<p class="alert ok" role="status">Saved: {fmtMoney(saved.totalCents)} {saved.method === 'check' ? 'check' : saved.method === 'cash' ? 'cash' : ''} from {saved.name}. It counts in their giving now. Record another?{#if saved.receipt}{' '}This gift needs a written disclosure (IRC 6115): <a href={saved.receipt} target="_blank" rel="noopener">print the receipt</a>.{/if}</p>
-		{:else}
-			<p class="small muted" style="margin: 0">One gift that is not part of a Sunday offering: a check in the mail, or money handed to you during the week. It counts as soon as it is saved.</p>
 		{/if}
 		{#if error}<p class="alert error" role="alert">{error}</p>{/if}
-		<div class="field">
-			{#if giver}
-				<span class="label">Giver</span>
-				<div class="locked">{giver.name}{giver.envelopeNumber ? ` · envelope ${giver.envelopeNumber}` : ''}</div>
-			{:else if picked}
-				<span class="label">Giver</span>
-				<div class="locked">{picked.name}{picked.envelopeNumber ? ` · envelope ${picked.envelopeNumber}` : ''} <button class="linkbtn small" type="button" onclick={() => (picked = null)}>Change</button></div>
-			{:else}
-				<label for="rg-q">Giver (envelope number or name)</label>
-				<!-- svelte-ignore a11y_autofocus -->
-				<input id="rg-q" bind:value={query} oninput={search} autocomplete="off" autofocus aria-describedby="rg-giver-err" aria-invalid={giverError ? 'true' : undefined} />
-				{#if results.length}
-					<ul class="results" aria-label="Matching givers">{#each results as g (g.id)}<li><button type="button" class="linkbtn" onclick={() => pick(g)}>{g.envelopeNumber ? `#${g.envelopeNumber} · ` : ''}{g.name}</button></li>{/each}</ul>
-				{:else if query.trim()}
-					<span class="small muted">No giver matches yet.</span>
+		<details class="mo" open>
+			<summary><span class="cv" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M9 6l6 6-6 6" /></svg></span>Giver</summary>
+			<div class="mo-body">
+				{#if who}
+					<div class="giver">
+						{#if who.envelopeNumber}<span class="chip info">#{who.envelopeNumber}</span>{/if}
+						<div style="flex: 1; min-width: 0"><div class="gname">{who.name}</div>{#if giver}<div class="small muted">Filled in from this page</div>{/if}</div>
+						{#if !giver}<button class="linkbtn" type="button" onclick={() => (picked = null)}>Change</button>{/if}
+					</div>
+				{:else}
+					<div class="field wide">
+						<label for="rg-q">Envelope number or name</label>
+						<!-- svelte-ignore a11y_autofocus -->
+						<input id="rg-q" bind:value={query} oninput={search} autocomplete="off" autofocus aria-describedby="rg-giver-err" aria-invalid={giverError ? 'true' : undefined} />
+						{#if results.length}
+							<ul class="results" aria-label="Matching givers">{#each results as g (g.id)}<li><button type="button" class="pickrow" onclick={() => pick(g)}>{#if g.envelopeNumber}<span class="chip info">#{g.envelopeNumber}</span>{/if}<span>{g.name}</span></button></li>{/each}</ul>
+						{:else if query.trim()}
+							<span class="hint">No giver matches yet.</span>
+						{/if}
+						<span id="rg-giver-err" class="err">{giverError}</span>
+					</div>
 				{/if}
-				<span id="rg-giver-err" class="err" role="alert">{giverError}</span>
-			{/if}
-		</div>
-		<div class="field" style="max-width: 200px"><label for="rg-date">Date received</label><input id="rg-date" type="date" bind:value={date} required /></div>
-		<div class="amounts" role="group" aria-label="Amounts" aria-describedby="rg-amt-err">
-			{#each funds as f (f.id)}<div class="field amt"><label for="rg-f-{f.id}">{f.name}</label><input id="rg-f-{f.id}" bind:value={amounts[f.id]} oninput={() => (amountError = '')} inputmode="decimal" autocomplete="off" placeholder="0.00" /></div>{/each}
-		</div>
-		<span id="rg-amt-err" class="err" role="alert">{amountError}</span>
-		<div class="row" style="gap: 12px; align-items: flex-end">
-			{#if other}
-				<div class="field amt"><span class="label">Method</span><span class="otherm">Other (card, transfer)</span></div>
-			{:else}
-				<div class="field amt"><label for="rg-chk">Check no.</label><input id="rg-chk" bind:value={checkNumber} inputmode="numeric" autocomplete="off" placeholder="Blank for cash" /></div>
-			{/if}
-			<div class="field" style="flex: 1; min-width: 200px"><label for="rg-notes">Note (optional)</label><input id="rg-notes" bind:value={notes} placeholder="Came by mail" /></div>
-		</div>
-		<div class="row" style="gap: 18px">
-			<button class="linkbtn small" type="button" onclick={() => (other = !other)}>{other ? 'Back to cash or check' : 'Other method (card, bank transfer)'}</button>
-			<button class="linkbtn small" type="button" aria-expanded={bought} onclick={() => { bought = !bought; benefitError = ''; }}>{bought ? 'Nothing was received for it' : 'Giver received something (a banquet ticket)'}</button>
-		</div>
-		{#if bought}
-			<fieldset class="benefit">
-				<legend>What the giver received</legend>
-				<div class="row" style="gap: 12px; align-items: flex-start">
-					<div class="field" style="flex: 1; min-width: 200px"><label for="rg-b-desc">Goods or services</label><input id="rg-b-desc" bind:value={benefitDesc} placeholder="Two tickets to the missions banquet" /></div>
-					<div class="field amt"><label for="rg-b-val">Estimated value</label><input id="rg-b-val" bind:value={benefitValue} inputmode="decimal" placeholder="0.00" /></div>
+			</div>
+		</details>
+		<details class="mo" open>
+			<summary><span class="cv" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M9 6l6 6-6 6" /></svg></span>Amounts</summary>
+			<div class="mo-body" role="group" aria-label="Amounts" aria-describedby="rg-amt-err">
+				{#each funds as f (f.id)}
+					<div class="amtrow"><label for="rg-f-{f.id}">{f.name}</label><input id="rg-f-{f.id}" bind:value={amounts[f.id]} oninput={() => (amountError = '')} inputmode="decimal" autocomplete="off" placeholder="0.00" /></div>
+				{/each}
+				<div class="total"><span>Total</span><span>{fmtMoney(total)}</span></div>
+				<span id="rg-amt-err" class="err">{amountError}</span>
+			</div>
+		</details>
+		<details class="mo" open>
+			<summary><span class="cv" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M9 6l6 6-6 6" /></svg></span>Payment</summary>
+			<div class="mo-body form-stack">
+				<div class="form-grid">
+					<div class="field mid"><label for="rg-date">Date received</label><input id="rg-date" type="date" bind:value={date} required /></div>
+					{#if other}
+						<div class="field mid"><span class="label">Method</span><span class="otherm">Other (card, transfer)</span></div>
+					{:else}
+						<div class="field mid"><label for="rg-chk">Check number</label><input id="rg-chk" bind:value={checkNumber} inputmode="numeric" autocomplete="off" aria-describedby="rg-chk-h" /><span class="hint" id="rg-chk-h">Blank for cash</span></div>
+					{/if}
 				</div>
-				<label class="checkbox"><input type="checkbox" bind:checked={benefitToken} /> Only a low-cost item with the church's name or logo</label>
-				<span class="err" role="alert">{benefitError}</span>
-			</fieldset>
-		{/if}
-		<div class="row">
+				<div class="field wide"><label for="rg-notes">Note</label><input id="rg-notes" bind:value={notes} aria-describedby="rg-notes-h" /><span class="hint" id="rg-notes-h">Optional, for example "came by mail"</span></div>
+				<div class="row" style="gap: 1.125rem">
+					<button class="linkbtn small" type="button" onclick={() => (other = !other)}>{other ? 'Back to cash or check' : 'Other method (card, bank transfer)'}</button>
+					<button class="linkbtn small" type="button" aria-expanded={bought} onclick={() => { bought = !bought; benefitError = ''; }}>{bought ? 'Nothing was received for it' : 'Giver received something (a banquet ticket)'}</button>
+				</div>
+				{#if bought}
+					<fieldset class="form-stack">
+						<legend>What the giver received</legend>
+						<div class="field wide"><label for="rg-b-desc">Goods or services</label><input id="rg-b-desc" bind:value={benefitDesc} placeholder="for example two missions banquet dinners" /></div>
+						<div class="field mid"><label for="rg-b-val">Estimated value</label><input id="rg-b-val" bind:value={benefitValue} inputmode="decimal" placeholder="0.00" /></div>
+						<label class="checkbox"><input type="checkbox" bind:checked={benefitToken} /> Only a low-cost item with the church's name or logo</label>
+						<span class="err">{benefitError}</span>
+					</fieldset>
+				{/if}
+			</div>
+		</details>
+		<div class="row foot">
+			{#if saved}<button class="btn" type="button" onclick={() => (open = false)}>Done</button>{:else}<button class="btn" type="button" onclick={() => (open = false)}>Cancel</button>{/if}
 			<button class="btn primary" type="submit" disabled={busy}>Save gift{total ? ` of ${fmtMoney(total)}` : ''}</button>
-			{#if saved}<button class="btn" type="button" onclick={() => (open = false)}>Done</button>{/if}
 		</div>
 	</form>
 </Modal>
 
 <style>
-	.amounts { display: flex; flex-wrap: wrap; gap: 12px; }
-	.amt { width: 140px; }
-	.label { font-size: .8125rem; font-weight: 600; }
-	.locked { min-height: 40px; display: flex; align-items: center; gap: 10px; font-weight: 600; }
-	.otherm { min-height: 40px; display: flex; align-items: center; font-size: .875rem; }
-	.err { display: block; min-height: 1.25em; font-size: .8125rem; color: var(--rk); }
+	.giver { display: flex; align-items: center; gap: .75rem; background: var(--sf); border-radius: .875rem; padding: .75rem .875rem; }
+	.gname { font-weight: 800; }
+	.amtrow { display: flex; align-items: center; gap: .75rem; margin-bottom: .625rem; }
+	.amtrow label { flex: 1; font-weight: 600; }
+	.amtrow input { width: 8.5rem; text-align: right; }
+	.total { display: flex; justify-content: space-between; border-top: 1px solid var(--ln); padding-top: .75rem; font-size: 1.1875rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+	.otherm { min-height: 3.125rem; display: flex; align-items: center; }
+	.err { display: block; min-height: 1.25em; font-size: .9375rem; color: var(--rk); }
 	.results { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
-	.benefit { border: 1px solid var(--ln); border-radius: 8px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
-	.benefit legend { font-weight: 600; font-size: .875rem; padding: 0 4px; }
+	.pickrow { width: 100%; display: flex; align-items: center; gap: .625rem; text-align: left; min-height: 2.75rem; padding: .375rem .75rem; border-radius: .75rem; border: 1.5px solid var(--fb); background: var(--sf); color: var(--tx); font: 600 1rem var(--font); cursor: pointer; }
+	.mo .mo-body { padding-top: .25rem; }
 </style>

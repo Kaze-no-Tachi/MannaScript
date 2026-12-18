@@ -206,7 +206,7 @@
 				<legend>What the giver received</legend>
 				<p class="small muted">For a payment that was partly a gift and partly for goods or services. Give a good-faith estimate of their value. Intangible religious benefits do not count.</p>
 				<div class="row" style="gap: 12px; align-items: flex-start">
-					<div class="field" style="flex: 1; min-width: 220px"><label for="b-desc">Goods or services</label><input id="b-desc" bind:value={benefitDesc} placeholder="Two tickets to the missions banquet" aria-describedby="b-err" /></div>
+					<div class="field" style="flex: 1; min-width: 220px"><label for="b-desc">Goods or services</label><input id="b-desc" bind:value={benefitDesc} placeholder="for example two missions banquet dinners" aria-describedby="b-err" /></div>
 					<div class="field amt"><label for="b-val">Estimated value</label><input id="b-val" bind:value={benefitValue} inputmode="decimal" placeholder="0.00" aria-describedby="b-err" /></div>
 				</div>
 				<label class="checkbox"><input type="checkbox" bind:checked={benefitToken} /> Only a low-cost item with the church's name or logo (a mug, a calendar)</label>
@@ -254,7 +254,7 @@
 	</section>
 {/if}
 
-<Modal open={open === 'sign'} onclose={() => (open = '')} title="Second counter sign-off">
+<Modal icon="shield" tint="nv" open={open === 'sign'} onclose={() => (open = '')} title="Second counter sign-off">
 	<form onsubmit={signOff}>
 		{#if dlgError}<p class="alert error" role="alert">{dlgError}</p>{/if}
 		<p class="muted">The second counter checks the totals, then signs in here with their own account. They do not need to sign out the first counter.</p>
@@ -264,7 +264,7 @@
 		<button class="btn primary" type="submit">Sign off</button>
 	</form>
 </Modal>
-<Modal open={open === 'reopen'} onclose={() => (open = '')} title="Reopen this offering">
+<Modal icon="lock" tint="rk" open={open === 'reopen'} onclose={() => (open = '')} title="Reopen this offering">
 	<form onsubmit={reopen}>
 		{#if dlgError}<p class="alert error" role="alert">{dlgError}</p>{/if}
 		<p class="muted">Reopening unlocks the offering so gifts can be corrected. The reason is kept in the audit log.</p>
@@ -272,7 +272,7 @@
 		<button class="btn primary" type="submit">Reopen</button>
 	</form>
 </Modal>
-<Modal open={open === 'totals'} onclose={() => (open = '')} title="Counted totals">
+<Modal icon="coins" tint="nv" open={open === 'totals'} onclose={() => (open = '')} title="Counted totals">
 	<form onsubmit={saveTotals}>
 		{#if dlgError}<p class="alert error" role="alert">{dlgError}</p>{/if}
 		<div class="form-grid">

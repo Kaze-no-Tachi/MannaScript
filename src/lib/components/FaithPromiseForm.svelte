@@ -20,13 +20,13 @@
 	}
 </script>
 
-<Modal bind:open title="Faith promise for {year}">
+<Modal icon="heart" tint="nv" bind:open title="Faith promise for {year}">
 	<form onsubmit={save}>
 		{#if error}<p class="alert error" role="alert">{error}</p>{/if}
 		<p class="muted">What {unitName} has promised to give to {current?.fundName ?? 'missions'} in {year}. Progress counts gifts to that fund in {year}. Enter 0 to remove the promise.</p>
 		<div class="form-grid">
 			<div class="field"><label for="fp-amt">Amount promised for the year</label><input id="fp-amt" name="amount" inputmode="decimal" required value={current?.promisedCents ? (current.promisedCents / 100).toFixed(2) : ''} placeholder="1200.00" /></div>
-			<div class="field"><label for="fp-notes">Notes (optional)</label><input id="fp-notes" name="notes" value={current?.notes ?? ''} placeholder="$100 a month" /></div>
+			<div class="field"><label for="fp-notes">Notes (optional)</label><input id="fp-notes" name="notes" value={current?.notes ?? ''} placeholder="for example $100 a month" /></div>
 		</div>
 		<button class="btn primary" type="submit">Save</button>
 	</form>

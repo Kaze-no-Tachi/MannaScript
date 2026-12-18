@@ -37,10 +37,11 @@ test('the treasurer records a one-off check from a member page and issues a stat
 		if (!(await dlg.isVisible())) await panel.getByRole('button', { name: 'Record a gift' }).click();
 		await expect(dlg).toBeVisible({ timeout: 2000 });
 	}).toPass({ timeout: 30_000 });
-	await expect(dlg.getByText(/Sampleton · envelope 214/)).toBeVisible();
+	await expect(dlg.getByText('#214')).toBeVisible();
+	await expect(dlg.getByText('Aaron and Lydia Sampleton')).toBeVisible();
 	await dlg.getByLabel('Tithes and offerings', { exact: true }).fill('125');
-	await dlg.getByLabel('Check no.').fill('9901');
-	await dlg.getByLabel('Note (optional)').fill('Came by mail (e2e)');
+	await dlg.getByLabel('Check number').fill('9901');
+	await dlg.getByLabel('Note', { exact: true }).fill('Came by mail (e2e)');
 	await dlg.getByRole('button', { name: /^Save gift/ }).click();
 	await expect(dlg.getByRole('status')).toContainText('Saved: $125.00 check');
 	await dlg.getByRole('button', { name: 'Done' }).click();

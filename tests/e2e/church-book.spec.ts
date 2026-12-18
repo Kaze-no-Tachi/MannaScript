@@ -55,7 +55,7 @@ test('clerk adds a member received by letter, with a new household and a photo, 
 	await page.getByLabel('Birth date').fill('1984-03-11');
 	await page.getByLabel('Choose one').selectOption('received_letter');
 	await page.getByLabel('Date received').fill('2026-11-08');
-	await page.getByLabel('Business meeting date (optional)').fill('2026-11-04');
+	await page.getByLabel('Business meeting', { exact: true }).fill('2026-11-04');
 	await page.getByLabel('From which church').fill('Calvary Fictional Baptist Church, Sampleville, KY');
 	await page.getByLabel('Household name').fill(`${lastName} household`);
 	await page.getByLabel('Street').fill('12 Sample St');

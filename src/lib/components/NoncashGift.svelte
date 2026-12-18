@@ -26,7 +26,7 @@
 	}
 </script>
 
-<Modal bind:open title="Record a noncash gift">
+<Modal icon="gift" tint="nv" bind:open title="Record a noncash gift">
 	<form onsubmit={save}>
 		{#if error}<p class="alert error" role="alert">{error}</p>{/if}
 		<p class="muted">Property, not money: a vehicle, equipment, supplies. Describe the item; the church does not put a value on it, and the statement describes it without an amount.</p>

@@ -133,7 +133,7 @@
 </div>
 <p class="small muted">{data.people.length} {data.people.length === 1 ? 'person' : 'people'}.</p>
 
-<Modal open={assigning !== null} onclose={() => (assigning = null)} title="Assign follow-up">
+<Modal icon="walk" tint="nv" open={assigning !== null} onclose={() => (assigning = null)} title="Assign follow-up">
 	<form onsubmit={saveAssign}>
 		{#if error}<p class="alert error" role="alert">{error}</p>{/if}
 		<p>Who follows up with <strong>{assigning?.name}</strong>, and what is next?</p>

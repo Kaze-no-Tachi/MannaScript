@@ -47,7 +47,7 @@
 	</table>
 </div>
 
-<Modal bind:open title={editing ? 'Edit fund' : 'Add a fund'}>
+<Modal icon="coins" tint="nv" bind:open title={editing ? 'Edit fund' : 'Add a fund'}>
 	<form onsubmit={save}>
 		{#if error}<p class="alert error" role="alert">{error}</p>{/if}
 		<div class="form-grid">

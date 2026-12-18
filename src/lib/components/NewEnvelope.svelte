@@ -18,7 +18,7 @@
 	}
 </script>
 
-<Modal bind:open title="New envelope number">
+<Modal icon="doc" tint="nv" bind:open title="New envelope number">
 	<form onsubmit={save}>
 		{#if error}<p class="alert error" role="alert">{error}</p>{/if}
 		<p class="muted">Gifts already recorded keep the number that was in use on their date.</p>

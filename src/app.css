@@ -218,9 +218,13 @@ input[type='checkbox'], input[type='radio'] { width: 1.25rem; height: 1.25rem; m
 /* Short related fields share a row, sized to their content, never stretched */
 .form-grid { display: flex; flex-wrap: wrap; gap: 1.125rem 1rem; align-items: flex-start; }
 .form-grid > .field { flex: 0 1 15rem; }
-.form-grid > .field.narrow, .field.narrow { flex-basis: 8rem; max-width: 9rem; }
-.form-grid > .field.mid, .field.mid { flex-basis: 12rem; max-width: 14rem; }
-.form-grid > .field.wide { flex: 1 1 22rem; max-width: 32rem; }
+.form-grid > .field.narrow { flex-basis: 8rem; }
+.form-grid > .field.mid { flex-basis: 12rem; }
+.form-grid > .field.wide { flex: 1 1 22rem; }
+/* Width caps apply in rows and stacks alike (flex-basis only in rows: in a stack it would set height) */
+.field.narrow { max-width: 9rem; }
+.field.mid { max-width: 14rem; }
+.field.wide { max-width: 32rem; }
 form .stack, .form-stack { display: flex; flex-direction: column; gap: 1.125rem; }
 fieldset { border: none; border-radius: var(--r-ctl); padding: 0; margin: 0; min-width: 0; }
 legend { font-weight: 700; padding: 0; margin-bottom: .5rem; }

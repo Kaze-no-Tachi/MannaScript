@@ -182,11 +182,11 @@
 	<p class="small muted">{data.people.length} {data.people.length === 1 ? 'person' : 'people'}. Giving never appears in this list.</p>
 {/if}
 
-<Modal bind:open={saveOpen} title="Save as a list">
+<Modal icon="list" tint="gy" bind:open={saveOpen} title="Save as a list">
 	<form onsubmit={saveList}>
 		<p class="muted">Saves the current search and filters under a name, so anyone with member access can open it again.</p>
 		{#if saveError}<p class="alert error" role="alert">{saveError}</p>{/if}
-		<div class="field"><label for="list-name">List name</label><input id="list-name" name="name" required placeholder="Shut-ins" /></div>
+		<div class="field"><label for="list-name">List name</label><input id="list-name" name="name" required placeholder="for example Shut-ins" /></div>
 		<button class="btn primary" type="submit">Save list</button>
 	</form>
 </Modal>

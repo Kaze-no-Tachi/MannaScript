@@ -86,14 +86,14 @@
 
 {#if data.giving}<GivingPanel panel={data.giving} />{/if}
 
-<Modal bind:open={edit} title="Edit household">
+<Modal icon="home" tint="nv" bind:open={edit} title="Edit household">
 	<form onsubmit={save}>
 		{#if error}<p class="alert error" role="alert">{error}</p>{/if}
 		<HouseholdFields {h} />
 		<button class="btn primary" type="submit">Save</button>
 	</form>
 </Modal>
-<Modal bind:open={photo} title="Household photo">
+<Modal icon="person" tint="nv" bind:open={photo} title="Household photo">
 	{#if error}<p class="alert error" role="alert">{error}</p>{/if}
 	<p class="muted" style="margin-bottom: 10px">Used in the pictorial directory.</p>
 	<PhotoCrop onsave={savePhoto} />

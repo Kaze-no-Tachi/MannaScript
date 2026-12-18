@@ -53,7 +53,7 @@
 	</table>
 </div>
 
-<Modal open={restoring !== null} onclose={() => (restoring = null)} title="Restore a backup">
+<Modal icon="upload" tint="gy" open={restoring !== null} onclose={() => (restoring = null)} title="Restore a backup">
 	<form onsubmit={(e) => { e.preventDefault(); restore(); }}>
 		{#if error}<p class="alert error" role="alert">{error}</p>{/if}
 		<p>This replaces every person, household, gift and setting with the copy from <strong>{restoring}</strong>. Changes made since then are lost (the audit log keeps a record of them). A safety backup of the current data is taken first. Everyone will need to sign in again.</p>

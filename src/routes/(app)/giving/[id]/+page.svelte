@@ -148,7 +148,7 @@
 	</section>
 {/if}
 
-<Modal open={correcting !== null} onclose={() => (correcting = null)} title="Correct a gift">
+<Modal icon="coins" tint="rk" open={correcting !== null} onclose={() => (correcting = null)} title="Correct a gift">
 	<form onsubmit={voidGift}>
 		{#if error}<p class="alert error" role="alert">{error}</p>{/if}
 		<p>This voids the gift of <strong>{correcting?.label}</strong>. It leaves the totals and statements but stays in the audit log with your reason. If the right amount is different, record it afterwards with Record a gift.</p>
@@ -165,7 +165,7 @@
 <FaithPromiseForm bind:open={() => open === 'promise', (v) => (open = v ? 'promise' : '')} unitId={u.id} unitName={u.name} year={data.year} current={fp} onsaved={refresh} />
 <StatementDialog bind:open={() => open === 'statement', (v) => (open = v ? 'statement' : '')} unitId={u.id} unitName={u.name} onissued={refresh} />
 
-<Modal open={open === 'edit'} onclose={() => (open = '')} title="Edit giving unit">
+<Modal icon="coins" tint="nv" open={open === 'edit'} onclose={() => (open = '')} title="Edit giving unit">
 	<form onsubmit={save}>
 		{#if error}<p class="alert error" role="alert">{error}</p>{/if}
 		<div class="field"><label for="un">Statement name</label><input id="un" name="name" required value={u.name} /></div>

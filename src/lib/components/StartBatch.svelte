@@ -23,7 +23,7 @@
 	}
 </script>
 
-<Modal bind:open {title}>
+<Modal icon="coins" tint="nv" bind:open {title}>
 	<form onsubmit={create}>
 		{#if error}<p class="alert error" role="alert">{error}</p>{/if}
 		<p class="muted">Count the cash and add up the checks first, and enter those totals here. Then you enter each gift; the offering is finished when the gifts match the totals. For one gift that came by mail or during the week, use Record a gift instead.</p>

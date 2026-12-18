@@ -67,7 +67,7 @@
 	</table>
 </div>
 
-<Modal bind:open title={editing ? `Edit ${editing.name}` : 'Add a user'}>
+<Modal icon="person" tint="gy" bind:open title={editing ? `Edit ${editing.name}` : 'Add a user'}>
 	<form onsubmit={save}>
 		{#if error}<p class="alert error" role="alert">{error}</p>{/if}
 		<div class="field"><label for="un">Name</label><input id="un" name="name" required value={editing?.name ?? ''} /></div>

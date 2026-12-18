@@ -57,7 +57,7 @@
 	</table>
 </div>
 
-<Modal bind:open title={editing ? `Edit ${editing.name}` : 'New custom role'}>
+<Modal icon="key" tint="gy" bind:open title={editing ? `Edit ${editing.name}` : 'New custom role'}>
 	<form onsubmit={save}>
 		{#if error}<p class="alert error" role="alert">{error}</p>{/if}
 		<div class="field"><label for="rn">Name</label><input id="rn" name="name" required value={editing?.name ?? ''} /></div>

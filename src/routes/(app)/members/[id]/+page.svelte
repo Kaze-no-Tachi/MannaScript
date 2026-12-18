@@ -300,30 +300,30 @@
 	</div>
 </div>
 
-<Modal open={open === 'event'} onclose={() => (open = '')} title="Record an event">
+<Modal icon="book" tint="gn" open={open === 'event'} onclose={() => (open = '')} title="Record an event" subtitle="Adds a dated entry to {name}'s church book.">
 	<form onsubmit={addEvent}>
 		{#if error}<p class="alert error" role="alert">{error}</p>{/if}
-		<div class="field">
-			<label for="ev-type">What happened</label>
-			<select id="ev-type" bind:value={eventType}>
-				<optgroup label="Received">{#each RECEIVED_TYPES as t}<option value={t}>{EVENT_LABEL[t]}</option>{/each}</optgroup>
-				<optgroup label="Dismissed">{#each DISMISSED_TYPES as t}<option value={t}>{EVENT_LABEL[t]}</option>{/each}</optgroup>
-				<optgroup label="Other"><option value="letter_requested">{EVENT_LABEL.letter_requested}</option></optgroup>
-			</select>
-		</div>
+		<fieldset>
+			<legend>What happened</legend>
+			<div class="choicegrid">
+				{#each [...RECEIVED_TYPES, ...DISMISSED_TYPES, 'letter_requested'] as t}
+					<label class="choice"><input type="radio" name="evtype" value={t} bind:group={eventType} /> {EVENT_LABEL[t]}</label>
+				{/each}
+			</div>
+		</fieldset>
 		<div class="form-grid">
-			<div class="field"><label for="ev-date">Date</label><input id="ev-date" name="eventDate" type="date" required /></div>
-			<div class="field"><label for="ev-meeting">Business meeting date (optional)</label><input id="ev-meeting" name="meeting" type="date" /></div>
+			<div class="field mid"><label for="ev-date">Date</label><input id="ev-date" name="eventDate" type="date" required /></div>
+			<div class="field mid"><label for="ev-meeting">Business meeting</label><input id="ev-meeting" name="meeting" type="date" aria-describedby="ev-meeting-h" /><span class="hint" id="ev-meeting-h">Optional</span></div>
 		</div>
 		{#if eventType === 'received_letter' || eventType === 'dismissed_letter' || eventType === 'letter_requested'}
-			<div class="field"><label for="ev-church">{eventType === 'dismissed_letter' ? 'To which church' : 'From which church'}</label><input id="ev-church" name="church" placeholder="Church name, city, state" /></div>
+			<div class="field wide"><label for="ev-church">{eventType === 'dismissed_letter' ? 'To which church' : 'From which church'}</label><input id="ev-church" name="church" placeholder="for example Calvary Baptist Church, Henderson, KY" /></div>
 		{/if}
-		<div class="field"><label for="ev-notes">Notes (optional)</label><input id="ev-notes" name="notes" /></div>
-		<button class="btn primary" type="submit" disabled={busy}>Save to the church book</button>
+		<div class="field wide"><label for="ev-notes">Note for the church book</label><input id="ev-notes" name="notes" aria-describedby="ev-notes-h" /><span class="hint" id="ev-notes-h">Optional</span></div>
+		<div class="row foot"><button class="btn" type="button" onclick={() => (open = '')}>Cancel</button><button class="btn primary" type="submit" disabled={busy}>Save to the church book</button></div>
 	</form>
 </Modal>
 
-<Modal open={open === 'spiritual'} onclose={() => (open = '')} title="Add a spiritual record">
+<Modal icon="water" tint="gd" open={open === 'spiritual'} onclose={() => (open = '')} title="Add a spiritual record">
 	<form onsubmit={addSpiritual}>
 		{#if error}<p class="alert error" role="alert">{error}</p>{/if}
 		<div class="field"><label for="sp-type">Record</label><select id="sp-type" bind:value={spiritualType}><option value="salvation">Salvation</option><option value="baptism">Baptism</option></select></div>
@@ -346,7 +346,7 @@
 	</form>
 </Modal>
 
-<Modal open={open === 'link'} onclose={() => (open = '')} title="Add a family link">
+<Modal icon="people" tint="nv" open={open === 'link'} onclose={() => (open = '')} title="Add a family link">
 	<form onsubmit={addLink}>
 		{#if error}<p class="alert error" role="alert">{error}</p>{/if}
 		<div class="field"><label for="ln-q">Find the person</label><input id="ln-q" bind:value={linkQuery} oninput={findPeople} placeholder="Type a name" autocomplete="off" /></div>
@@ -362,7 +362,7 @@
 	</form>
 </Modal>
 
-<Modal open={open === 'move'} onclose={() => (open = '')} title="Move to another household">
+<Modal icon="home" tint="nv" open={open === 'move'} onclose={() => (open = '')} title="Move to another household">
 	<form onsubmit={move}>
 		{#if error}<p class="alert error" role="alert">{error}</p>{/if}
 		<p class="muted">For a marriage or leaving home. Where they lived before is kept. To start a new household, <a href="/households?new=1">add the household</a> first.</p>
@@ -375,13 +375,13 @@
 	</form>
 </Modal>
 
-<Modal open={open === 'photo'} onclose={() => (open = '')} title="Photo">
+<Modal icon="person" tint="nv" open={open === 'photo'} onclose={() => (open = '')} title="Photo">
 	{#if error}<p class="alert error" role="alert">{error}</p>{/if}
 	<PhotoCrop onsave={savePhoto} saving={busy} />
 	{#if p.photoKey}<button class="btn danger" type="button" style="margin-top: 12px" onclick={() => act(() => call('DELETE', `/api/v1/people/${p.id}/photo`))}>Remove photo</button>{/if}
 </Modal>
 
-<Modal open={open === 'note'} onclose={() => (open = '')} title="Pastoral note">
+<Modal icon="lock" tint="rk" open={open === 'note'} onclose={() => (open = '')} title="Pastoral note">
 	<form onsubmit={addNote}>
 		{#if error}<p class="alert error" role="alert">{error}</p>{/if}
 		<div class="field"><label for="note-body">Note</label><textarea id="note-body" name="body" required rows="6"></textarea></div>
@@ -407,5 +407,6 @@
 	.big { font-size: .9375rem; font-weight: 600; }
 	.visit { border-top: 1px solid var(--ln); padding: 10px 0; }
 	.visit:first-of-type { border-top: 0; padding-top: 0; }
+	.choicegrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: .5rem; }
 	.note { background: var(--sf); border: 1px solid var(--ln); border-radius: 10px; padding: 10px 12px; }
 </style>

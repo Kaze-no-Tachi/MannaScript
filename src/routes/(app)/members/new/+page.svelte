@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Section from '$lib/components/Section.svelte';
 	import { goto } from '$app/navigation';
 	import PhotoCrop from '$lib/components/PhotoCrop.svelte';
 	import { call, fieldError } from '$lib/api';
@@ -90,21 +91,21 @@
 {#if error}<p class="alert error" role="alert">{error}</p>{/if}
 
 <form class="stack" onsubmit={submit} novalidate>
-	<fieldset>
-		<legend>Name and contact</legend>
-		<div class="form-grid">
-			<div class="field"><label for="first">First name</label><input id="first" name="firstName" required autocomplete="off" /><span class="err">{fieldError(err, 'firstName')}</span></div>
-			<div class="field"><label for="last">Last name</label><input id="last" name="lastName" required autocomplete="off" bind:value={lastName} /><span class="err">{fieldError(err, 'lastName')}</span></div>
+	<Section title="Name and contact" icon="person" tint="nv">
+		<div class="form-stack">
+			<div class="form-grid">
+				<div class="field"><label for="first">First name</label><input id="first" name="firstName" required autocomplete="off" aria-describedby="first-err" aria-invalid={fieldError(err, 'firstName') ? 'true' : undefined} /><span class="err" id="first-err">{fieldError(err, 'firstName')}</span></div>
+				<div class="field"><label for="last">Last name</label><input id="last" name="lastName" required autocomplete="off" bind:value={lastName} aria-describedby="last-err" aria-invalid={fieldError(err, 'lastName') ? 'true' : undefined} /><span class="err" id="last-err">{fieldError(err, 'lastName')}</span></div>
+			</div>
 			<div class="field"><label for="pref">Goes by</label><input id="pref" name="preferredName" /></div>
-			<div class="field"><label for="mobile">Mobile phone</label><input id="mobile" name="mobilePhone" type="tel" /></div>
-			<div class="field"><label for="email">Email</label><input id="email" name="email" type="email" /><span class="err">{fieldError(err, 'email')}</span></div>
-			<div class="field"><label for="birth">Birth date</label><input id="birth" name="birthDate" type="date" /></div>
+			<div class="field mid"><label for="mobile">Mobile phone</label><input id="mobile" name="mobilePhone" type="tel" /></div>
+			<div class="field wide"><label for="email">Email</label><input id="email" name="email" type="email" aria-describedby="email-err" /><span class="err" id="email-err">{fieldError(err, 'email')}</span></div>
+			<div class="field mid"><label for="birth">Birth date</label><input id="birth" name="birthDate" type="date" /></div>
 		</div>
-	</fieldset>
+	</Section>
 
-	<fieldset>
-		<legend>How are they joining?</legend>
-		<div class="field" style="max-width: 420px">
+	<Section title="How are they joining?" icon="book" tint="gn">
+		<div class="field" style="max-width: 26rem">
 			<label for="joining">Choose one</label>
 			<select id="joining" bind:value={joining} required>
 				<option value="" disabled>Choose…</option>
@@ -119,34 +120,37 @@
 					<option value="received_statement">Received by statement</option>
 				</optgroup>
 			</select>
-			<span class="err">{fieldError(err, 'joining')}</span>
+			<span class="err" id="joining-err">{fieldError(err, 'joining')}</span>
 		</div>
 		{#if joining === 'visitor'}
-			<div class="form-grid" style="margin-top: 14px">
-				<div class="field"><label for="visit">First visit</label><input id="visit" name="firstVisitDate" type="date" value={todayIso} /></div>
+			<div class="form-stack" style="margin-top: 1.125rem">
+				<div class="field mid"><label for="visit">First visit</label><input id="visit" name="firstVisitDate" type="date" value={todayIso} /></div>
 			</div>
 		{/if}
 		{#if received}
-			<div class="form-grid" style="margin-top: 14px">
-				<div class="field"><label for="recv">Date received</label><input id="recv" type="date" bind:value={receivedDate} required /><span class="err">{fieldError(err, 'receivedDate')}</span></div>
-				<div class="field"><label for="meeting">Business meeting date (optional)</label><input id="meeting" name="businessMeetingDate" type="date" /></div>
+			<div class="form-stack" style="margin-top: 1.125rem">
+				<div class="form-grid">
+					<div class="field mid"><label for="recv">Date received</label><input id="recv" type="date" bind:value={receivedDate} required aria-describedby="recv-err" /><span class="err" id="recv-err">{fieldError(err, 'receivedDate')}</span></div>
+					<div class="field mid"><label for="meeting">Business meeting</label><input id="meeting" name="businessMeetingDate" type="date" aria-describedby="meeting-h" /><span class="hint" id="meeting-h">Optional</span></div>
+				</div>
 				{#if joining === 'received_letter'}
-					<div class="field"><label for="church">From which church</label><input id="church" name="church" placeholder="Church name, city, state" /></div>
+					<div class="field wide"><label for="church">From which church</label><input id="church" name="church" placeholder="for example Calvary Baptist Church, Henderson, KY" /></div>
 				{/if}
 				{#if joining === 'received_experience_baptism'}
-					<div class="field"><label for="bdate">Baptism date</label><input id="bdate" type="date" bind:value={baptismDate} placeholder={receivedDate} /><span class="hint">Leave blank if baptized the day they were received.</span></div>
-					<div class="field"><label for="bby">Baptized by</label><input id="bby" name="baptizedBy" /></div>
+					<div class="form-grid">
+						<div class="field mid"><label for="bdate">Baptism date</label><input id="bdate" type="date" bind:value={baptismDate} aria-describedby="bdate-h" /><span class="hint" id="bdate-h">Blank if baptized the day they were received</span></div>
+						<div class="field"><label for="bby">Baptized by</label><input id="bby" name="baptizedBy" /></div>
+					</div>
 				{/if}
 			</div>
 		{/if}
-	</fieldset>
+	</Section>
 
-	<fieldset>
-		<legend>Household</legend>
-		<div role="radiogroup" aria-label="Household" class="row" style="margin-bottom: 14px">
-			<label class="checkbox"><input type="radio" name="hmode" value="new" checked={mode === 'new'} onchange={() => (mode = 'new')} /> Start a new household</label>
-			<label class="checkbox"><input type="radio" name="hmode" value="existing" checked={mode === 'existing'} onchange={() => (mode = 'existing')} /> Add to an existing household</label>
-			<label class="checkbox"><input type="radio" name="hmode" value="none" checked={mode === 'none'} onchange={() => (mode = 'none')} /> No household</label>
+	<Section title="Household" icon="home" tint="nv">
+		<div role="radiogroup" aria-label="Household" class="choices" style="margin-bottom: 1.125rem">
+			<label class="choice"><input type="radio" name="hmode" value="new" checked={mode === 'new'} onchange={() => (mode = 'new')} /> Start a new household</label>
+			<label class="choice"><input type="radio" name="hmode" value="existing" checked={mode === 'existing'} onchange={() => (mode = 'existing')} /> Add to an existing household</label>
+			<label class="choice"><input type="radio" name="hmode" value="none" checked={mode === 'none'} onchange={() => (mode = 'none')} /> No household</label>
 		</div>
 		{#if mode === 'existing'}
 			<div class="field">
@@ -157,18 +161,20 @@
 				</select>
 			</div>
 		{:else if mode === 'new'}
-			<div class="form-grid">
-				<div class="field"><label for="hName">Household name</label><input id="hName" name="hName" value={lastName ? `${lastName} household` : ''} placeholder="Uses the last name if left blank" /></div>
-				<div class="field"><label for="hAddress1">Street</label><input id="hAddress1" name="hAddress1" /></div>
-				<div class="field"><label for="hAddress2">Apartment, unit</label><input id="hAddress2" name="hAddress2" /></div>
-				<div class="field"><label for="hCity">City</label><input id="hCity" name="hCity" /></div>
-				<div class="field"><label for="hState">State</label><input id="hState" name="hState" /></div>
-				<div class="field"><label for="hZip">ZIP</label><input id="hZip" name="hZip" /></div>
-				<div class="field"><label for="hPhone">Home phone</label><input id="hPhone" name="hPhone" type="tel" /></div>
+			<div class="form-stack">
+				<div class="field"><label for="hName">Household name</label><input id="hName" name="hName" value={lastName ? `${lastName} household` : ''} aria-describedby="hName-h" /><span class="hint" id="hName-h">Uses the last name if left blank</span></div>
+				<div class="field wide"><label for="hAddress1">Street</label><input id="hAddress1" name="hAddress1" /></div>
+				<div class="field wide"><label for="hAddress2">Apartment, unit</label><input id="hAddress2" name="hAddress2" /></div>
+				<div class="form-grid">
+					<div class="field"><label for="hCity">City</label><input id="hCity" name="hCity" /></div>
+					<div class="field narrow"><label for="hState">State</label><input id="hState" name="hState" maxlength="2" /></div>
+					<div class="field narrow"><label for="hZip">ZIP</label><input id="hZip" name="hZip" inputmode="numeric" /></div>
+				</div>
+				<div class="field mid"><label for="hPhone">Home phone</label><input id="hPhone" name="hPhone" type="tel" /></div>
 			</div>
 		{/if}
 		{#if mode !== 'none'}
-			<div class="field" style="margin-top: 14px; max-width: 260px">
+			<div class="field mid" style="margin-top: 1.125rem">
 				<label for="role">Role in the household</label>
 				<select id="role" name="householdRole" value={mode === 'new' ? 'head' : 'child'}>
 					<option value="head">Head</option><option value="spouse">Spouse</option><option value="child">Child</option><option value="other">Other</option>
@@ -176,33 +182,35 @@
 			</div>
 		{/if}
 		{#if otherAddress}
-			<div class="form-grid" style="margin-top: 14px">
-				<div class="field"><label for="a1">Their own street</label><input id="a1" name="address1" /></div>
-				<div class="field"><label for="a2">Apartment, unit</label><input id="a2" name="address2" /></div>
-				<div class="field"><label for="city">City</label><input id="city" name="city" /></div>
-				<div class="field"><label for="state">State</label><input id="state" name="state" /></div>
-				<div class="field"><label for="zip">ZIP</label><input id="zip" name="postalCode" /></div>
+			<div class="form-stack" style="margin-top: 1.125rem">
+				<div class="field wide"><label for="a1">Their own street</label><input id="a1" name="address1" /></div>
+				<div class="field wide"><label for="a2">Apartment, unit</label><input id="a2" name="address2" /></div>
+				<div class="form-grid">
+					<div class="field"><label for="city">City</label><input id="city" name="city" /></div>
+					<div class="field narrow"><label for="state">State</label><input id="state" name="state" maxlength="2" /></div>
+					<div class="field narrow"><label for="zip">ZIP</label><input id="zip" name="postalCode" inputmode="numeric" /></div>
+				</div>
 			</div>
 		{:else}
 			<button class="linkbtn small" type="button" style="margin-top: 12px" onclick={() => (otherAddress = true)}>Lives at a different address</button>
 		{/if}
-	</fieldset>
+	</Section>
 
-	<fieldset>
-		<legend>Photo (optional)</legend>
+	<Section title="Photo" subtitle="Optional" icon="person" tint="nv">
 		{#if photoUrl}
 			<div class="row"><img src={photoUrl} alt="Cropped preview" width="96" height="96" style="border-radius: 50%" /><button class="btn small" type="button" onclick={() => { photo = null; photoUrl = ''; }}>Remove</button></div>
 		{:else}
 			<PhotoCrop onsave={keepPhoto} />
 		{/if}
-	</fieldset>
+	</Section>
 
-	<div class="row">
-		<button class="btn primary" type="submit" disabled={saving}>{saving ? 'Saving…' : 'Add person'}</button>
+	<div class="form-foot">
 		<a class="btn" href="/members">Cancel</a>
+		<button class="btn primary" type="submit" disabled={saving}>{saving ? 'Saving…' : 'Add person'}</button>
 	</div>
 </form>
 
 <style>
 	.err { min-height: 1em; }
+	.choices { display: flex; flex-wrap: wrap; gap: .5rem; }
 </style>

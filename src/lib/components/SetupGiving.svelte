@@ -31,7 +31,7 @@
 	}
 </script>
 
-<Modal bind:open title="Set up giving">
+<Modal icon="coins" tint="nv" bind:open title="Set up giving">
 	<form onsubmit={save}>
 		{#if error}<p class="alert error" role="alert">{error}</p>{/if}
 		{#if setup.household && setup.individual}

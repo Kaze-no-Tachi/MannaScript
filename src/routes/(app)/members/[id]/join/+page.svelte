@@ -48,7 +48,7 @@
 	<div class="form-grid">
 		<div class="field"><label for="recv">Date received</label><input id="recv" type="date" bind:value={receivedDate} required /><span class="err">{fieldError(err, 'receivedDate')}</span></div>
 		<div class="field"><label for="meeting">Business meeting date (optional)</label><input id="meeting" name="businessMeetingDate" type="date" /></div>
-		{#if joining === 'received_letter'}<div class="field"><label for="church">From which church</label><input id="church" name="church" placeholder="Church name, city, state" /></div>{/if}
+		{#if joining === 'received_letter'}<div class="field"><label for="church">From which church</label><input id="church" name="church" placeholder="for example Calvary Baptist Church, Henderson, KY" /></div>{/if}
 		{#if joining === 'received_experience_baptism' && data.baptism}
 			<p class="field">Baptized here {fmtDate(data.baptism.eventDate, '(date not known)')}{data.baptism.byWhom ? ` by ${data.baptism.byWhom}` : ''}. That baptism is used; no second one is recorded.</p>
 		{:else if joining === 'received_experience_baptism'}

@@ -74,7 +74,7 @@
 	</table>
 </div>
 
-<Modal bind:open title="Add a giving unit">
+<Modal icon="coins" tint="nv" bind:open title="Add a giving unit">
 	<form onsubmit={create}>
 		{#if error}<p class="alert error" role="alert">{error}</p>{/if}
 		<div role="radiogroup" aria-label="Kind" class="row">
@@ -87,7 +87,7 @@
 			<div class="field"><label for="u-pq">Find the person</label><input id="u-pq" bind:value={personQuery} oninput={findPerson} autocomplete="off" /></div>
 			<div class="field"><label for="u-p">Person</label><select id="u-p" name="personId" required><option value="">Choose…</option>{#each personResults as p}<option value={p.id}>{p.firstName} {p.lastName}</option>{/each}</select></div>
 		{/if}
-		<div class="field"><label for="u-name">Statement name</label><input id="u-name" name="name" required placeholder="John and Mary Smith" /></div>
+		<div class="field"><label for="u-name">Statement name</label><input id="u-name" name="name" required placeholder="for example John and Mary Smith" /></div>
 		<div class="form-grid">
 			<div class="field"><label for="u-env">Envelope number</label><input id="u-env" name="envelope" /></div>
 			<div class="field"><label for="u-start">In use from</label><input id="u-start" name="start" type="date" /></div>

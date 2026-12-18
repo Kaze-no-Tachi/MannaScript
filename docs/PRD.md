@@ -45,12 +45,16 @@ One codebase ships two ways: a self-hosted Docker stack and a hosted instance we
 - Database migrations run automatically on container start. Updating is `docker compose pull && docker compose up -d`.
 - Nightly backup on by default: a Postgres dump plus a photo archive to the backup volume, with an optional S3-compatible target (Backblaze B2, Cloudflare R2). Keep 30 days.
 - One-click restore from the admin screen, plus a full export (CSV and photos as a zip) so a church can always leave with its data.
-- Runs on a small VPS or a church office mini PC; target footprint under 1 GB RAM.
+- Runs on a small VPS or a church office mini PC; target footprint under 1 GB RAM. A church server on the internal network only works inside the building: QR links on visitor cards, check-in, calendars and the member portal all need the app reachable from outside, so internet hosting is the recommended setup.
 
-**Hosted**
+**Hosted (the plan for Maranatha)**
 
-- Same image, run by us. Each church gets its own database for clean isolation and easy export or hand-off to self-hosting.
-- Hosted adds managed backups, TLS, and email delivery.
+- Maranatha runs on a VPS, not a server in the church building: a building outage, fire or theft no longer takes the records with it, and the app is reachable for visitation teams and future public features.
+- The same Docker stack on an Ubuntu VPS, with no inbound ports: Cloudflare in front for DNS and filtering, and a Cloudflare Tunnel to the app. Caddy with its own TLS stays available for churches not on Cloudflare.
+- Cloudflare Zero Trust (Access, Google as identity provider) protects SSH and admin tools only. It does not sit in front of the app; the app does its own sign-in so it works the same self-hosted.
+- Off-site backups are encrypted (age) to R2 or B2, the private key is kept offline, a health check is monitored from outside, and a restore drill runs quarterly.
+- Each church gets its own database for clean isolation and easy export or hand-off to self-hosting. Hosted adds managed backups, TLS and email delivery.
+- Runbook: `docs/DEPLOY.md`. Prompt: `prompts/deployment.md`.
 
 **Mobile**
 
@@ -59,7 +63,7 @@ One codebase ships two ways: a self-hosted Docker stack and a hosted instance we
 
 **Sign-in**
 
-- Email and password with TOTP two-factor. Who must use two-factor is an administrator setting: no one by default, everyone whose role can see giving, or everyone; it can also be required for one account, and anyone can turn it on for themselves.
+- Email and password with TOTP two-factor, plus optional Google sign-in (only for existing users; no sign-up through Google) and passkeys. A passkey with fingerprint, face or PIN counts as two-factor; Google sign-in alone does not. Who must use two-factor is an administrator setting: everyone whose role can see giving by default on new installs, no one, or everyone; it can also be required for one account, and anyone can turn it on for themselves.
 - Session timeout configurable per role; giving roles default to 30 minutes idle.
 
 ## Access control (ACL)
@@ -264,7 +268,10 @@ Membership, access control and giving records come first because everything else
 1. **Phase 1, the church book:** ACL and audit log, people, households, relationships, photos, membership events, spiritual records, directory, imports, giving records (giving units, envelope IDs, funds, imported giving history, giving history and fund reports), Docker packaging and backups.
 2. **Phase 2, giving entry:** batch entry, year-end statements, faith promise. Goes live as soon as it is ready, mid-year if needed: at cutover, import year-to-date giving from Servant Keeper so the year’s statements still come from MannaScript alone.
 3. **Phase 3, Sunday school and visitation:** classes, enrollment, attendance, attendance board; visitation records and the visitor follow-up lists.
-4. **Phase 4, outreach and members:** service attendance, bus routes, member self-service, hosted offering at scale, and a mobile app if churches ask for one.
+4. **Phase 4, groups, tags and deposits:** groups of every kind (Sunday school classes become one kind, alongside ministries, committees and teams), free-form tags on people and households with tag search, and bank deposits with a deposit slip. Grouped navigation with one Settings area, icons and to-do counts on the menu come first. Then church branding (logo, name, tagline, colors and contact block on every printed piece, starting with the pictorial directory) and printable visitor cards for visitation workers. Prompts: `prompts/navigation.md`, `prompts/groups-tags-deposits.md`, `prompts/church-branding.md`.
+5. **Phase 5, group visitation planning (planned, to be designed):** the system picks people who haven't been visited within a set number of days (visitors, shut-ins, absent members) and splits them into stops for each visitation team by nearness, in a sensible driving order, with the list on the visitation night sheet. A map appears only here, on the planning screen; no general congregation maps. Open questions: geocoding (the free US Census geocoder sends only addresses out and would be an opt-in setting), where map tiles come from, and whether grouping by ZIP and street is good enough without a map.
+6. **Phase 6, Tentmaker integration (planned):** events with sign-ups and attendance published to the church's Tentmaker site, and a member portal reached through Tentmaker, where members update their own contact details and get their own giving statement, with every change approved by the office before it touches the church book.
+7. **Later, if churches ask:** service attendance, bus routes, hosted offering at scale, a mobile app. Not planned: plugins, translations, congregation maps.
 
 **Decisions**
 

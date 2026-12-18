@@ -28,7 +28,7 @@
 	<h2>Add a field</h2>
 	<form class="form-grid" onsubmit={add}>
 		{#if error}<p class="alert error" role="alert">{error}</p>{/if}
-		<div class="field"><label for="cl">Label</label><input id="cl" name="label" required placeholder="Shut-in" /></div>
+		<div class="field"><label for="cl">Label</label><input id="cl" name="label" required placeholder="for example Shut-in" /></div>
 		<div class="field"><label for="ct">Kind</label><select id="ct" bind:value={type}><option value="text">Text</option><option value="date">Date</option><option value="boolean">Yes or no</option><option value="choice">Choice from a list</option></select></div>
 		{#if type === 'choice'}<div class="field"><label for="cc">Choices (separated by commas)</label><input id="cc" name="choices" required /></div>{/if}
 		<div class="row"><button class="btn primary" type="submit">Add field</button></div>

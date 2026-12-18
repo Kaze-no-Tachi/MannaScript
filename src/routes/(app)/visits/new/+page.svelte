@@ -137,7 +137,7 @@
 		<fieldset>
 			<legend>Next step</legend>
 			<div class="form-grid">
-				<div class="field big"><label for="nextStep">What next</label><input id="nextStep" name="nextStep" value={person.followUpStep ?? ''} placeholder="Call before Sunday" /></div>
+				<div class="field big"><label for="nextStep">What next</label><input id="nextStep" name="nextStep" value={person.followUpStep ?? ''} placeholder="for example Call before Sunday" /></div>
 				<div class="field big"><label for="nextStepDue">By</label><input id="nextStepDue" name="nextStepDue" type="date" value={person.followUpDue ?? ''} /></div>
 				<div class="field big"><label for="assignedTo">Who follows up</label><select id="assignedTo" name="assignedTo" value={person.followUpUserId ?? data.me.id}><option value="">Nobody yet</option>{#each data.workers as w}<option value={w.id}>{w.name}</option>{/each}</select></div>
 			</div>

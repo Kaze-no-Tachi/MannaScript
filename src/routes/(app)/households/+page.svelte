@@ -45,7 +45,7 @@
 	</table>
 </div>
 
-<Modal bind:open title="Add a household">
+<Modal icon="home" tint="nv" bind:open title="Add a household">
 	<form onsubmit={create}>
 		{#if error}<p class="alert error" role="alert">{error}</p>{/if}
 		<HouseholdFields />
