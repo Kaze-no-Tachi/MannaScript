@@ -77,7 +77,7 @@ Plan: `docs/PLAN.md`. Run everything with `scripts/test.sh` (needs only Docker) 
 | # | Group | Status |
 | --- | --- | --- |
 | 1 | Tokens (light and dark sets), Atkinson Hyperlegible Next bundled, Inter removed, theme per user (system, light, dark) with no flash, sidebar switch and account choice working without JavaScript, print and PDFs light, large type scaled by rem | Done |
-| 2 | Shell and building blocks: navy sidebar card, top bar under 900px, Section, buttons, fields, tables, tiles, pills, Modal | Next |
-| 3 | Forms: named sections, stacked fields, sticky footer; person form status fix | |
+| 2 | Shell and building blocks: navy sidebar card, top bar under 900px, Section, buttons, fields, tables, tiles, pills, Modal | Done |
+| 3 | Forms: named sections, stacked fields, sticky footer; person form status fix | Next |
 | 4 | Pages reworked into section cards | |
 | 5 | Checks: contrast, screenshots, theme tests, keyboard | |

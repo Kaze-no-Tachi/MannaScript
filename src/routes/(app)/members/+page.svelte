@@ -96,7 +96,7 @@
 	<div class="row">
 		<div class="searchbox">
 			<label for="search" class="sr-only">Search people</label>
-			<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5B6573" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
+			<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
 			<input id="search" type="search" placeholder="Search by name, household or phone" bind:value={q} oninput={search} />
 		</div>
 		{#if data.scope === 'all'}
@@ -192,7 +192,7 @@
 </Modal>
 
 <style>
-	.searchbox { flex: 1 1 280px; max-width: 420px; display: flex; align-items: center; gap: 8px; background: #fff; border: 1px solid var(--fb); border-radius: 8px; padding: 0 12px; min-height: 40px; }
+	.searchbox { flex: 1 1 280px; max-width: 420px; display: flex; align-items: center; gap: 8px; color: var(--mu); background: var(--fbg); border: 1.5px solid var(--fb); border-radius: var(--r-ctl); padding: 0 14px; min-height: 3.125rem; }
 	.searchbox input { border: none; outline: none; min-height: 38px; padding: 0; }
 	.searchbox:focus-within { outline: 3px solid var(--pr); outline-offset: 2px; }
 	.name { font-weight: 600; text-decoration: none; }

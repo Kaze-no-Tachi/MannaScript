@@ -295,7 +295,7 @@
 	.other { min-height: 40px; display: flex; align-items: center; font-size: .875rem; }
 	.label { font-size: .8125rem; font-weight: 600; }
 	.bad { color: var(--rk); }
-	.benefit { margin-top: 12px; border: 1px solid var(--ms-line, #E3E6EB); border-radius: 8px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+	.benefit { margin-top: 12px; border: 1px solid var(--fb); border-radius: 8px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
 	.benefit legend { font-weight: 600; font-size: .875rem; padding: 0 4px; }
 	.ok { color: var(--ok); }
 </style>
