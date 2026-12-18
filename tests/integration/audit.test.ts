@@ -14,6 +14,7 @@ import { fake } from '../helpers/fixtures';
 const EXEMPT: Record<string, string> = {
 	'POST /api/v1/import': 'one audit row per record created or changed plus an import summary (import.test.ts)',
 	'POST /api/v1/import/inspect': 'reads the file only; writes nothing',
+	'POST /api/v1/settings/email/test': 'sends a test message; changes nothing (settings.test.ts)',
 	'POST /api/v1/backups/[name]/restore': 'replaces the data; writes one restore row and keeps later rows (backup.test.ts)'
 };
 
@@ -56,6 +57,11 @@ describe('audit log: one row per change', () => {
 	it('records preferences and church settings', async () => {
 		await step('/api/v1/me/preferences', 'deacon', 'PATCH', '/api/v1/me/preferences', { largeType: true }, { entity: 'user', action: 'update', before: { largeType: false }, after: { largeType: true } });
 		await step('/api/v1/settings/church', 'administrator', 'PATCH', '/api/v1/settings/church', { phone: '(812) 555-0199' }, { entity: 'setting', action: 'update', entityId: 'church', after: { phone: '(812) 555-0199' } });
+		await step('/api/v1/settings/security', 'administrator', 'PATCH', '/api/v1/settings/security', { twoFactorPolicy: 'per_account' }, { entity: 'setting', action: 'update', entityId: 'security', after: { twoFactorPolicy: 'per_account' } });
+		await step('/api/v1/settings/email', 'administrator', 'PATCH', '/api/v1/settings/email', { host: '', from: '', password: 'audit-secret-pw' }, { entity: 'setting', action: 'update', entityId: 'email', after: { passwordSet: true } });
+		const row = (await q("select after from audit_log where entity_id = 'email' order by id desc limit 1"))[0];
+		expect(JSON.stringify(row)).not.toContain('audit-secret-pw');
+		await (await as('administrator')).patch('/api/v1/settings/email', { host: '', from: '', clearPassword: true });
 	});
 
 	it('records households', async () => {

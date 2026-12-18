@@ -6,6 +6,7 @@
 import { error } from '@sveltejs/kit';
 import { eq, and, inArray } from 'drizzle-orm';
 import { db, schema } from './db';
+import { getTwoFactorPolicy, twoFactorRequiredFor } from './services/securityPolicy';
 import {
 	type Permission,
 	hasGivingPermission,
@@ -21,9 +22,9 @@ export interface Actor {
 	roleNames: string[];
 	idleMinutes: number;
 	twoFactorEnabled: boolean;
-	/** An administrator requires two-factor for this account and it is not set up yet: only the setup page is allowed. */
+	/** Two-factor is required (by the church-wide policy or for this account) and not set up yet: only the setup page is allowed. */
 	needsTwoFactorSetup: boolean;
-	/** Two-factor is required for this account (set per account by an administrator). */
+	/** Two-factor is required for this account, by its own flag or the church-wide policy. */
 	twoFactorRequired: boolean;
 	sessionId: string | null;
 	largeType: boolean;
@@ -69,6 +70,7 @@ export async function loadActor(
 		? Math.min(...roles.map((r) => r.idle), giving ? defaultIdleMinutes(perms) : Infinity)
 		: defaultIdleMinutes(perms);
 	const twoFactorEnabled = Boolean(u.twoFactorEnabled);
+	const required = twoFactorRequiredFor(await getTwoFactorPolicy(), u.twoFactorRequired, giving);
 	return {
 		userId: u.id,
 		name: u.name,
@@ -78,8 +80,8 @@ export async function loadActor(
 		roleNames: roles.map((r) => r.name),
 		idleMinutes: idle,
 		twoFactorEnabled,
-		needsTwoFactorSetup: u.twoFactorRequired && !twoFactorEnabled,
-		twoFactorRequired: u.twoFactorRequired,
+		needsTwoFactorSetup: required && !twoFactorEnabled,
+		twoFactorRequired: required,
 		sessionId: opts.sessionId ?? null,
 		largeType: u.largeType,
 		personId: u.personId,

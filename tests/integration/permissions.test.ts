@@ -58,6 +58,11 @@ const ROUTES: Entry[] = [
 	{ method: 'PATCH', route: '/api/v1/me/preferences', path: () => '/api/v1/me/preferences', any: 'signedIn', body: {} },
 	{ method: 'GET', route: '/api/v1/settings/church', path: () => '/api/v1/settings/church', any: 'signedIn' },
 	{ method: 'PATCH', route: '/api/v1/settings/church', path: () => '/api/v1/settings/church', any: settings, body: { name: '' } },
+	{ method: 'GET', route: '/api/v1/settings/security', path: () => '/api/v1/settings/security', any: ['admin.settings', 'admin.users'] },
+	{ method: 'PATCH', route: '/api/v1/settings/security', path: () => '/api/v1/settings/security', any: settings, body: {} },
+	{ method: 'GET', route: '/api/v1/settings/email', path: () => '/api/v1/settings/email', any: settings },
+	{ method: 'PATCH', route: '/api/v1/settings/email', path: () => '/api/v1/settings/email', any: settings, body: { port: 'not-a-port' } },
+	{ method: 'POST', route: '/api/v1/settings/email/test', path: () => '/api/v1/settings/email/test', any: settings, body: {} },
 	{ method: 'GET', route: '/api/v1/audit', path: () => '/api/v1/audit', any: ['audit.view'] },
 
 	{ method: 'GET', route: '/api/v1/people', path: () => '/api/v1/people', any: ['people.view', 'people.class', 'people.names'] },

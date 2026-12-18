@@ -24,7 +24,7 @@ Plan: `docs/PLAN.md`. Run everything with `scripts/test.sh` (needs only Docker) 
 
 - Type check: 0 errors.
 - Unit: 7 tests.
-- Integration: 183 tests in 12 files (includes the permission matrix over 85 API routes and 23 pages for all 8 roles, and audit coverage of every mutating route).
+- Integration: 195 tests in 13 files (includes the permission matrix over 90 API routes and 23 pages for all 8 roles, and audit coverage of every mutating route).
 - End to end (Playwright, Chromium): 6 tests (plus an optional screenshot pass, `SCREENSHOTS=1`).
 - `scripts/smoke.sh`: passes from clean volumes.
 

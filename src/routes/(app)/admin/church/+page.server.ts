@@ -1,8 +1,8 @@
 import { requireAny } from '$lib/server/actor';
-import { getChurch } from '$lib/server/services/settings';
+import { getChurch, getEmailSettings, getSecurity } from '$lib/server/services/settings';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals }) => {
-	requireAny(locals.actor, 'admin.settings');
-	return { settings: await getChurch() };
+	const a = requireAny(locals.actor, 'admin.settings');
+	return { settings: await getChurch(), security: await getSecurity(a), email: await getEmailSettings(a), myEmail: a.email };
 };

@@ -35,7 +35,7 @@ MannaScript is church management software for independent Baptist churches: the 
    docker compose up -d --build
    ```
    The first start takes a few minutes. When it is ready, open the `BASE_URL` address in a browser and sign in with `ADMIN_EMAIL` and `ADMIN_PASSWORD`.
-5. In **Administration → Church**, fill in the church address, pastor and clerk (they print on letters and reports). Then in **Administration → Users**, add a user for each person who will use MannaScript and give them a role.
+5. In **Administration → Settings**, fill in the church address, pastor and clerk (they print on letters and reports), choose who must use two-factor sign-in, and set up email if you have it. Then in **Administration → Users**, add a user for each person who will use MannaScript and give them a role.
 
 ### Want to look around first?
 
@@ -63,11 +63,15 @@ Who can see what is set by roles: Administrator, Pastor, Clerk, Treasurer, Count
 
 ### Two-factor sign-in
 
-Anyone can turn on two-factor sign-in in **Settings** (they need an authenticator app on their phone). An administrator can also require it for an account in **Administration → Users**. The Users list flags anyone who can see giving without two-factor. Turning it on for those accounts is strongly recommended.
+Anyone can turn on two-factor sign-in in **Settings** (they need an authenticator app on their phone). An administrator decides who must use it in **Administration → Settings**: no one, everyone who can see giving, or everyone. It can also be required for one person in **Administration → Users**, which flags anyone who can see giving without it. Requiring it for giving roles is strongly recommended. Turn it on for your own account first; MannaScript will not let you choose a rule that would lock you out.
 
 ### Forgotten passwords
 
-In **Administration → Users**, choose **Password link** next to the person. Give them the link (it works once, for 48 hours). If SMTP email is set up in `.env`, the link is also emailed.
+In **Administration → Users**, choose **Password link** next to the person. Give them the link (it works once, for 48 hours). If email is set up, the link is also emailed.
+
+### Email
+
+In **Administration → Settings → Email**, enter your outgoing mail server details (ask whoever runs your church email), then use **Send test**. Without email, MannaScript still works: password links are shown to the administrator to pass on.
 
 ## Import from Servant Keeper or a spreadsheet
 

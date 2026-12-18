@@ -7,7 +7,7 @@ import { audit } from '../audit';
 import { requireAny, type Actor } from '../actor';
 import { hashPassword } from '../password';
 import { config } from '../config';
-import { sendMail } from '../mail';
+import { isMailConfigured, sendMail } from '../mail';
 
 const RESET_HOURS = 48;
 
@@ -172,7 +172,7 @@ export async function createResetLink(actor: Actor | null, userId: string) {
 	});
 	const url = `${config.baseUrl.replace(/\/$/, '')}/reset-password/${token}`;
 	let emailed = false;
-	if (config.smtp.configured) {
+	if (await isMailConfigured()) {
 		emailed = await sendMail({
 			to: u.email,
 			subject: 'Set your MannaScript password',

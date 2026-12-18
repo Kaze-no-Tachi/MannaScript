@@ -5,7 +5,7 @@
 		[
 			['/admin/users', 'Users', data.adminCan.users],
 			['/admin/roles', 'Roles', data.adminCan.users],
-			['/admin/church', 'Church', data.adminCan.settings],
+			['/admin/church', 'Settings', data.adminCan.settings],
 			['/admin/fields', 'Custom fields', data.adminCan.settings],
 			['/admin/backups', 'Backups', data.adminCan.settings],
 			['/admin/audit', 'Audit log', data.adminCan.audit]

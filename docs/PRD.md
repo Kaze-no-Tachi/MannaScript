@@ -41,7 +41,7 @@ One codebase ships two ways: a self-hosted Docker stack and a hosted instance we
 **Self-hosted (Docker)**
 
 - `docker-compose.yml` with two services: the app container and Postgres. Photos and backups live on named volumes.
-- All config through environment variables (base URL, SMTP, backup target). SMTP is optional; without it, password resets go through an admin-generated reset link.
+- All server config through environment variables (base URL, backup target). Email (SMTP) is set up on the admin settings screen and is optional; without it, password resets go through an admin-generated reset link.
 - Database migrations run automatically on container start. Updating is `docker compose pull && docker compose up -d`.
 - Nightly backup on by default: a Postgres dump plus a photo archive to the backup volume, with an optional S3-compatible target (Backblaze B2, Cloudflare R2). Keep 30 days.
 - One-click restore from the admin screen, plus a full export (CSV and photos as a zip) so a church can always leave with its data.
@@ -59,7 +59,7 @@ One codebase ships two ways: a self-hosted Docker stack and a hosted instance we
 
 **Sign-in**
 
-- Email and password with TOTP two-factor; two-factor is required for any role that can see giving.
+- Email and password with TOTP two-factor. Who must use two-factor is an administrator setting: no one by default, everyone whose role can see giving, or everyone; it can also be required for one account, and anyone can turn it on for themselves.
 - Session timeout configurable per role; giving roles default to 30 minutes idle.
 
 ## Access control (ACL)
@@ -220,7 +220,7 @@ Contributions keep the envelope ID in use on the gift date, so changing a unitâ€
 Member, salvation and giving records are the most private data a church keeps, so the defaults are locked down and the church always owns and can export its data.
 
 - TLS everywhere. The Docker stack ships with a reverse proxy option (Caddy) that gets certificates automatically.
-- Passwords hashed with Argon2; two-factor required for giving roles.
+- Passwords hashed with Argon2; two-factor available to everyone and required as the church chooses (administrator setting).
 - No Social Security numbers, bank account numbers or card numbers are collected anywhere in the product.
 - Photos are served only to signed-in users with directory access; no public URLs.
 - No telemetry from self-hosted installs unless the church opts in.
