@@ -59,7 +59,7 @@ Plan: `docs/PLAN.md`. Run everything with `scripts/test.sh` (needs only Docker) 
 | # | Milestone | Status |
 | --- | --- | --- |
 | V2 | Permission visitation.log and the Visitation team role | Done |
-| V1 | Visit records, Saved writes the salvation record | |
+| V1 | Visit records, Saved writes the salvation record | Done |
 | V3 | The Visitors page filled in | |
 | V4 | Follow-up lists and the dashboard | |
 | V5 | Visitation night sheet | |

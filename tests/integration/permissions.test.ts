@@ -91,6 +91,13 @@ const ROUTES: Entry[] = [
 	{ method: 'POST', route: '/api/v1/relationships', path: () => '/api/v1/relationships', any: peopleEdit, body: {} },
 	{ method: 'DELETE', route: '/api/v1/relationships/[id]', path: () => `/api/v1/relationships/${NONE}`, any: peopleEdit },
 
+	{ method: 'POST', route: '/api/v1/visits', path: () => '/api/v1/visits', any: ['visitation.log'], body: {} },
+	{ method: 'PATCH', route: '/api/v1/visits/[id]', path: () => `/api/v1/visits/${NONE}`, any: ['visitation.log'], body: {} },
+	{ method: 'DELETE', route: '/api/v1/visits/[id]', path: () => `/api/v1/visits/${NONE}`, any: ['visitation.log'] },
+	{ method: 'GET', route: '/api/v1/people/[id]/visits', path: (f) => `/api/v1/people/${f.person}/visits`, any: ['people.view', 'people.class'], scoped: true },
+	{ method: 'PATCH', route: '/api/v1/people/[id]/follow-up', path: (f) => `/api/v1/people/${f.person}/follow-up`, any: ['visitation.log'], body: { nextStepDue: 'not a date' } },
+	{ method: 'GET', route: '/api/v1/visitation/workers', path: () => '/api/v1/visitation/workers', any: ['visitation.log', 'people.view'] },
+
 	{ method: 'GET', route: '/api/v1/households', path: () => '/api/v1/households', any: peopleView },
 	{ method: 'POST', route: '/api/v1/households', path: () => '/api/v1/households', any: peopleEdit, body: {} },
 	{ method: 'GET', route: '/api/v1/households/[id]', path: (f) => `/api/v1/households/${f.household}`, any: peopleView },
@@ -182,6 +189,7 @@ const PAGES: Page[] = [
 	{ route: '/members/[id]/edit', path: (f) => `/members/${f.person}/edit`, any: peopleEdit },
 	{ route: '/members/[id]/join', path: (f) => `/members/${f.visitor}/join`, any: peopleEdit },
 	{ route: '/visitors', path: () => '/visitors', any: ['people.view', 'people.class'] },
+	{ route: '/visits/new', path: (f) => `/visits/new?person=${f.visitor}`, any: ['visitation.log'] },
 	{ route: '/members/[id]/history', path: (f) => `/members/${f.person}/history`, any: peopleView, scoped: true },
 	{ route: '/households', path: () => '/households', any: peopleView },
 	{ route: '/households/[id]', path: (f) => `/households/${f.household}`, any: peopleView },

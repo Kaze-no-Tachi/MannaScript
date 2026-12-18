@@ -3,6 +3,7 @@ import { getPerson } from '$lib/server/services/people';
 import { listPastoralNotes } from '$lib/server/services/churchbook';
 import { listHouseholds } from '$lib/server/services/households';
 import { listCustomFields } from '$lib/server/services/customFields';
+import { listVisits } from '$lib/server/services/visits';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, params }) => {
@@ -11,13 +12,15 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 	return {
 		...profile,
 		pastoral: can(a, 'pastoral.view') ? await listPastoralNotes(a, params.id) : null,
+		visits: await listVisits(a, params.id),
 		households: can(a, 'people.edit') ? (await listHouseholds(a)).map((h) => ({ id: h.id, name: h.name })) : [],
 		customFields: can(a, 'people.view') ? (await listCustomFields(a)).filter((f) => f.active) : [],
 		can: {
 			edit: can(a, 'people.edit'),
 			spiritualEdit: can(a, 'spiritual.edit'),
 			pastoralEdit: can(a, 'pastoral.edit'),
-			history: can(a, 'people.view')
+			history: can(a, 'people.view'),
+			visit: can(a, 'visitation.log')
 		}
 	};
 };

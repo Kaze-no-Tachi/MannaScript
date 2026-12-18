@@ -8,6 +8,7 @@
 	import { EVENT_LABEL, RECEIVED_TYPES, DISMISSED_TYPES, ROLE_LABEL, STATUS_LABEL } from '$lib/churchbook';
 	import { fmtDate, fmtDateTime } from '$lib/format';
 	import { call } from '$lib/api';
+	import { OUTCOME_LABEL, SOURCE_LABEL } from '$lib/visitation';
 
 	let { data } = $props();
 	let p = $derived(data.person);
@@ -224,6 +225,27 @@
 			{/each}
 		</section>
 
+		<section class="card" aria-labelledby="visits-h">
+			<div class="row" style="justify-content: space-between; margin-bottom: 12px">
+				<div><h2 id="visits-h" style="margin: 0">Visits</h2><p class="small muted">Newest first{#if p.followUpStep}{' · '}Next step: {p.followUpStep}{#if p.followUpDue}, due {fmtDate(p.followUpDue)}{/if}{/if}</p></div>
+				{#if data.can.visit}<a class="btn small" href="/visits/new?person={p.id}">Record a visit</a>{/if}
+			</div>
+			{#each data.visits as v (v.id)}
+				<div class="visit">
+					<div class="row" style="gap: 6px">
+						<strong>{fmtDate(v.visitDate)}</strong>
+						{#each v.outcomes as o}<span class="chip {o === 'saved' ? 'good' : 'neutral'}">{OUTCOME_LABEL[o as keyof typeof OUTCOME_LABEL] ?? o}</span>{/each}
+						{#if v.assurance}<span class="chip neutral">Profession of assurance</span>{/if}
+					</div>
+					<div class="small muted">{SOURCE_LABEL[v.source as keyof typeof SOURCE_LABEL] ?? v.source}{#if (v.workers as { name: string }[]).length}{' · '}{(v.workers as { name: string }[]).map((w) => w.name).join(', ')}{/if}{#if v.householdVisit}{' · '}household visit{/if}</div>
+					{#if v.note}<div style="white-space: pre-wrap; margin-top: 4px">{v.note}</div>{/if}
+					{#if v.nextStep}<div class="small" style="margin-top: 4px">Next step: {v.nextStep}{#if v.nextStepDue}, due {fmtDate(v.nextStepDue)}{/if}{#if v.assignedToName}{' · '}{v.assignedToName}{/if}</div>{/if}
+				</div>
+			{:else}
+				<p class="muted">No visits recorded.</p>
+			{/each}
+		</section>
+
 		{#if data.spiritual}
 			<section class="card" aria-labelledby="spirit-h">
 				<div class="row" style="justify-content: space-between; margin-bottom: 16px">
@@ -380,5 +402,7 @@
 	.evd { font-size: .875rem; color: var(--ms-neutral); margin-top: 2px; }
 	.rec { border: 1px solid var(--ms-line-soft); border-radius: 10px; padding: 16px; }
 	.big { font-size: .9375rem; font-weight: 600; }
+	.visit { border-top: 1px solid var(--ms-line-soft); padding: 10px 0; }
+	.visit:first-of-type { border-top: 0; padding-top: 0; }
 	.note { background: #fff; border: 1px solid var(--ms-line-soft); border-radius: 10px; padding: 10px 12px; }
 </style>

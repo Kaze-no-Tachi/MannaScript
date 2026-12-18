@@ -15,6 +15,7 @@ import { fake } from '../helpers/fixtures';
 const EXEMPT: Record<string, string> = {
 	'POST /api/v1/import': 'one audit row per record created or changed plus an import summary (import.test.ts)',
 	'POST /api/v1/import/inspect': 'reads the file only; writes nothing',
+	'POST /api/v1/visits#saved': 'a Saved visit also writes the salvation record (visits.test.ts checks both rows)',
 	'POST /api/v1/people/add': 'one audit row for each record it creates: household, person, membership event, baptism (add-person.test.ts)',
 	'POST /api/v1/settings/email/test': 'sends a test message; changes nothing (settings.test.ts)',
 	'POST /api/v1/backups/[name]/restore': 'replaces the data; writes one restore row and keeps later rows (backup.test.ts)'
@@ -92,6 +93,14 @@ describe('audit log: one row per change', () => {
 		await step('/api/v1/relationships/[id]', 'clerk', 'DELETE', `/api/v1/relationships/${rel.id}`, undefined, { entity: 'relationship', action: 'delete', before: { kind: 'sibling' }, after: null });
 		await step('/api/v1/households/[id]', 'clerk', 'DELETE', `/api/v1/households/${ids.household}`, undefined, { entity: 'household', action: 'delete', before: { deletedAt: null } });
 		ids.other = other.id;
+	});
+
+	it('records visits and follow-ups', async () => {
+		const p = (await (await as('clerk')).post('/api/v1/people', { firstName: 'Visited', lastName: fake('Visit') })).body;
+		const v = await step('/api/v1/visits', 'visitation', 'POST', '/api/v1/visits', { personId: p.id, outcomes: ['visited'], nextStep: 'Call' }, { entity: 'visit', action: 'create', after: { outcomes: ['visited'], nextStep: 'Call' } });
+		await step('/api/v1/visits/[id]', 'visitation', 'PATCH', `/api/v1/visits/${v.visit.id}`, { note: 'Friendly' }, { entity: 'visit', action: 'update', before: { note: null }, after: { note: 'Friendly' } });
+		await step('/api/v1/people/[id]/follow-up', 'visitation', 'PATCH', `/api/v1/people/${p.id}/follow-up`, { nextStep: 'Visit Tuesday' }, { entity: 'follow_up', action: 'update', before: { followUpStep: 'Call' }, after: { followUpStep: 'Visit Tuesday' } });
+		await step('/api/v1/visits/[id]', 'visitation', 'DELETE', `/api/v1/visits/${v.visit.id}`, undefined, { entity: 'visit', action: 'delete' });
 	});
 
 	it('records the church book, spiritual records and pastoral notes', async () => {

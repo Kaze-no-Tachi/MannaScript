@@ -242,6 +242,10 @@ export const person = pgTable(
 		deceasedDate: day(),
 		weddingDate: day(),
 		firstVisitDate: day(),
+		/** Current follow-up: who is assigned, the next step, and when it is due. Set by a visit or by Assign. */
+		followUpUserId: text(),
+		followUpStep: text(),
+		followUpDue: day(),
 		photoKey: text(),
 		custom: jsonb().notNull().default({}),
 		externalRef: text().unique(),
@@ -392,6 +396,44 @@ export const spiritualRecord = pgTable(
 	(t) => [
 		index().on(t.personId),
 		check('spiritual_record_type', sql`${t.type} in ('salvation','baptism')`)
+	]
+);
+
+export const VISIT_OUTCOMES = ['visited', 'not_home', 'left_card', 'gospel_presented', 'saved', 'invited', 'prayed_with', 'phone_call'] as const;
+export const VISIT_SOURCES = ['visitation_night', 'phone_call', 'church_service', 'bus_route', 'other'] as const;
+
+/**
+ * A visitation contact with a person (or a whole household). Readable by anyone who can see the
+ * person; recorded with visitation.log. A Saved visit links the salvation record it created.
+ */
+export const visit = pgTable(
+	'visit',
+	{
+		id: uuid().primaryKey().defaultRandom(),
+		personId: uuid().references(() => person.id),
+		householdId: uuid().references(() => household.id),
+		visitDate: day().notNull(),
+		outcomes: text().array().notNull().default(sql`'{}'::text[]`),
+		/** Who went: [{ userId?, personId?, name }] */
+		workers: jsonb().notNull().default([]),
+		note: text(),
+		nextStep: text(),
+		nextStepDue: day(),
+		assignedTo: text(),
+		source: text().notNull().default('visitation_night'),
+		/** Saved outcome for someone already saved: a profession of assurance (no second salvation record). */
+		assurance: boolean(),
+		salvationRecordId: uuid(),
+		createdBy: text(),
+		createdAt: created(),
+		updatedAt: updated(),
+		deletedAt: ts()
+	},
+	(t) => [
+		index().on(t.personId, t.visitDate),
+		index().on(t.householdId),
+		check('visit_target', sql`${t.personId} is not null or ${t.householdId} is not null`),
+		check('visit_source', sql.raw(`source in (${VISIT_SOURCES.map((v) => `'${v}'`).join(',')})`))
 	]
 );
 

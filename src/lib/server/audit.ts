@@ -77,6 +77,8 @@ const RECORD_HISTORY: Record<string, Permission> = {
 	membership_event: 'people.view',
 	custom_field: 'people.view',
 	spiritual_record: 'spiritual.view',
+	visit: 'people.view',
+	follow_up: 'people.view',
 	pastoral_note: 'pastoral.view',
 	giving_unit: 'giving.view',
 	envelope_assignment: 'giving.view',
