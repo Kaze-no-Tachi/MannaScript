@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { fmtDateTime, fmtMoney, monthName } from '$lib/format';
+	import StartBatch from '$lib/components/StartBatch.svelte';
+	let recording = $state(false);
 	let { data } = $props();
 	const has = (p: string) => (data.me.perms as string[]).includes(p);
 	const ENTITY: Record<string, string> = { person: 'person', household: 'household', membership_event: 'church book entry' };
@@ -21,6 +23,7 @@
 </div>
 
 <div class="row">
+	{#if has('giving.batch') || has('giving.entry')}<button class="btn primary" type="button" onclick={() => (recording = true)}>Record an offering</button>{/if}
 	{#if has('people.edit')}<a class="btn primary" href="/members/new">Add member</a>{/if}
 	{#if has('people.view') || has('people.class') || has('people.names')}<a class="btn" href="/members">Members</a>{/if}
 	{#if has('people.view')}<a class="btn" href="/directory">Directory</a>{/if}
@@ -38,6 +41,8 @@
 		</ul>
 	</section>
 {/if}
+
+<StartBatch bind:open={recording} />
 
 <style>
 	.link { text-decoration: none; color: inherit; }

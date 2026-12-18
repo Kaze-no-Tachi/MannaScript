@@ -1,11 +1,13 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import Modal from '$lib/components/Modal.svelte';
+	import StartBatch from '$lib/components/StartBatch.svelte';
 	import { fmtMoney } from '$lib/format';
 	import { call } from '$lib/api';
 	let { data } = $props();
 	let q = $state(data.q);
 	let open = $state(false);
+	let recording = $state(false);
 	let kind = $state<'household' | 'individual'>('household');
 	let error = $state('');
 	let personQuery = $state('');
@@ -40,7 +42,9 @@
 <div class="spread page-head">
 	<div><h1>Giving units</h1><p>Who gives, by envelope number. Each unit is what a year-end statement is addressed to.</p></div>
 	<div class="row">
-		{#if data.canEdit}<a class="btn" href="/import?target=giving">Import giving history</a><button class="btn primary" type="button" onclick={() => (open = true)}>Add giving unit</button>{/if}
+		{#if data.canEdit}<a class="btn" href="/import?target=giving">Import giving history</a><button class="btn" type="button" onclick={() => (open = true)}>Add giving unit</button>{/if}
+		<a class="btn" href="/batches">Batches</a>
+		{#if data.canRecord}<button class="btn primary" type="button" onclick={() => (recording = true)}>Record an offering</button>{/if}
 	</div>
 </div>
 <form class="row" onsubmit={(e) => { e.preventDefault(); goto(`/giving?year=${data.year}${q ? '&q=' + encodeURIComponent(q) : ''}`); }}>
@@ -88,3 +92,5 @@
 		<button class="btn primary" type="submit">Add giving unit</button>
 	</form>
 </Modal>
+
+<StartBatch bind:open={recording} />
