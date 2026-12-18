@@ -4,7 +4,7 @@ The church book, kept for your generations.
 
 MannaScript is church management software for independent Baptist churches: the membership roll, salvation and baptism records, households and family links, a pictorial directory, and giving records by envelope number. It runs on your own computer or a small server with Docker, and your church's data never leaves it.
 
-**Status:** phase 1 (the church book, access control, giving records, Servant Keeper import, backups). Weekly giving entry and year-end statements come in phase 2.
+**Status:** the church book, access control, giving records, Servant Keeper import, backups, and counting offerings are in place. Year-end statements are next.
 
 ---
 

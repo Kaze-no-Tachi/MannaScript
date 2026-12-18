@@ -20,7 +20,7 @@ const DESCRIPTIONS: Record<string, string> = {
 	pastor: 'Members, spiritual records, pastoral notes, giving history.',
 	clerk: 'Keeps the church book: members, membership events, spiritual records.',
 	treasurer: 'Giving units, envelope numbers, funds and giving history.',
-	counter: 'Name and envelope lookup for counting (batch entry comes in phase 2).',
+	counter: 'Counts offerings and enters the gifts; sees only the offering they are entering.',
 	superintendent: 'Sunday school, with read access to members.',
 	teacher: 'Their own class only.',
 	deacon: 'Read-only members and spiritual records.'

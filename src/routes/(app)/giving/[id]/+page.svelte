@@ -59,12 +59,12 @@
 		<label for="year" class="small" style="font-weight: 600">Year</label>
 		<select id="year" style="width: 100px" value={String(data.year)} onchange={(e) => goto(`/giving/${u.id}?year=${(e.target as HTMLSelectElement).value}`)}>{#each years as y}<option value={String(y)}>{y}</option>{/each}</select>
 		{#if data.canEdit}<button class="btn" type="button" onclick={() => (open = 'envelope')}>New envelope number</button><button class="btn" type="button" onclick={() => (open = 'edit')}>Edit</button>{/if}
-		<button class="btn" type="button" aria-disabled="true" title="Year-end statements arrive in phase 2">Year-end statement (phase 2)</button>
+		<!-- The year-end statement button appears here once statements exist (phase 2, step 3). -->
 	</div>
 </div>
 
 {#if data.imported}
-	<div class="alert info">History through {fmtDate(data.imported.through)} was imported{data.imported.source === 'import:servant-keeper' ? ' from Servant Keeper' : ''} on {fmtDate(data.imported.at)}. Weekly giving entry starts in phase 2.</div>
+	<div class="alert info">History through {fmtDate(data.imported.through)} was imported{data.imported.source === 'import:servant-keeper' ? ' from Servant Keeper' : ''} on {fmtDate(data.imported.at)}.</div>
 {/if}
 
 <div class="stats">

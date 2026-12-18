@@ -21,7 +21,7 @@ export type Level =
 	| 'edit'
 	/** Counter: name and envelope only */
 	| 'name_envelope'
-	/** Counter: open batch only (phase 2 batch entry) */
+	/** Counter: only the offering they are entering */
 	| 'open_batch'
 	/** Teacher: own class only */
 	| 'own_class';
@@ -51,8 +51,8 @@ export const PERMISSIONS = {
 	'spiritual.edit': 'Record salvation and baptism',
 	'pastoral.view': 'Read pastoral notes',
 	'pastoral.edit': 'Write pastoral notes',
-	'giving.batch': 'Enter gifts into an open batch (phase 2)',
-	'giving.entry': 'Weekly giving entry (phase 2)',
+	'giving.batch': 'Count an offering and enter its gifts (only offerings they opened, while open)',
+	'giving.entry': 'Enter gifts into any open offering',
 	'giving.view': 'See giving units, contributions, giving history and fund reports',
 	'giving.edit': 'Manage giving units, envelope numbers, funds, and import giving history',
 	'ss.view': 'See Sunday school classes',
