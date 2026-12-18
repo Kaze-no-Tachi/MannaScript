@@ -33,13 +33,20 @@ export const handle: Handle = async ({ event, resolve }) => {
 	if (!PUBLIC_ASSET.test(path) && path !== '/api/health' && path !== '/healthz') {
 		const session = await getAuth().api.getSession({ headers: event.request.headers });
 		if (session) {
-			const actor = await loadActor(session.user.id, { sessionId: session.session.id, ip: event.locals.ip });
 			const [row] = await db
-				.select({ lastSeenAt: schema.session.lastSeenAt })
+				.select({ lastSeenAt: schema.session.lastSeenAt, method: schema.session.method, pending: schema.session.secondFactorPending })
 				.from(schema.session)
 				.where(eq(schema.session.id, session.session.id));
+			const actor = await loadActor(session.user.id, { sessionId: session.session.id, ip: event.locals.ip, method: row?.method });
 			const now = Date.now();
-			if (!actor || !row) {
+			if (actor && row?.pending) {
+				// Signed in with Google; the authenticator code is still to come. Nothing else is open.
+				event.locals.pendingSecondFactor = { sessionId: session.session.id, userId: actor.userId, name: actor.name };
+				if (!['/two-factor', '/sign-out'].includes(path)) {
+					if (path.startsWith('/api/')) return json({ error: 'Enter your authenticator code first.' }, { status: 401 });
+					redirect(303, '/two-factor');
+				}
+			} else if (!actor || !row) {
 				await db.delete(schema.session).where(eq(schema.session.id, session.session.id));
 			} else if (now - row.lastSeenAt.getTime() > actor.idleMinutes * 60_000) {
 				// Idle too long for the strictest of this user's roles: end the session.

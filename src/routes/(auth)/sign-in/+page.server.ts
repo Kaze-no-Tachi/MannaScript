@@ -4,6 +4,7 @@ import { getAuth } from '$lib/server/auth';
 import { equalTimePasswordCheck, findUserByEmail, logSignIn, safeNext, signInBlocked } from '$lib/server/signin';
 import { getChurch } from '$lib/server/services/settings';
 import { logoDataUrl } from '$lib/server/services/branding';
+import { googleEnabled } from '$lib/server/google';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url }) => {
@@ -11,6 +12,8 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	const church = await getChurch();
 	return {
 		church: { name: church.name, logo: await logoDataUrl() },
+		google: googleEnabled(),
+		googleError: url.searchParams.get('google'),
 		idle: url.searchParams.get('reason') === 'idle' || locals.idleExpired,
 		reset: url.searchParams.has('reset'),
 		next: url.searchParams.get('next') ?? ''
@@ -52,7 +55,7 @@ export const actions: Actions = {
 			throw e;
 		}
 		if (twoFactor) redirect(303, `/two-factor?next=${encodeURIComponent(next)}`);
-		await logSignIn(event, true, { id: u.id, name: u.name }, { email, twoFactor: false });
+		await logSignIn(event, true, { id: u.id, name: u.name }, { email, method: 'password', twoFactor: false });
 		redirect(303, next);
 	}
 };

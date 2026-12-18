@@ -19,6 +19,8 @@ const EXEMPT: Record<string, string> = {
 	'POST /api/v1/people/[id]/events#reb': 'received by experience and baptism writes one row per record (record-event.test.ts checks all three)',
 	'POST /api/v1/people/add': 'one audit row for each record it creates: household, person, membership event, baptism (add-person.test.ts)',
 	'POST /api/v1/settings/email/test': 'sends a test message; changes nothing (settings.test.ts)',
+	'POST /api/v1/me/passkeys': 'needs a real authenticator; the browser test (passkeys.spec.ts) adds one, and addPasskey writes one create row',
+	'POST /api/v1/me/passkeys/options': 'a challenge only; writes nothing',
 	'POST /api/v1/backups/[name]/restore': 'replaces the data; writes one restore row and keeps later rows (backup.test.ts)'
 };
 
@@ -58,6 +60,20 @@ async function step(
 const jpeg = async () => new Blob([new Uint8Array(await sharp({ create: { width: 50, height: 50, channels: 3, background: '#B07A1F' } }).jpeg().toBuffer())], { type: 'image/jpeg' });
 
 describe('audit log: one row per change', () => {
+	it('records passkeys renamed and removed, and Google disconnected, by the user or an administrator', async () => {
+		const d = userOf('deacon');
+		const [{ id: pk }] = await q(`insert into passkey (user_id, name, credential_id, public_key) values ($1, 'Phone', $2, 'AAAA') returning id`, [d.id, fake('cred')]);
+		await step('/api/v1/me/passkeys/[id]', 'deacon', 'PATCH', `/api/v1/me/passkeys/${pk}`, { name: 'Work phone' }, { entity: 'passkey', action: 'update', before: { name: 'Phone' }, after: { name: 'Work phone' } });
+		await step('/api/v1/me/passkeys/[id]', 'deacon', 'DELETE', `/api/v1/me/passkeys/${pk}`, undefined, { entity: 'passkey', action: 'delete' });
+		await q(`insert into passkey (user_id, name, credential_id, public_key) values ($1, 'Lost phone', $2, 'AAAA')`, [d.id, fake('cred')]);
+		await step('/api/v1/users/[id]/passkeys', 'administrator', 'DELETE', `/api/v1/users/${d.id}/passkeys`, undefined, { entity: 'passkey', action: 'delete' });
+		await q(`insert into account (id, user_id, provider_id, account_id) values ($1, $2, 'google', $3)`, [fake('acct'), d.id, fake('sub')]);
+		await step('/api/v1/me/google', 'deacon', 'DELETE', '/api/v1/me/google', undefined, { entity: 'user', action: 'update', entityId: d.id, after: { google: 'disconnected' } });
+		await q(`insert into account (id, user_id, provider_id, account_id) values ($1, $2, 'google', $3)`, [fake('acct'), d.id, fake('sub')]);
+		await step('/api/v1/users/[id]/google', 'administrator', 'DELETE', `/api/v1/users/${d.id}/google`, undefined, { entity: 'user', action: 'update', entityId: d.id, after: { google: 'disconnected' } });
+		await q(`update "user" set google_allowed = true where id = $1`, [d.id]);
+	});
+
 	it('records preferences and church settings', async () => {
 		await step('/api/v1/me/preferences', 'deacon', 'PATCH', '/api/v1/me/preferences', { largeType: true }, { entity: 'user', action: 'update', before: { largeType: false }, after: { largeType: true } });
 		await step('/api/v1/settings/church', 'administrator', 'PATCH', '/api/v1/settings/church', { phone: '(812) 555-0199' }, { entity: 'setting', action: 'update', entityId: 'church', after: { phone: '(812) 555-0199' } });

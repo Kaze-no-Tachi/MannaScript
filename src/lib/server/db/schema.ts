@@ -56,7 +56,9 @@ export const user = pgTable('user', {
 	/** Color theme: system (follow the device), light or dark. */
 	theme: text().notNull().default('system'),
 	/** Last visitor card layout printed: card (one per 4 x 6 card) or sheet (four per letter sheet). */
-	cardLayout: text().notNull().default('card')
+	cardLayout: text().notNull().default('card'),
+	/** Google sign-in: off after the user or an administrator disconnects it, until the user connects again. */
+	googleAllowed: boolean().notNull().default(true)
 });
 
 export const session = pgTable(
@@ -73,7 +75,31 @@ export const session = pgTable(
 			.notNull()
 			.references(() => user.id, { onDelete: 'cascade' }),
 		/** Last request time, for the per-role idle timeout. */
-		lastSeenAt: ts().notNull().defaultNow()
+		lastSeenAt: ts().notNull().defaultNow(),
+		/** How this session signed in: password, google or passkey. */
+		method: text().notNull().default('password'),
+		/** Signed in with Google; the authenticator code is still to come. Nothing else is open until then. */
+		secondFactorPending: boolean().notNull().default(false)
+	},
+	(t) => [index().on(t.userId)]
+);
+
+/** A passkey (WebAuthn credential) a user signs in with. Signing in with one that verified the user counts as two-factor. */
+export const passkey = pgTable(
+	'passkey',
+	{
+		id: uuid().primaryKey().defaultRandom(),
+		userId: text()
+			.notNull()
+			.references(() => user.id, { onDelete: 'cascade' }),
+		name: text().notNull(),
+		credentialId: text().notNull().unique(),
+		publicKey: text().notNull(),
+		counter: bigint({ mode: 'number' }).notNull().default(0),
+		transports: text().array().notNull().default(sql`'{}'::text[]`),
+		backedUp: boolean().notNull().default(false),
+		createdAt: created(),
+		lastUsedAt: ts()
 	},
 	(t) => [index().on(t.userId)]
 );

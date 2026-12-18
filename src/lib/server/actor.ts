@@ -56,7 +56,7 @@ export function systemActor(perms: Permission[] = []): Actor {
 
 export async function loadActor(
 	userId: string,
-	opts: { sessionId?: string | null; ip?: string | null } = {}
+	opts: { sessionId?: string | null; ip?: string | null; method?: string } = {}
 ): Promise<Actor | null> {
 	const [u] = await db.select().from(schema.user).where(eq(schema.user.id, userId));
 	if (!u || !u.active) return null;
@@ -82,7 +82,8 @@ export async function loadActor(
 		roleNames: roles.map((r) => r.name),
 		idleMinutes: idle,
 		twoFactorEnabled,
-		needsTwoFactorSetup: required && !twoFactorEnabled,
+		// A passkey sign-in verified the user (fingerprint, face or PIN): that is the second factor.
+		needsTwoFactorSetup: required && !twoFactorEnabled && opts.method !== 'passkey',
 		twoFactorRequired: required,
 		sessionId: opts.sessionId ?? null,
 		largeType: u.largeType,

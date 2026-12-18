@@ -1,7 +1,8 @@
 import { defineConfig, devices } from '@playwright/test';
 
 const PORT = 4173;
-const BASE = `http://127.0.0.1:${PORT}`;
+// localhost, not 127.0.0.1: passkeys (WebAuthn) need a domain name, and localhost counts as secure.
+const BASE = `http://localhost:${PORT}`;
 const e2eDb = (url: string | undefined) => (url ?? '').replace(/\/[^/]+$/, '/mannascript_e2e');
 
 export default defineConfig({
@@ -15,7 +16,7 @@ export default defineConfig({
 	projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
 	webServer: {
 		command: `pnpm exec vite dev --port ${PORT} --host 127.0.0.1 --strictPort`,
-		url: `${BASE}/api/health`,
+		url: `http://127.0.0.1:${PORT}/api/health`,
 		timeout: 180_000,
 		reuseExistingServer: false,
 		env: {

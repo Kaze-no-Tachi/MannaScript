@@ -33,6 +33,8 @@ services:
       TZ: ${TZ:-America/Chicago}
       # Where the real client IP comes from: none (the connection), caddy or cloudflare. See README.
       TRUSTED_PROXY: ${TRUSTED_PROXY:-none}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       BACKUP_ENABLED: ${BACKUP_ENABLED:-true}
       BACKUP_CRON: ${BACKUP_CRON:-0 2 * * *}
       BACKUP_RETENTION_DAYS: ${BACKUP_RETENTION_DAYS:-30}

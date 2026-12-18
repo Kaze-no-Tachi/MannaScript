@@ -7,6 +7,8 @@ declare global {
 			idleExpired: boolean;
 			/** The real client IP (src/lib/server/clientIp.ts). */
 			ip: string | null;
+			/** Signed in with Google, authenticator code not yet entered. */
+			pendingSecondFactor?: { sessionId: string; userId: string; name: string };
 		}
 		interface Error {
 			message: string;

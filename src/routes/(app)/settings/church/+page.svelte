@@ -250,8 +250,8 @@
 	.brand-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.5rem; }
 	@media (max-width: 900px) { .brand-grid { grid-template-columns: 1fr; } }
 	.hex { width: 7rem; font-family: var(--font-mono, monospace); }
-	input[type='color'] { width: 2.75rem; height: 2.25rem; padding: 2px; border: 1px solid var(--bd); border-radius: 8px; background: var(--sf); }
-	.sample { background: #ffffff; color: #1b2430; border: 1px solid var(--bd); border-radius: 12px; padding: 1rem 1.1rem; font-family: var(--font-brand); }
+	input[type='color'] { width: 2.75rem; height: 2.25rem; padding: 2px; border: 1px solid var(--ln); border-radius: 8px; background: var(--sf); }
+	.sample { background: #ffffff; color: #1b2430; border: 1px solid var(--ln); border-radius: 12px; padding: 1rem 1.1rem; font-family: var(--font-brand); }
 	.s-h { font-size: 1.4rem; }
 	.s-t { font-style: italic; font-size: .95rem; }
 	.s-rule { height: 2px; margin: .6rem 0 .8rem; }
@@ -259,7 +259,7 @@
 	.s-th { color: #ffffff; font-weight: 700; }
 	.s-td { border-bottom: 1px solid #e3e6eb; }
 	.logo-prev { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
-	.logo-prev > div { border-radius: 10px; padding: .8rem; display: grid; place-items: center; min-height: 6rem; border: 1px solid var(--bd); }
+	.logo-prev > div { border-radius: 10px; padding: .8rem; display: grid; place-items: center; min-height: 6rem; border: 1px solid var(--ln); }
 	.on-light { background: #ffffff; }
 	.on-dark { background: #14304d; }
 	.logo-prev img { max-width: 100%; max-height: 5rem; }

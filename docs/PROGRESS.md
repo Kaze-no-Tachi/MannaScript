@@ -24,8 +24,8 @@ Plan: `docs/PLAN.md`. Run everything with `scripts/test.sh` (needs only Docker) 
 
 - Type check: 0 errors.
 - Unit: 142 tests (including the WCAG contrast check of every token pair, both themes).
-- Integration: 449 tests in 42 files (includes the permission matrix over every API route and page for all 9 roles, the Giving panel check on member and household pages, and audit coverage of every mutating route).
-- End to end (Playwright, Chromium): 26 tests.
+- Integration: 468 tests in 43 files (includes the permission matrix over every API route and page for all 9 roles, the Giving panel check on member and household pages, and audit coverage of every mutating route).
+- End to end (Playwright, Chromium): 27 tests.
 - `scripts/smoke.sh`: passes from clean volumes.
 
 ## Phase 2 (plan: `docs/PLAN-phase-2.md`)
@@ -132,7 +132,7 @@ Sidebar screenshots per role, light and dark: `docs/screenshots/navigation/`.
 | # | Part | Status |
 | --- | --- | --- |
 | 1 | Safe behind a proxy: TRUSTED_PROXY (none, caddy, cloudflare) trusted only from the proxy container; app port on 127.0.0.1 unless APP_BIND says otherwise; cloudflared tunnel profile; HSTS and secure cookies over https; a content security policy on every page (checked by a browser test over every menu page); camera allowed only on photo pages; new installs require two-factor for giving roles, with a warning card for administrators on a public address left at per-account; /healthz with a rate limit, used by the Docker health check | Done |
-| 2 | Google sign-in and passkeys | Next |
-| 3 | Encrypted off-site backups | |
+| 2 | Google sign-in (only when configured; no sign-up; verified email must match an active user; refusals audited with the email only; the two-factor code still asked after Google when required; connect and disconnect in My account, administrators disconnect in Users) and passkeys (add, name, see last use, remove; sign in with no password; user verification required, so it counts as two-factor; administrators remove a user's passkeys; the last way to sign in can't be removed). The sign-in method is in every sign-in audit row. | Done |
+| 3 | Encrypted off-site backups | Next |
 | 4 | The VPS runbook (docs/DEPLOY.md, deploy/) | |
 

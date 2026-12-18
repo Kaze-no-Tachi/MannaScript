@@ -4,7 +4,15 @@ import { getAuth } from '$lib/server/auth';
 import { audit } from '$lib/server/audit';
 import { db } from '$lib/server/db';
 import { setTheme, THEMES } from '$lib/server/services/users';
-import type { Actions } from './$types';
+import { googleEnabled, signInWays } from '$lib/server/google';
+import { listPasskeys } from '$lib/server/passkeys';
+import type { Actions, PageServerLoad } from './$types';
+
+export const load: PageServerLoad = async ({ locals }) => {
+	const a = locals.actor;
+	if (!a) redirect(303, '/sign-in');
+	return { google: googleEnabled(), ways: await signInWays(a.userId), passkeys: await listPasskeys(a) };
+};
 
 export const actions: Actions = {
 	/** Saves the color theme. Works as a plain form post (no JavaScript) from the sidebar switch and this page. */

@@ -85,6 +85,15 @@ Who can see what is set by roles: Administrator, Pastor, Clerk, Treasurer, Count
 
 Anyone can turn on two-factor sign-in in **Settings** (they need an authenticator app on their phone). An administrator decides who must use it in **Administration → Settings**: no one, everyone who can see giving, or everyone. It can also be required for one person in **Administration → Users**, which flags anyone who can see giving without it. New installs start by requiring it for everyone who can see giving (the demo church starts with each account deciding). If the address is public and the rule is "each account decides", administrators see a warning with a button to switch. Turn it on for your own account first; MannaScript will not let you choose a rule that would lock you out.
 
+### Passkeys and Google sign-in
+
+Both sit beside email and password; neither replaces it.
+
+- **Passkeys.** Anyone can add a passkey in **Settings → My account → Ways to sign in** (their phone or computer asks for a fingerprint, face or PIN), then choose **Sign in with a passkey** with no password. A passkey sign-in counts as two-factor. If a phone is lost, an administrator removes that person's passkeys in **Settings → Users**.
+- **Google.** Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in `.env` (how to make them: `docs/DEPLOY.md`). **Sign in with Google** then appears. It only works for people who already have a MannaScript account with the same email; nobody can sign up with it. People who must use two-factor still enter their authenticator code after Google. Disconnecting Google (the person in My account, or an administrator in Users) turns it off for that account until the person connects it again.
+
+MannaScript never lets anyone remove the last way a person can sign in.
+
 ### Forgotten passwords
 
 In **Administration → Users**, choose **Password link** next to the person. Give them the link (it works once, for 48 hours). If email is set up, the link is also emailed.

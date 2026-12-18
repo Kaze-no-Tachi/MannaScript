@@ -30,9 +30,14 @@ export async function listUsers(actor: Actor | null) {
 		.select({ userId: schema.userRole.userId, key: schema.role.key, name: schema.role.name })
 		.from(schema.userRole)
 		.innerJoin(schema.role, eq(schema.role.id, schema.userRole.roleId));
+	const google = new Set((await db.select({ userId: schema.account.userId }).from(schema.account).where(eq(schema.account.providerId, 'google'))).map((r) => r.userId));
+	const pk = await db.execute<{ user_id: string; n: number }>(sql`select user_id, count(*)::int as n from passkey group by user_id`);
+	const pkCount = new Map(pk.rows.map((r) => [r.user_id, r.n]));
 	return users.map((u) => ({
 		...u,
-		roles: roles.filter((r) => r.userId === u.id).map((r) => ({ key: r.key, name: r.name }))
+		roles: roles.filter((r) => r.userId === u.id).map((r) => ({ key: r.key, name: r.name })),
+		google: google.has(u.id),
+		passkeys: pkCount.get(u.id) ?? 0
 	}));
 }
 

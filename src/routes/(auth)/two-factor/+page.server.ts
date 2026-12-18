@@ -1,12 +1,14 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { APIError } from 'better-auth/api';
+import { eq } from 'drizzle-orm';
 import { getAuth } from '$lib/server/auth';
+import { db, schema } from '$lib/server/db';
 import { logSignIn, safeNext, signInBlocked } from '$lib/server/signin';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url }) => {
 	if (locals.actor) redirect(303, '/');
-	return { next: url.searchParams.get('next') ?? '' };
+	return { next: url.searchParams.get('next') ?? '', viaGoogle: Boolean(locals.pendingSecondFactor) };
 };
 
 export const actions: Actions = {
@@ -39,7 +41,12 @@ export const actions: Actions = {
 			}
 			throw e;
 		}
-		if (user) await logSignIn(event, true, user, { twoFactor: true, backup });
+		const pending = event.locals.pendingSecondFactor;
+		if (pending) {
+			// Signed in with Google: the code completes the sign-in on the same session.
+			await db.update(schema.session).set({ secondFactorPending: false }).where(eq(schema.session.id, pending.sessionId));
+			await logSignIn(event, true, { id: pending.userId, name: pending.name }, { method: 'google', twoFactor: true, backup });
+		} else if (user) await logSignIn(event, true, user, { method: 'password', twoFactor: true, backup });
 		redirect(303, next);
 	}
 };

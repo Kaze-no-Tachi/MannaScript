@@ -7,6 +7,7 @@ import { rm } from 'node:fs/promises';
 import pg from 'pg';
 import { Client, totp } from '../helpers/client';
 import { migrateAndGrant } from '../../scripts/migrate.mjs';
+import { MOCK_GOOGLE, startMockGoogle } from './mockGoogle';
 
 declare module 'vitest' {
 	export interface ProvidedContext {
@@ -38,8 +39,15 @@ export default async function setup(project: TestProject) {
 		JOBS_ENABLED: 'false',
 		RATE_LIMIT: 'false',
 		SEED_DEMO: 'false',
-		MAIL_CAPTURE_DIR: '/tmp/ms-mail'
+		MAIL_CAPTURE_DIR: '/tmp/ms-mail',
+		// Google sign-in against a local stand-in (tests/setup/mockGoogle.ts).
+		GOOGLE_CLIENT_ID: 'test-client-id',
+		GOOGLE_CLIENT_SECRET: 'test-client-secret',
+		GOOGLE_AUTH_URL: `${MOCK_GOOGLE}/authorize`,
+		GOOGLE_TOKEN_URL: `${MOCK_GOOGLE}/token`,
+		GOOGLE_USERINFO_URL: `${MOCK_GOOGLE}/userinfo`
 	});
+	const google = await startMockGoogle();
 	// Reset and migrate as the owner; the server itself only ever gets the limited app role.
 	const ownerUrl = process.env.TEST_DATABASE_OWNER_URL!;
 	delete process.env.DATABASE_OWNER_URL;
@@ -80,6 +88,7 @@ export default async function setup(project: TestProject) {
 		const dbmod = await server.ssrLoadModule('/src/lib/server/db/index.ts');
 		await dbmod.closeDb();
 		await server.close();
+		google.close();
 	};
 }
 

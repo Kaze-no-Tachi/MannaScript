@@ -36,6 +36,19 @@
 		const r = await call('POST', `/api/v1/users/${u.id}/reset-link`);
 		link = { url: r.url, emailed: r.emailed, who: u.name };
 	}
+	let adminMsg = $state('');
+	async function adminRemove(u: { id: string; name: string }, what: 'google' | 'passkeys') {
+		const q = what === 'google' ? `Disconnect Google sign-in for ${u.name}?` : `Remove every passkey of ${u.name}? Use this for a lost phone.`;
+		if (!confirm(q)) return;
+		adminMsg = '';
+		try {
+			await call('DELETE', `/api/v1/users/${u.id}/${what}`);
+			adminMsg = what === 'google' ? `Google disconnected for ${u.name}.` : `Passkeys removed for ${u.name}.`;
+			await invalidateAll();
+		} catch (e) {
+			adminMsg = (e as Error).message;
+		}
+	}
 </script>
 
 <svelte:head><title>Users · MannaScript</title></svelte:head>
@@ -51,8 +64,9 @@
 	<button class="btn primary" type="button" onclick={() => start(null)}>Add user</button>
 </div>
 <div class="table-wrap">
-	<table class="t">
-		<thead><tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Roles</th><th scope="col">Two-factor</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+	{#if adminMsg}<p class="alert info" role="status">{adminMsg}</p>{/if}
+<table class="t">
+		<thead><tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Roles</th><th scope="col">Two-factor</th><th scope="col">Other sign-in</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
 		<tbody>
 			{#each data.users as u (u.id)}
 				<tr>
@@ -60,6 +74,11 @@
 					<td>{u.email}</td>
 					<td>{u.roles.map((r) => r.name).join(', ')}</td>
 					<td>{u.twoFactorEnabled ? 'On' : 'Off'}{#if u.twoFactorRequired} <span class="chip neutral">Required</span>{/if}{#if !u.twoFactorEnabled && u.roles.some((r) => givingKeys.has(r.key))} <span class="chip warn">Sees giving without two-factor</span>{/if}</td>
+					<td>
+						{#if u.google}<span class="chip neutral">Google</span> <button class="linkbtn small" type="button" onclick={() => adminRemove(u, 'google')}>Disconnect</button>{/if}
+						{#if u.passkeys}<span class="chip neutral">{u.passkeys} {u.passkeys === 1 ? 'passkey' : 'passkeys'}</span> <button class="linkbtn small" type="button" onclick={() => adminRemove(u, 'passkeys')}>Remove</button>{/if}
+						{#if !u.google && !u.passkeys}<span class="muted small">Password only</span>{/if}
+					</td>
 					<td class="row" style="gap: 12px"><button class="linkbtn" type="button" onclick={() => start(u)}>Edit</button><button class="linkbtn" type="button" onclick={() => reset(u)}>Password link</button></td>
 				</tr>
 			{/each}
