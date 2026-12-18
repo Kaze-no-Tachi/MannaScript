@@ -146,6 +146,6 @@
 
 <style>
 	.actions { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
-	.late { color: var(--ms-danger); font-weight: 600; }
-	tr.needs th { box-shadow: inset 3px 0 0 var(--ms-manna-gold); }
+	.late { color: var(--rk); font-weight: 600; }
+	tr.needs th { box-shadow: inset 3px 0 0 var(--mark-gold); }
 </style>

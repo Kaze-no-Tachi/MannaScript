@@ -3,9 +3,21 @@ import { APIError } from 'better-auth/api';
 import { getAuth } from '$lib/server/auth';
 import { audit } from '$lib/server/audit';
 import { db } from '$lib/server/db';
+import { setTheme, THEMES } from '$lib/server/services/users';
 import type { Actions } from './$types';
 
 export const actions: Actions = {
+	/** Saves the color theme. Works as a plain form post (no JavaScript) from the sidebar switch and this page. */
+	theme: async (event) => {
+		const a = event.locals.actor;
+		if (!a) redirect(303, '/sign-in');
+		const fd = await event.request.formData();
+		const theme = String(fd.get('theme') ?? '');
+		if (!(THEMES as readonly string[]).includes(theme)) return fail(400, { message: 'Pick Match this device, Light or Dark.' });
+		await setTheme(a, theme);
+		const back = String(fd.get('next') ?? '');
+		redirect(303, back.startsWith('/') && !back.startsWith('//') ? back : '/settings');
+	},
 	/** Turns two-factor off for the signed-in user, unless an administrator requires it for this account. */
 	disableTwoFactor: async (event) => {
 		const a = event.locals.actor;

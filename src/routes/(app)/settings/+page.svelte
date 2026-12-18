@@ -2,7 +2,18 @@
 	import { invalidateAll } from '$app/navigation';
 	import { page } from '$app/state';
 	import { call } from '$lib/api';
+	import Section from '$lib/components/Section.svelte';
 	let { data, form } = $props();
+	let theme = $state(data.me.theme);
+	/** With JavaScript the theme changes at once; without it the form posts and the page reloads. */
+	async function pickTheme(t: 'system' | 'light' | 'dark') {
+		theme = t;
+		const d = document.documentElement;
+		d.setAttribute('data-theme-pref', t);
+		if (t === 'system') d.setAttribute('data-theme', matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+		else d.setAttribute('data-theme', t);
+		await call('PATCH', '/api/v1/me/preferences', { theme: t });
+	}
 	let large = $state(data.me.largeType);
 	let turningOff = $state(false);
 	async function toggle() {
@@ -19,12 +30,22 @@
 <div class="page-head"><h1>Settings</h1><p>{data.me.name} · {data.me.email}</p></div>
 {#if page.url.searchParams.get('2fa') === 'on'}<p class="alert ok" role="status">Two-factor sign-in is on. You will be asked for a code from your app each time you sign in.</p>{/if}
 {#if page.url.searchParams.get('2fa') === 'off'}<p class="alert ok" role="status">Two-factor sign-in is off.</p>{/if}
-<section class="card stack" style="gap: 12px">
-	<h2 style="margin: 0">Display</h2>
-	<label class="checkbox"><input type="checkbox" checked={large} onchange={toggle} /> Large type (makes all text and buttons bigger)</label>
-</section>
-<section class="card stack" style="gap: 12px">
-	<h2 style="margin: 0">Two-factor sign-in</h2>
+<Section title="Display" subtitle="How MannaScript looks for you, on every device" icon="gear" tint="gy">
+	<form method="POST" action="?/theme" class="form-stack" onsubmit={(e) => e.preventDefault()}>
+		<fieldset>
+			<legend>Colors</legend>
+			<div class="choices">
+				{#each [['system', 'Match this device'], ['light', 'Light'], ['dark', 'Dark']] as [v, label]}
+					<label class="choice"><input type="radio" name="theme" value={v} checked={theme === v} onchange={() => pickTheme(v as 'system' | 'light' | 'dark')} /> {label}</label>
+				{/each}
+			</div>
+		</fieldset>
+		<noscript><div><button class="btn" type="submit" formaction="?/theme">Save colors</button></div></noscript>
+	</form>
+	<label class="checkbox" style="margin-top: 1rem"><input type="checkbox" checked={large} onchange={toggle} /> Large type (makes all text and buttons bigger)</label>
+</Section>
+<Section title="Two-factor sign-in" subtitle="A code from your phone each time you sign in" icon="shield" tint="nv">
+	<div class="form-stack">
 	{#if data.me.twoFactorEnabled}
 		<p>Two-factor sign-in is <strong>on</strong>.{#if data.me.twoFactorRequired} Your administrator requires it for this account.{/if}</p>
 		{#if !data.me.twoFactorRequired}
@@ -43,11 +64,15 @@
 		<div><a class="btn primary" href="/setup-2fa">Turn on two-factor sign-in</a></div>
 	{/if}
 	<p class="muted small">You are signed out after {data.me.idleMinutes} minutes without activity. To change your password, ask your administrator for a password link.</p>
-</section>
+	</div>
+</Section>
 {#if canExport}
-	<section class="card stack" style="gap: 12px">
-		<h2 style="margin: 0">Your church's data</h2>
-		<p class="muted">Download everything you have access to as CSV files and photos in a zip. The church can always leave with its data.</p>
-		<div><a class="btn" href="/api/v1/export">Download export</a></div>
-	</section>
+	<Section title="Your church's data" subtitle="Everything you have access to, as CSV files and photos in a zip" icon="upload" tint="gy">
+		<p class="muted" style="margin-bottom: 1rem">The church can always leave with its data.</p>
+		<a class="btn" href="/api/v1/export">Download export</a>
+	</Section>
 {/if}
+
+<style>
+	.choices { display: flex; flex-wrap: wrap; gap: .5rem; }
+</style>

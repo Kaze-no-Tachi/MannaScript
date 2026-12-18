@@ -71,6 +71,13 @@
       "when": 1797599672219,
       "tag": "0009_single_statements",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797601351627,
+      "tag": "0010_user_theme",
+      "breakpoints": true
     }
   ]
 }

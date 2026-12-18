@@ -18,6 +18,7 @@ export const load: LayoutServerLoad = async ({ locals, url }) => {
 			twoFactorEnabled: a.twoFactorEnabled,
 			twoFactorRequired: a.twoFactorRequired,
 			largeType: a.largeType,
+			theme: a.theme,
 			idleMinutes: a.idleMinutes
 		},
 		church: { name: church.name }

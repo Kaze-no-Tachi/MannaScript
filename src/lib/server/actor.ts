@@ -28,6 +28,7 @@ export interface Actor {
 	twoFactorRequired: boolean;
 	sessionId: string | null;
 	largeType: boolean;
+	theme: 'system' | 'light' | 'dark';
 	personId: string | null;
 	ip: string | null;
 }
@@ -47,6 +48,7 @@ export function systemActor(perms: Permission[] = []): Actor {
 		twoFactorRequired: false,
 		sessionId: null,
 		largeType: false,
+		theme: 'system',
 		personId: null,
 		ip: null
 	};
@@ -84,6 +86,7 @@ export async function loadActor(
 		twoFactorRequired: required,
 		sessionId: opts.sessionId ?? null,
 		largeType: u.largeType,
+		theme: (['light', 'dark'].includes(u.theme) ? u.theme : 'system') as 'system' | 'light' | 'dark',
 		personId: u.personId,
 		ip: opts.ip ?? null
 	};

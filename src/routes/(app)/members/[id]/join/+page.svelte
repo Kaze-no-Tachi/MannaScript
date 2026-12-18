@@ -60,5 +60,5 @@
 </form>
 
 <style>
-	.err { min-height: 1em; font-size: .75rem; color: var(--ms-danger); }
+	.err { min-height: 1em; font-size: .75rem; color: var(--rk); }
 </style>

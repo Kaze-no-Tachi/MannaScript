@@ -179,8 +179,8 @@
 	.label { font-size: .8125rem; font-weight: 600; }
 	.locked { min-height: 40px; display: flex; align-items: center; gap: 10px; font-weight: 600; }
 	.otherm { min-height: 40px; display: flex; align-items: center; font-size: .875rem; }
-	.err { display: block; min-height: 1.25em; font-size: .8125rem; color: var(--ms-danger); }
+	.err { display: block; min-height: 1.25em; font-size: .8125rem; color: var(--rk); }
 	.results { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
-	.benefit { border: 1px solid var(--ms-line); border-radius: 8px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+	.benefit { border: 1px solid var(--ln); border-radius: 8px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
 	.benefit legend { font-weight: 600; font-size: .875rem; padding: 0 4px; }
 </style>

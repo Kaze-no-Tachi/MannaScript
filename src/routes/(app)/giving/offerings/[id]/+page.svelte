@@ -288,14 +288,14 @@
 	.entry { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; }
 	.entry .env { width: 220px; }
 	.entry .amt { width: 140px; }
-	.who { min-height: 1.25em; font-size: .8125rem; font-weight: 600; color: var(--ms-good); }
-	.err { display: block; min-height: 1.25em; font-size: .8125rem; color: var(--ms-danger); }
+	.who { min-height: 1.25em; font-size: .8125rem; font-weight: 600; color: var(--ok); }
+	.err { display: block; min-height: 1.25em; font-size: .8125rem; color: var(--rk); }
 	.amounts { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; position: relative; padding-bottom: 1.4em; }
 	.amounts .err { position: absolute; left: 0; bottom: 0; }
 	.other { min-height: 40px; display: flex; align-items: center; font-size: .875rem; }
 	.label { font-size: .8125rem; font-weight: 600; }
-	.bad { color: var(--ms-danger); }
+	.bad { color: var(--rk); }
 	.benefit { margin-top: 12px; border: 1px solid var(--ms-line, #E3E6EB); border-radius: 8px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
 	.benefit legend { font-weight: 600; font-size: .875rem; padding: 0 4px; }
-	.ok { color: var(--ms-good); }
+	.ok { color: var(--ok); }
 </style>

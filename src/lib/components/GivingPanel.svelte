@@ -87,11 +87,11 @@
 
 <style>
 	.totals { display: flex; flex-wrap: wrap; gap: 14px 24px; margin-bottom: 12px; }
-	.lbl { font-size: .75rem; color: var(--ms-muted); }
+	.lbl { font-size: .75rem; color: var(--mu); }
 	.big { font-size: 1.25rem; font-weight: 700; }
 	.fp { margin-bottom: 12px; }
-	.bar { height: 6px; background: var(--ms-line-soft); border-radius: 3px; margin-top: 6px; overflow: hidden; max-width: 320px; }
-	.bar > div { height: 100%; background: var(--ms-ink-blue); }
+	.bar { height: 6px; background: var(--ln); border-radius: 3px; margin-top: 6px; overflow: hidden; max-width: 320px; }
+	.bar > div { height: 100%; background: var(--pr); }
 	.actions { margin-top: 12px; gap: 8px; flex-wrap: wrap; }
 	.compact :global(td), .compact :global(th) { padding-top: 6px; padding-bottom: 6px; }
 </style>

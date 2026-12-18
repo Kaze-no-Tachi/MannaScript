@@ -192,9 +192,9 @@
 </Modal>
 
 <style>
-	.searchbox { flex: 1 1 280px; max-width: 420px; display: flex; align-items: center; gap: 8px; background: #fff; border: 1px solid var(--ms-control-line); border-radius: 8px; padding: 0 12px; min-height: 40px; }
+	.searchbox { flex: 1 1 280px; max-width: 420px; display: flex; align-items: center; gap: 8px; background: #fff; border: 1px solid var(--fb); border-radius: 8px; padding: 0 12px; min-height: 40px; }
 	.searchbox input { border: none; outline: none; min-height: 38px; padding: 0; }
-	.searchbox:focus-within { outline: 3px solid var(--ms-ink-blue); outline-offset: 2px; }
+	.searchbox:focus-within { outline: 3px solid var(--pr); outline-offset: 2px; }
 	.name { font-weight: 600; text-decoration: none; }
 	.more summary { cursor: pointer; font-weight: 600; }
 </style>

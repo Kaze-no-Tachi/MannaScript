@@ -3,6 +3,7 @@
 	 * A statement for one giver, any time: a calendar year or a date range. Preview first, then Issue
 	 * (Treasurer). An issued statement can be downloaded and, when there is an address, emailed.
 	 */
+	import { untrack } from 'svelte';
 	import Modal from './Modal.svelte';
 	import { call } from '$lib/api';
 	import { fmtMoney } from '$lib/format';
@@ -23,14 +24,17 @@
 	let emailed = $state('');
 
 	let params = $derived(mode === 'year' ? `year=${year}` : `from=${from}&to=${to}`);
+	// Reset and re-check only when the dialog opens or the period changes; a page refresh after Issue
+	// (new data, same giver) must not clear the "Issued" message.
 	$effect(() => {
 		if (!open) return;
 		const p = params;
+		const id = untrack(() => unitId);
 		error = '';
 		check = null;
 		issued = null;
 		emailed = '';
-		call<Check>('GET', `/api/v1/giving-units/${unitId}/statement/check?${p}`)
+		call<Check>('GET', `/api/v1/giving-units/${id}/statement/check?${p}`)
 			.then((c) => {
 				if (p === params) check = c;
 			})
@@ -83,7 +87,7 @@
 			<div class="card subtle" data-testid="statement-check">
 				<strong>{check.title}</strong>{#if check.title === 'Contribution statement'}<span class="muted">, {check.periodText}</span>{/if}
 				<p class="small" style="margin: 6px 0 0">{check.gifts} {check.gifts === 1 ? 'gift' : 'gifts'}, {fmtMoney(check.totalCents)} contributed{check.deductibleCents !== check.totalCents ? `, ${fmtMoney(check.deductibleCents)} deductible` : ''}{check.noncash ? `, ${check.noncash} noncash` : ''}.</p>
-				{#if check.pendingGifts}<p class="small" style="margin: 6px 0 0; color: var(--ms-warn)">{check.pendingGifts} {check.pendingGifts === 1 ? 'gift' : 'gifts'} ({fmtMoney(check.pendingCents)}) in open offerings {check.pendingGifts === 1 ? 'is' : 'are'} left out until the offering is closed.</p>{/if}
+				{#if check.pendingGifts}<p class="small" style="margin: 6px 0 0; color: var(--wn)">{check.pendingGifts} {check.pendingGifts === 1 ? 'gift' : 'gifts'} ({fmtMoney(check.pendingCents)}) in open offerings {check.pendingGifts === 1 ? 'is' : 'are'} left out until the offering is closed.</p>{/if}
 			</div>
 		{/if}
 		{#if issued}

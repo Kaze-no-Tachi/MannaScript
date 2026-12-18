@@ -393,19 +393,19 @@
 <style>
 	.head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px; padding: 24px; }
 	.photo-btn { border: 0; padding: 0; background: none; cursor: pointer; border-radius: 50%; }
-	.who { font-weight: 600; text-decoration: none; color: var(--ms-slate); }
-	.divider { border-top: 1px solid var(--ms-line-soft); margin: 16px 0 12px; }
+	.who { font-weight: 600; text-decoration: none; color: var(--tx); }
+	.divider { border-top: 1px solid var(--ln); margin: 16px 0 12px; }
 	.ev { display: flex; gap: 14px; }
 	.rail { display: flex; flex-direction: column; align-items: center; }
 	.dot { width: 12px; height: 12px; border-radius: 50%; margin-top: 4px; background: #9AA3AE; }
-	.dot.good { background: var(--ms-good); }
-	.line { flex: 1; width: 2px; background: var(--ms-line); margin: 4px 0; }
+	.dot.good { background: var(--ok); }
+	.line { flex: 1; width: 2px; background: var(--ln); margin: 4px 0; }
 	.body { padding-bottom: 20px; flex: 1; }
 	.evt { font-size: .9375rem; font-weight: 600; }
-	.evd { font-size: .875rem; color: var(--ms-neutral); margin-top: 2px; }
-	.rec { border: 1px solid var(--ms-line-soft); border-radius: 10px; padding: 16px; }
+	.evd { font-size: .875rem; color: var(--t2); margin-top: 2px; }
+	.rec { border: 1px solid var(--ln); border-radius: 10px; padding: 16px; }
 	.big { font-size: .9375rem; font-weight: 600; }
-	.visit { border-top: 1px solid var(--ms-line-soft); padding: 10px 0; }
+	.visit { border-top: 1px solid var(--ln); padding: 10px 0; }
 	.visit:first-of-type { border-top: 0; padding-top: 0; }
-	.note { background: #fff; border: 1px solid var(--ms-line-soft); border-radius: 10px; padding: 10px 12px; }
+	.note { background: #fff; border: 1px solid var(--ln); border-radius: 10px; padding: 10px 12px; }
 </style>

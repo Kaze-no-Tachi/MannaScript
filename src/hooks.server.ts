@@ -59,8 +59,12 @@ export const handle: Handle = async ({ event, resolve }) => {
 	}
 
 	const large = event.locals.actor?.largeType ? 'large-type' : '';
+	// A saved light or dark choice is on <html> in the first response, so there is no flash of the
+	// wrong theme. "system" (and signed-out pages) is resolved by the inline script in app.html.
+	const theme = event.locals.actor?.theme ?? 'system';
+	const themeAttrs = theme === 'system' ? 'data-theme-pref="system"' : `data-theme="${theme}" data-theme-pref="${theme}"`;
 	const response = await resolve(event, {
-		transformPageChunk: ({ html }) => html.replace('%ms.htmlclass%', large)
+		transformPageChunk: ({ html }) => html.replace('%ms.htmlclass%', large).replace('%ms.theme%', themeAttrs)
 	});
 	response.headers.set('X-Content-Type-Options', 'nosniff');
 	response.headers.set('X-Frame-Options', 'DENY');

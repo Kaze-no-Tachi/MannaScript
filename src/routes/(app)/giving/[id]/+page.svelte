@@ -176,9 +176,9 @@
 </Modal>
 
 <style>
-	.env { background: var(--ms-ink-blue); color: #fff; font-weight: 700; font-size: 1.25rem; padding: 4px 12px; border-radius: 8px; }
-	.bar { height: 6px; background: var(--ms-line-soft); border-radius: 3px; margin-top: 10px; overflow: hidden; }
-	.bar > div { height: 100%; background: var(--ms-ink-blue); }
+	.env { background: var(--pr); color: #fff; font-weight: 700; font-size: 1.25rem; padding: 4px 12px; border-radius: 8px; }
+	.bar { height: 6px; background: var(--ln); border-radius: 3px; margin-top: 10px; overflow: hidden; }
+	.bar > div { height: 100%; background: var(--pr); }
 	.note { color: var(--ms-gold, #8A5E12); }
 	.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
 </style>

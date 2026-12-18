@@ -52,7 +52,9 @@ export const user = pgTable('user', {
 	/** Optional link to the person record for this user (used for teachers and later self-service). */
 	personId: uuid(),
 	/** Large-type display preference. */
-	largeType: boolean().notNull().default(false)
+	largeType: boolean().notNull().default(false),
+	/** Color theme: system (follow the device), light or dark. */
+	theme: text().notNull().default('system')
 });
 
 export const session = pgTable(

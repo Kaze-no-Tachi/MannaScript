@@ -1,18 +1,13 @@
 <script lang="ts">
+	/** A photo, or initials on one of the tint pairs (picked from the surname so a family shares a color). */
 	let { photoKey = null, first = '', last = '', size = 'sm', alt = '' }: { photoKey?: string | null; first?: string; last?: string; size?: 'sm' | 'lg'; alt?: string } = $props();
-	const palettes = [
-		['#E8EFF7', '#1F4E79'],
-		['#EFE9F7', '#4E3A79'],
-		['#F7EDE6', '#7A3E12'],
-		['#E6F2E9', '#2F6B3F'],
-		['#EEF0F3', '#3A4350']
-	];
+	const tints = ['tint-nv', 'tint-gn', 'tint-gd', 'tint-gy'];
 	let ini = $derived(`${first.charAt(0)}${last.charAt(0)}`.toUpperCase());
-	let pal = $derived(palettes[(last.charCodeAt(0) || 0) % palettes.length]);
+	let tint = $derived(tints[(last.charCodeAt(0) || 0) % tints.length]);
 </script>
 
 {#if photoKey}
 	<img class="av" class:lg={size === 'lg'} src="/photos/{photoKey}?size={size === 'lg' ? 'full' : 'thumb'}" alt={alt} />
 {:else}
-	<span class="av" class:lg={size === 'lg'} style="background:{pal[0]};color:{pal[1]}" aria-hidden={alt ? undefined : 'true'}>{ini}</span>
+	<span class="av {tint}" class:lg={size === 'lg'} aria-hidden={alt ? undefined : 'true'}>{ini}</span>
 {/if}

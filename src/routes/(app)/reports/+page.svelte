@@ -107,5 +107,5 @@
 
 <style>
 	.plain { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; }
-	.d { display: inline-block; width: 56px; color: var(--ms-muted); font-variant-numeric: tabular-nums; }
+	.d { display: inline-block; width: 56px; color: var(--mu); font-variant-numeric: tabular-nums; }
 </style>

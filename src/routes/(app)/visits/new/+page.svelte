@@ -148,14 +148,14 @@
 
 <style>
 	.ticks { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; }
-	.tick { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 12px; border: 1px solid var(--ms-control-line); border-radius: 10px; background: #fff; font-size: .9375rem; cursor: pointer; }
-	.tick.on { border-color: var(--ms-ink-blue); background: var(--ms-accent-tint); }
+	.tick { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 12px; border: 1px solid var(--fb); border-radius: 10px; background: #fff; font-size: .9375rem; cursor: pointer; }
+	.tick.on { border-color: var(--pr); background: var(--pt); }
 	.tick input { width: 22px; height: 22px; }
 	.big input, .big select, .big textarea { min-height: 48px; font-size: 1rem; }
 	.big-btn { min-height: 52px; font-size: 1rem; width: 100%; max-width: 420px; }
 	.who { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; }
-	.savedbox { border-color: var(--ms-good); }
+	.savedbox { border-color: var(--ok); }
 	.results { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; }
-	.pick { width: 100%; text-align: left; min-height: 52px; padding: 8px 14px; border: 1px solid var(--ms-line); border-radius: 10px; background: #fff; font: 600 1rem var(--ms-font-ui); display: flex; flex-direction: column; cursor: pointer; }
-	.err { min-height: 1em; font-size: .8125rem; color: var(--ms-danger); }
+	.pick { width: 100%; text-align: left; min-height: 52px; padding: 8px 14px; border: 1px solid var(--ln); border-radius: 10px; background: #fff; font: 600 1rem var(--font); display: flex; flex-direction: column; cursor: pointer; }
+	.err { min-height: 1em; font-size: .8125rem; color: var(--rk); }
 </style>

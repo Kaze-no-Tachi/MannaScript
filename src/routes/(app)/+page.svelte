@@ -44,7 +44,7 @@
 				<div class="v">{f.saved.count}</div>
 				{#if f.saved.people.length}<ul class="plain small">{#each f.saved.people as p}<li><a href="/members/{p.id}">{p.name}</a></li>{/each}</ul>{/if}
 			</div>
-			{#if f.mine}<a class="stat link" href="/visitors?filter=mine" data-count={f.mine.count} data-card="mine"><div class="lbl">My follow-ups</div><div class="v">{f.mine.count}</div>{#if f.mine.overdue}<div class="small" style="color: var(--ms-danger)">{f.mine.overdue} overdue</div>{/if}</a>{/if}
+			{#if f.mine}<a class="stat link" href="/visitors?filter=mine" data-count={f.mine.count} data-card="mine"><div class="lbl">My follow-ups</div><div class="v">{f.mine.count}</div>{#if f.mine.overdue}<div class="small" style="color: var(--rk)">{f.mine.overdue} overdue</div>{/if}</a>{/if}
 		</div>
 	</section>
 {/if}
@@ -65,6 +65,6 @@
 
 <style>
 	.link { text-decoration: none; color: inherit; }
-	.link:hover { border-color: var(--ms-ink-blue); }
+	.link:hover { border-color: var(--pr); }
 	.plain { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; }
 </style>

@@ -51,6 +51,6 @@
 
 <style>
 	.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
-	.bar { height: 6px; background: var(--ms-line-soft); border-radius: 3px; margin-top: 10px; overflow: hidden; }
-	.bar > div { height: 100%; background: var(--ms-ink-blue); }
+	.bar { height: 6px; background: var(--ln); border-radius: 3px; margin-top: 10px; overflow: hidden; }
+	.bar > div { height: 100%; background: var(--pr); }
 </style>

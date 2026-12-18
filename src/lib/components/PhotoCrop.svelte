@@ -129,6 +129,6 @@
 
 <style>
 	.crop { display: flex; flex-direction: column; gap: 12px; }
-	canvas { width: 280px; height: 280px; border-radius: 12px; cursor: grab; touch-action: none; border: 1px solid var(--ms-line); }
+	canvas { width: 280px; height: 280px; border-radius: 12px; cursor: grab; touch-action: none; border: 1px solid var(--ln); }
 	input[type='range'] { width: 280px; }
 </style>

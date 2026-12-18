@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Church details</title>
+
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600;700;800&family=Libre+Caslon+Text:ital@0;1&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.app{--bg:#EEF2F7;--wash:rgba(30,78,134,.06);--sf:#FFFFFF;--sf2:#F7F9FC;--ln:#EEF1F5;--fb:#D6DEE8;--fbg:#F7F9FC;--tx:#13202E;--mu:#5A6878;--t2:#3B4858;--lk:#1E4E86;--pr:#1E4E86;--onp:#FFFFFF;--pt:#EAF1F9;--ptx:#1E4E86;--sd:#12355E;--stx:#C9D7E6;--sab:#FFFFFF;--sat:#12355E;--sh:0 1px 2px rgba(22,44,74,.06),0 8px 24px rgba(22,44,74,.07);--rk:#8A3030;--rkb:#F7E6E6;--gd:#8A5E12;--gdb:#F8EEDC;--gn:#2C6A45;--gnb:#E3F1E6;--nv:#1E4E86;--nvb:#E6EEF8;--gy:#4A5868;--gyb:#EEF1F5;--ok:#24573A;--okb:#E3F1E6;--wn:#7A4F00;--wnb:#FFF5DF;--scrim:rgba(13,24,38,.72)}
+.app.dark{--bg:#0D1520;--wash:rgba(111,166,238,.07);--sf:#152131;--sf2:#1B2A3C;--ln:#22334A;--fb:#2C405A;--fbg:#0F1A27;--tx:#E7EEF6;--mu:#9AAEC3;--t2:#C3D0DD;--lk:#8FBCF2;--pr:#6AA6EE;--onp:#07131F;--pt:#1D3350;--ptx:#B4D3F7;--sd:#0F1C2C;--stx:#9AAEC3;--sab:#1D3350;--sat:#E7EEF6;--sh:0 1px 0 rgba(255,255,255,.03) inset,0 10px 28px rgba(0,0,0,.38);--rk:#F0A3A3;--rkb:rgba(240,163,163,.14);--gd:#EBC170;--gdb:rgba(235,193,112,.14);--gn:#86D3A2;--gnb:rgba(134,211,162,.14);--nv:#8FBCF2;--nvb:rgba(143,188,242,.14);--gy:#AFBCCB;--gyb:rgba(175,188,203,.12);--ok:#9BE0B4;--okb:rgba(134,211,162,.15);--wn:#F2CD85;--wnb:rgba(235,193,112,.14);--scrim:rgba(0,0,0,.6);color-scheme:dark}
+.app{min-height:100vh;background:var(--bg);background-image:radial-gradient(circle at 85% 0%,var(--wash),transparent 45%);color:var(--tx);font-family:'Atkinson Hyperlegible Next',system-ui,sans-serif}
+.app a{color:var(--lk);text-underline-offset:3px}
+.m{border-radius:18px;background:var(--sf);box-shadow:var(--sh);overflow:hidden}
+.m>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:14px;padding:16px 20px;font-weight:700;font-size:19px}
+.m>summary::-webkit-details-marker,.mo>summary::-webkit-details-marker{display:none}
+.m[open]>summary{border-bottom:1px solid var(--ln)}
+.cv{width:30px;height:30px;border-radius:50%;background:var(--sf2);display:flex;align-items:center;justify-content:center;transition:transform .18s;flex:none}
+.m[open]>summary .cv,.mo[open]>summary .cv{transform:rotate(90deg)}
+.mo{border-radius:14px;background:var(--sf2);margin-bottom:10px;overflow:hidden}
+.mo>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:12px;padding:12px 14px;font-weight:700;font-size:17px}
+.b{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border-radius:12px;font:700 16px 'Atkinson Hyperlegible Next',sans-serif;text-decoration:none!important;border:none;background:var(--pt);color:var(--ptx)!important;cursor:pointer;white-space:nowrap}
+.b.p{background:var(--pr);color:var(--onp)!important;box-shadow:0 2px 6px rgba(30,78,134,.25)}
+.b.s{min-height:38px;padding:0 14px;font-size:15px;border-radius:10px}
+.nv a{display:flex;align-items:center;padding:11px 14px;border-radius:12px;color:var(--stx);text-decoration:none;font-weight:600;font-size:17px}
+.in label{display:block;font-weight:700;font-size:16px;margin-bottom:8px}
+.in input,.in select,.in textarea{width:100%;box-sizing:border-box;min-height:50px;border:1.5px solid var(--fb);background:var(--fbg);border-radius:12px;padding:10px 14px;font:18px 'Atkinson Hyperlegible Next',sans-serif;color:var(--tx)}
+.in input:focus,.in select:focus,.in textarea:focus{outline:none;border-color:var(--pr);box-shadow:0 0 0 4px var(--pt)}
+.t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip;font-size:16px}
+.t th{text-align:left;font-size:14px;font-weight:700;color:var(--mu);padding:8px 12px;border-bottom:1px solid var(--ln)}
+.t td{padding:11px 12px;border-bottom:1px solid var(--ln)}
+.t tbody tr:last-child td{border-bottom:none}
+:focus-visible{outline:3px solid var(--pr);outline-offset:2px}
+</style>
+</head>
+<body>
+
+
+<div class="app dark" style="display: flex; flex-wrap: wrap">
+<aside style="flex: 1 1 230px; max-width: 260px; padding: 16px; box-sizing: border-box; display: flex">
+<div style="flex: 1; background: var(--sd); border-radius: 22px; padding: 22px 14px; display: flex; flex-direction: column; gap: 22px; box-shadow: 0 10px 30px rgba(18,53,94,.22)">
+<div style="display: flex; align-items: center; gap: 10px; padding: 0 8px"><svg viewBox="0 0 120 120" width="32" height="32" aria-hidden="true"><path d="M12 38c17-7 33-6 48 4v56c-15-10-31-11-48-4z" fill="none" stroke="#FFFFFF" stroke-width="8" stroke-linejoin="round"></path><path d="M108 38c-17-7-33-6-48 4v56c15-10 31-11 48-4z" fill="none" stroke="#FFFFFF" stroke-width="8" stroke-linejoin="round"></path><circle cx="60" cy="20" r="10" fill="#D9A441"></circle></svg><span style="font-family: 'Libre Caslon Text', Georgia, serif; font-size: 21px; color: #FFFFFF">Manna<em>Script</em></span></div>
+<nav class="nv" aria-label="Main" style="display: flex; flex-direction: column; gap: 4px"><a href="#">Dashboard</a><a href="#">Members</a><a href="#">Visitors</a><a href="#">Households</a><a href="#">Church roll</a><a href="#">Spiritual records</a><a href="#">Giving</a><a href="#">Reports</a><a href="#" style="background: var(--sab); color: var(--sat); box-shadow: 0 2px 8px rgba(0,0,0,.18)" aria-current="page">Administration</a></nav>
+<div style="margin-top: auto; display: flex; flex-direction: column; gap: 10px">
+<button type="button" onclick="document.querySelector('.app').classList.toggle('dark')" aria-pressed="true" style="display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.06); color: #FFFFFF; font: 600 16px 'Atkinson Hyperlegible Next', sans-serif; cursor: pointer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"></path></svg><span>Light mode</span></button>
+<div style="background: rgba(255,255,255,.07); border-radius: 14px; padding: 12px; display: flex; align-items: center; gap: 10px"><div style="width: 38px; height: 38px; border-radius: 50%; background: #FFFFFF; color: #12355E; display: flex; align-items: center; justify-content: center; font-weight: 800; flex: none">DA</div><div style="color: #FFFFFF; font-size: 15px; font-weight: 600; line-height: 1.3">Demo Administrator<div><a href="#" style="color: #C9D7E6; font-weight: 500; text-decoration: none">Sign out</a></div></div></div>
+</div></div></aside>
+<main style="flex: 999 1 560px; min-width: 0; padding: 30px 36px 60px 20px; box-sizing: border-box; display: flex; flex-direction: column; gap: 22px">
+<a href="#" style="font-size: 16px; font-weight: 600; text-decoration: none; align-self: flex-start">Back to Administration</a>
+<div><h1 style="margin: 0; font-size: 34px; font-weight: 800">Church details</h1><p style="margin: 6px 0 0; font-size: 18px; color: var(--t2)">Printed on letters of transfer, the clerk's report and the directory.</p></div>
+<div style="max-width: 720px; display: flex; flex-direction: column; gap: 22px">
+<details class="m" open><summary><span class="cv" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--mu)" stroke-width="2.6" stroke-linecap="round"><path d="M9 6l6 6-6 6"></path></svg></span><span style="width: 40px; height: 40px; border-radius: 12px; display: flex; align-items: center; justify-content: center; flex: none; background: var(--nvb)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--nv)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v4M10 5h4"></path><path d="M6 21V11l6-4 6 4v10"></path><path d="M10 21v-4h4v4"></path></svg></span><span>The church</span></summary><div style="padding: 18px 22px 22px; font-size: 17px; line-height: 1.5"><div style="display: flex; flex-direction: column; gap: 18px"><div class="in" style="width: 100%; max-width: 100%"><label for="cn">Church name</label><input id="cn" type="text" value="Example Baptist Church" placeholder=""></div><div class="in" style="width: 260px; max-width: 100%"><label for="ph">Phone</label><input id="ph" type="tel" value="(812) 555-0100" placeholder=""></div></div></div></details>
+<details class="m" open><summary><span class="cv" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--mu)" stroke-width="2.6" stroke-linecap="round"><path d="M9 6l6 6-6 6"></path></svg></span><span style="width: 40px; height: 40px; border-radius: 12px; display: flex; align-items: center; justify-content: center; flex: none; background: var(--gnb)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--gn)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6-5.5-6-10a6 6 0 0 1 12 0c0 4.5-6 10-6 10z"></path></svg></span><span>Address</span></summary><div style="padding: 18px 22px 22px; font-size: 17px; line-height: 1.5"><div style="display: flex; flex-direction: column; gap: 18px"><div class="in" style="width: 100%; max-width: 100%"><label for="sa">Street address</label><input id="sa" type="text" value="100 Sample Street" placeholder=""></div><div style="display: flex; gap: 14px; flex-wrap: wrap"><div class="in" style="width: 280px; max-width: 100%"><label for="ci">City</label><input id="ci" type="text" value="Sampletown" placeholder=""></div><div class="in" style="width: 80px; max-width: 100%"><label for="stt">State</label><input id="stt" type="text" value="IN" placeholder=""></div><div class="in" style="width: 130px; max-width: 100%"><label for="zp">ZIP</label><input id="zp" type="text" value="47700" placeholder=""></div></div></div></div></details>
+<details class="m" open><summary><span class="cv" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--mu)" stroke-width="2.6" stroke-linecap="round"><path d="M9 6l6 6-6 6"></path></svg></span><span style="width: 40px; height: 40px; border-radius: 12px; display: flex; align-items: center; justify-content: center; flex: none; background: var(--rkb)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--rk)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"></circle><path d="M5 20c0-4 3-6 7-6s7 2 7 6"></path></svg></span><span>Pastor and clerk</span></summary><div style="padding: 18px 22px 22px; font-size: 17px; line-height: 1.5"><div style="display: flex; flex-direction: column; gap: 18px"><div class="in" style="width: 100%; max-width: 100%"><label for="pa">Pastor</label><input id="pa" type="text" value="Bro. Example Pastor" placeholder=""><div style="font-size: 15px; color: var(--mu); margin-top: 6px">Signs letters of transfer.</div></div><div class="in" style="width: 100%; max-width: 100%"><label for="cl">Church clerk</label><input id="cl" type="text" value="Sis. Example Clerk" placeholder=""><div style="font-size: 15px; color: var(--mu); margin-top: 6px">Signs the clerk's report.</div></div></div></div></details>
+<div style="display: flex; gap: 10px"><a href="#" class="b p">Save church details</a><a href="#" class="b">Cancel</a></div>
+</div>
+</main>
+</div>
+
+
+</body>
+</html>

@@ -63,6 +63,6 @@
 {/each}
 
 <style>
-	.stop { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 10px 0; border-top: 1px solid var(--ms-line-soft); }
+	.stop { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 10px 0; border-top: 1px solid var(--ln); }
 	.stop:first-of-type { border-top: 0; }
 </style>

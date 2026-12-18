@@ -45,5 +45,5 @@
 <style>
 	.qr :global(svg) { width: 200px; height: 200px; }
 	.codes { columns: 2; padding-left: 18px; margin: 0; }
-	code { font-size: .875rem; background: var(--ms-neutral-bg); padding: 2px 6px; border-radius: 4px; word-break: break-all; }
+	code { font-size: .875rem; background: var(--sf2); padding: 2px 6px; border-radius: 4px; word-break: break-all; }
 </style>

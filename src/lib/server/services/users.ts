@@ -229,6 +229,21 @@ export async function setLargeType(actor: Actor | null, largeType: boolean) {
 	return { largeType };
 }
 
+export const THEMES = ['system', 'light', 'dark'] as const;
+export type Theme = (typeof THEMES)[number];
+
+/** Saves the signed-in user's color theme (their own preference; no permission needed). */
+export async function setTheme(actor: Actor | null, theme: string) {
+	const a = requireAny(actor);
+	if (!(THEMES as readonly string[]).includes(theme)) error(400, 'Pick Match this device, Light or Dark.');
+	await db.transaction(async (tx) => {
+		const [before] = await tx.select({ theme: schema.user.theme }).from(schema.user).where(eq(schema.user.id, a.userId));
+		await tx.update(schema.user).set({ theme, updatedAt: new Date() }).where(eq(schema.user.id, a.userId));
+		await audit(tx, a, { action: 'update', entity: 'user', entityId: a.userId, before, after: { theme } });
+	});
+	return { theme: theme as Theme };
+}
+
 /** First start: create the administrator named in ADMIN_EMAIL / ADMIN_PASSWORD if there are no users yet. */
 export async function bootstrapAdmin() {
 	if (!config.adminEmail || !config.adminPassword) return false;

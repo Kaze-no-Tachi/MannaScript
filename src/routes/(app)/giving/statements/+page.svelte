@@ -121,5 +121,5 @@
 
 <style>
 	.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
-	.bad { color: var(--ms-danger); }
+	.bad { color: var(--rk); }
 </style>
