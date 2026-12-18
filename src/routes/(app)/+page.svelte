@@ -28,6 +28,22 @@
 	<div><a class="btn primary" href="/members/new">Add a person</a></div>
 {/if}
 
+{#if data.followUp}
+	{@const f = data.followUp}
+	<section aria-labelledby="fu-h">
+		<h2 id="fu-h" class="sr-only">Follow-up</h2>
+		<div class="grid2">
+			<a class="stat link" href="/visitors?filter=stale" data-count={f.stale} data-card="stale"><div class="lbl">Visitors not contacted in {f.staleDays} days</div><div class="v">{f.stale}</div></a>
+			<div class="stat" data-count={f.saved.count} data-card="saved">
+				<div class="lbl"><a href="/visitors?filter=saved">Saved but not yet baptized</a></div>
+				<div class="v">{f.saved.count}</div>
+				{#if f.saved.people.length}<ul class="plain small">{#each f.saved.people as p}<li><a href="/members/{p.id}">{p.name}</a></li>{/each}</ul>{/if}
+			</div>
+			{#if f.mine}<a class="stat link" href="/visitors?filter=mine" data-count={f.mine.count} data-card="mine"><div class="lbl">My follow-ups</div><div class="v">{f.mine.count}</div>{#if f.mine.overdue}<div class="small" style="color: var(--ms-danger)">{f.mine.overdue} overdue</div>{/if}</a>{/if}
+		</div>
+	</section>
+{/if}
+
 {#if data.recent.length}
 	<section class="card">
 		<h2>Recent changes</h2>

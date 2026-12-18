@@ -341,3 +341,34 @@ export async function listVisitors(actor: Actor | null, input: unknown = {}): Pr
 		};
 	});
 }
+
+export async function getVisitationSettings(actor: Actor | null) {
+	requireAny(actor, 'people.view', 'admin.settings');
+	return { staleDays: await staleDays() };
+}
+
+export async function updateVisitationSettings(actor: Actor | null, input: unknown) {
+	const a = requireAny(actor, 'admin.settings');
+	const after = z.object({ staleDays: z.number().int().min(1, 'Use at least 1 day.').max(90, 'Use at most 90 days.') }).parse(input);
+	const before = { staleDays: await staleDays() };
+	await db.transaction(async (tx) => {
+		await tx.insert(schema.setting).values({ key: 'visitation', value: after }).onConflictDoUpdate({ target: schema.setting.key, set: { value: after, updatedAt: sql`now()` } });
+		await audit(tx, a, { action: 'update', entity: 'setting', entityId: 'visitation', before, after });
+	});
+	return after;
+}
+
+/** Dashboard follow-up cards. Each count is the length of the Visitors list it links to. */
+export async function followUpSummary(actor: Actor | null) {
+	const a = requireAny(actor, 'people.view');
+	const days = await staleDays();
+	const stale = await listVisitors(a, { filter: 'stale', days });
+	const saved = await listVisitors(a, { filter: 'saved' });
+	const mine = a.perms.has('visitation.log') ? await listVisitors(a, { filter: 'mine' }) : null;
+	return {
+		staleDays: days,
+		stale: stale.length,
+		saved: { count: saved.length, people: saved.slice(0, 6).map((p) => ({ id: p.id, name: `${p.preferredName ?? p.firstName} ${p.lastName}` })) },
+		mine: mine ? { count: mine.length, overdue: mine.filter((p) => p.overdue).length } : null
+	};
+}

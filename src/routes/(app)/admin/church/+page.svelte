@@ -75,6 +75,16 @@
 </section>
 
 <section class="card">
+	<h2>Visitation</h2>
+	{#if msg.visitation}<p class="alert ok" role="status">{msg.visitation}</p>{/if}
+	{#if err.visitation}<p class="alert error" role="alert">{err.visitation}</p>{/if}
+	<form class="row" style="align-items: flex-end" onsubmit={(e) => { e.preventDefault(); const fd = new FormData(e.currentTarget as HTMLFormElement); run('visitation', () => call('PATCH', '/api/v1/settings/visitation', { staleDays: Number(fd.get('staleDays')) })); }}>
+		<div class="field" style="max-width: 320px"><label for="stale">Flag visitors not contacted in this many days</label><input id="stale" name="staleDays" type="number" min="1" max="90" value={data.visitation.staleDays} /></div>
+		<button class="btn primary" type="submit" disabled={busy}>Save</button>
+	</form>
+</section>
+
+<section class="card">
 	<h2>Two-factor sign-in</h2>
 	<p class="muted" style="margin: -8px 0 14px">Two-factor sign-in asks for a 6-digit code from a phone app at each sign-in. Anyone can turn it on in their own Settings. Here you decide who must use it. You can also require it for one person in Users.</p>
 	{#if msg.security}<p class="alert ok" role="status">{msg.security}</p>{/if}

@@ -96,6 +96,9 @@ const ROUTES: Entry[] = [
 	{ method: 'DELETE', route: '/api/v1/visits/[id]', path: () => `/api/v1/visits/${NONE}`, any: ['visitation.log'] },
 	{ method: 'GET', route: '/api/v1/people/[id]/visits', path: (f) => `/api/v1/people/${f.person}/visits`, any: ['people.view', 'people.class'], scoped: true },
 	{ method: 'PATCH', route: '/api/v1/people/[id]/follow-up', path: (f) => `/api/v1/people/${f.person}/follow-up`, any: ['visitation.log'], body: { nextStepDue: 'not a date' } },
+	{ method: 'GET', route: '/api/v1/settings/visitation', path: () => '/api/v1/settings/visitation', any: ['people.view', 'admin.settings'] },
+	{ method: 'PATCH', route: '/api/v1/settings/visitation', path: () => '/api/v1/settings/visitation', any: settings, body: {} },
+	{ method: 'GET', route: '/api/v1/dashboard/follow-up', path: () => '/api/v1/dashboard/follow-up', any: peopleView },
 	{ method: 'GET', route: '/api/v1/visitors', path: () => '/api/v1/visitors', any: ['people.view', 'people.class'] },
 	{ method: 'GET', route: '/api/v1/visitation/workers', path: () => '/api/v1/visitation/workers', any: ['visitation.log', 'people.view'] },
 

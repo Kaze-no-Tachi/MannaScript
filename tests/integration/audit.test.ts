@@ -100,6 +100,7 @@ describe('audit log: one row per change', () => {
 		const v = await step('/api/v1/visits', 'visitation', 'POST', '/api/v1/visits', { personId: p.id, outcomes: ['visited'], nextStep: 'Call' }, { entity: 'visit', action: 'create', after: { outcomes: ['visited'], nextStep: 'Call' } });
 		await step('/api/v1/visits/[id]', 'visitation', 'PATCH', `/api/v1/visits/${v.visit.id}`, { note: 'Friendly' }, { entity: 'visit', action: 'update', before: { note: null }, after: { note: 'Friendly' } });
 		await step('/api/v1/people/[id]/follow-up', 'visitation', 'PATCH', `/api/v1/people/${p.id}/follow-up`, { nextStep: 'Visit Tuesday' }, { entity: 'follow_up', action: 'update', before: { followUpStep: 'Call' }, after: { followUpStep: 'Visit Tuesday' } });
+		await step('/api/v1/settings/visitation', 'administrator', 'PATCH', '/api/v1/settings/visitation', { staleDays: 7 }, { entity: 'setting', action: 'update', entityId: 'visitation', after: { staleDays: 7 } });
 		await step('/api/v1/visits/[id]', 'visitation', 'DELETE', `/api/v1/visits/${v.visit.id}`, undefined, { entity: 'visit', action: 'delete' });
 	});
 
