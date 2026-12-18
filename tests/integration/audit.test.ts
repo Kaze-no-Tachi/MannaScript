@@ -165,6 +165,17 @@ describe('audit log: one row per change', () => {
 		expect(run.id).toBeTruthy();
 	});
 
+	it('records groups, their members, attendance and role names', async () => {
+		const g = await step('/api/v1/groups', 'clerk', 'POST', '/api/v1/groups', { name: 'Audit choir', kind: 'ministry' }, { entity: 'group', action: 'create', before: null, after: { name: 'Audit choir' } });
+		await step('/api/v1/groups/[id]', 'clerk', 'PATCH', `/api/v1/groups/${g.id}`, { takesAttendance: true }, { entity: 'group', action: 'update', before: { takesAttendance: false }, after: { takesAttendance: true } });
+		const m = await step('/api/v1/groups/[id]/members', 'clerk', 'POST', `/api/v1/groups/${g.id}/members`, { personId: ids.person, role: 'member', joinedOn: '2026-01-04' }, { entity: 'group_member', action: 'create', after: { role: 'member' } });
+		await step('/api/v1/groups/[id]/attendance', 'clerk', 'PUT', `/api/v1/groups/${g.id}/attendance`, { date: '2026-12-13', present: [ids.person] }, { entity: 'group_attendance', action: 'update', after: { present: [ids.person] } });
+		await step('/api/v1/group-members/[id]', 'clerk', 'PATCH', `/api/v1/group-members/${m.id}`, { leftOn: '2026-12-14' }, { entity: 'group_member', action: 'delete', before: { leftOn: null }, after: { leftOn: '2026-12-14' } });
+		await step('/api/v1/settings/groups', 'clerk', 'PATCH', '/api/v1/settings/groups', { leader: 'Teacher', assistant: 'Helper', member: 'Member' }, { entity: 'setting', action: 'update', entityId: 'groups', after: { roleLabels: { leader: 'Teacher' } } });
+		await (await as('clerk')).patch('/api/v1/settings/groups', { leader: 'Leader', assistant: 'Assistant', member: 'Member' });
+		await step('/api/v1/groups/[id]', 'clerk', 'DELETE', `/api/v1/groups/${g.id}`, undefined, { entity: 'group', action: 'delete', before: { active: true } });
+	});
+
 	it('records batches, entries, sign-offs, closing and reopening', async () => {
 		const fund = (await (await as('treasurer')).post('/api/v1/funds', { name: 'Audit batch fund ' + fake('x') })).body.id;
 		await step('/api/v1/settings/giving', 'treasurer', 'PATCH', '/api/v1/settings/giving', { secondCounterRequired: false }, { entity: 'setting', action: 'update', entityId: 'giving', after: { secondCounterRequired: false } });

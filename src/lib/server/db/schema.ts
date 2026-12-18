@@ -464,38 +464,76 @@ export const savedList = pgTable('saved_list', {
 // Sunday school (stub for phase 1: only what the Teacher permission needs)
 // ---------------------------------------------------------------------------
 
-export const ssClass = pgTable('ss_class', {
-	id: uuid().primaryKey().defaultRandom(),
-	name: text().notNull(),
-	createdAt: created()
-});
+export const GROUP_KINDS = ['class', 'ministry', 'committee', 'team', 'other'] as const;
+export const GROUP_ROLES = ['leader', 'assistant', 'member'] as const;
 
-export const ssClassTeacher = pgTable(
-	'ss_class_teacher',
+/**
+ * A group: a Sunday school class, a ministry (choir, nursery, ushers, bus), a committee or a team.
+ * Sunday school classes (the former ss_class rows, with the same ids) are groups of kind "class".
+ */
+export const group = pgTable(
+	'group',
 	{
-		classId: uuid()
-			.notNull()
-			.references(() => ssClass.id),
-		userId: text()
-			.notNull()
-			.references(() => user.id)
+		id: uuid().primaryKey().defaultRandom(),
+		name: text().notNull(),
+		kind: text().notNull().default('other'),
+		description: text(),
+		meetingDay: text(),
+		meetingTime: text(),
+		/** Classes take attendance by default; other kinds can switch it on. */
+		takesAttendance: boolean().notNull().default(false),
+		active: boolean().notNull().default(true),
+		createdAt: created(),
+		updatedAt: updated(),
+		deletedAt: ts()
 	},
-	(t) => [primaryKey({ columns: [t.classId, t.userId] })]
+	(t) => [check('group_kind', sql`${t.kind} in ('class','ministry','committee','team','other')`)]
 );
 
-export const ssEnrollment = pgTable(
-	'ss_enrollment',
+/**
+ * Who is in a group, and in what role. Leaving end-dates the row (history is kept). A leader can be a
+ * person, or a user account not linked to a person (teachers carried over from ss_class_teacher).
+ */
+export const groupMember = pgTable(
+	'group_member',
 	{
-		classId: uuid()
+		id: uuid().primaryKey().defaultRandom(),
+		groupId: uuid()
 			.notNull()
-			.references(() => ssClass.id),
+			.references(() => group.id),
+		personId: uuid().references(() => person.id),
+		userId: text().references(() => user.id),
+		role: text().notNull().default('member'),
+		joinedOn: day(),
+		leftOn: day(),
+		createdAt: created()
+	},
+	(t) => [
+		index().on(t.groupId),
+		index().on(t.personId),
+		check('group_member_who', sql`${t.personId} is not null or ${t.userId} is not null`),
+		check('group_member_role', sql`${t.role} in ('leader','assistant','member')`)
+	]
+);
+
+/** One row per person per meeting date for groups that take attendance. */
+export const groupAttendance = pgTable(
+	'group_attendance',
+	{
+		id: uuid().primaryKey().defaultRandom(),
+		groupId: uuid()
+			.notNull()
+			.references(() => group.id),
 		personId: uuid()
 			.notNull()
-			.references(() => person.id)
+			.references(() => person.id),
+		meetingDate: day().notNull(),
+		present: boolean().notNull().default(true),
+		recordedBy: text(),
+		createdAt: created()
 	},
-	(t) => [primaryKey({ columns: [t.classId, t.personId] })]
+	(t) => [uniqueIndex('group_attendance_once').on(t.groupId, t.personId, t.meetingDate), index().on(t.groupId, t.meetingDate)]
 );
-
 // ---------------------------------------------------------------------------
 // Giving records
 // ---------------------------------------------------------------------------

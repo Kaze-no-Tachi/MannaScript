@@ -196,6 +196,12 @@
 			{/if}
 		</Section>
 
+		<Section title="Groups" subtitle={data.groups.length ? `${data.groups.length} now` : 'None'} icon="usersRound" tint="nv">
+			{#each data.groups as gr (gr.id)}
+				<a class="rowcard" href="/groups/{gr.id}" style="margin-bottom: .5rem"><span class="nm">{gr.name}</span><span class="small muted">{gr.role === 'member' ? '' : gr.role === 'leader' ? 'Leader' : 'Assistant'}</span></a>
+			{:else}<p class="muted">Not in any group.</p>{/each}
+		</Section>
+
 		{#if data.giving}<GivingPanel panel={data.giving} />{/if}
 	</div>
 

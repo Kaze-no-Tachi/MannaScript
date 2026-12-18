@@ -3,7 +3,7 @@
 exports[`the menu per role > renders the right tree for administrator 1`] = `
 [
   "Dashboard",
-  "People > Members, Visitors, Households, Directory",
+  "People > Members, Visitors, Households, Directory, Groups",
   "Church book > Church roll, Spiritual records",
   "Visitation > Visits and follow-up, Visitation night sheet",
   "Reports",
@@ -14,7 +14,7 @@ exports[`the menu per role > renders the right tree for administrator 1`] = `
 exports[`the menu per role > renders the right tree for clerk 1`] = `
 [
   "Dashboard",
-  "People > Members, Visitors, Households, Directory",
+  "People > Members, Visitors, Households, Directory, Groups",
   "Church book > Church roll, Spiritual records",
   "Visitation > Visits and follow-up, Visitation night sheet",
   "Reports",
@@ -34,7 +34,7 @@ exports[`the menu per role > renders the right tree for counter 1`] = `
 exports[`the menu per role > renders the right tree for deacon 1`] = `
 [
   "Dashboard",
-  "People > Members, Visitors, Households, Directory",
+  "People > Members, Visitors, Households, Directory, Groups",
   "Church book > Church roll, Spiritual records",
   "Visits and follow-up",
   "Reports",
@@ -45,7 +45,7 @@ exports[`the menu per role > renders the right tree for deacon 1`] = `
 exports[`the menu per role > renders the right tree for pastor 1`] = `
 [
   "Dashboard",
-  "People > Members, Visitors, Households, Directory",
+  "People > Members, Visitors, Households, Directory, Groups",
   "Church book > Church roll, Spiritual records",
   "Visitation > Visits and follow-up, Visitation night sheet",
   "Giving > Offerings, Gifts outside offerings, Statements, Faith promise, Funds",
@@ -57,7 +57,7 @@ exports[`the menu per role > renders the right tree for pastor 1`] = `
 exports[`the menu per role > renders the right tree for superintendent 1`] = `
 [
   "Dashboard",
-  "People > Members, Visitors, Households, Directory",
+  "People > Members, Visitors, Households, Directory, Groups",
   "Church book > Church roll, Spiritual records",
   "Visits and follow-up",
   "Reports",
@@ -68,7 +68,7 @@ exports[`the menu per role > renders the right tree for superintendent 1`] = `
 exports[`the menu per role > renders the right tree for teacher 1`] = `
 [
   "Dashboard",
-  "People > Members, Visitors, Directory",
+  "People > Members, Visitors, Directory, Groups",
   "My account",
 ]
 `;

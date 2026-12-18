@@ -40,7 +40,8 @@ export const NAV_TREE: NavEntry[] = [
 			{ href: '/members', label: 'Members', icon: 'userCheck', any: ['people.view', 'people.class', 'people.names'], blurb: 'The church roll and everyone on it' },
 			{ href: '/visitors', label: 'Visitors', icon: 'userPlus', any: ['people.view', 'people.class'], blurb: 'Visitors, prospects and attenders, with follow-up', count: 'visitors', countText: 'need a visit' },
 			{ href: '/households', label: 'Households', icon: 'home', any: ['people.view'], blurb: 'Families and the people who live together' },
-			{ href: '/directory', label: 'Directory', icon: 'bookUser', any: ['people.view', 'people.class'], blurb: 'The pictorial directory, on screen and in print' }
+			{ href: '/directory', label: 'Directory', icon: 'bookUser', any: ['people.view', 'people.class'], blurb: 'The pictorial directory, on screen and in print' },
+			{ href: '/groups', label: 'Groups', icon: 'usersRound', any: ['groups.view', 'ss.view', 'ss.class'], blurb: 'Classes, ministries, committees and teams' }
 		]
 	},
 	{

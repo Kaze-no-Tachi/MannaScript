@@ -112,3 +112,11 @@ Sidebar screenshots per role, light and dark: `docs/screenshots/navigation/`.
 
 **Navigation: left out.** The Church roll badge (no "waiting for a business meeting" state exists), the Gifts outside offerings badge and the Deposits link (they come with Deposits in prompts/groups-tags-deposits.md), and the Groups link (with Groups).
 
+## Groups, tags and deposits (prompts/groups-tags-deposits.md)
+
+| # | Part | Status |
+| --- | --- | --- |
+| 1 | Groups: classes, ministries, committees and teams; Sunday school tables migrated (same ids, counts checked by a test); groups.view and groups.edit; leaders see and take attendance for their own groups; group page (about, leaders, members, attendance, history), roster PDF with or without photos, copy emails, CSV; Groups on member and household pages | Done |
+| 2 | Tags | Next |
+| 3 | Bank deposits | |
+

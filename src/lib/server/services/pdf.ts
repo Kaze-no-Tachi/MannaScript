@@ -249,3 +249,31 @@ export async function benefitReceiptPdf(actor: Actor | null, contributionId: str
 	await logPdf(a, 'benefit_receipt', { contributionId });
 	return { pdf, fileName: `receipt-${c.giftDate}.pdf` };
 }
+
+/** A group's roster, optionally with photos. Leaders first, then members, current only. */
+export async function groupRosterPdf(actor: Actor | null, groupId: string, photos: boolean) {
+	const { roster } = await import('./groups');
+	const a = requireAny(actor, 'groups.view', 'groups.edit', 'ss.view', 'ss.edit', 'ss.class');
+	const r = await roster(a, groupId);
+	const files: Record<string, string> = {};
+	const people = [];
+	for (const p of r.people) {
+		let photo: string | null = null;
+		if (photos && p.photoKey) {
+			const src = path.join(config.photosDir, `${p.photoKey}.jpg`);
+			try {
+				await readFile(src);
+				photo = `photos/${p.photoKey}.jpg`;
+				files[photo] = src;
+			} catch {
+				photo = null;
+			}
+		}
+		people.push({ name: p.name, role: r.roleLabels[p.role as keyof typeof r.roleLabels] ?? p.role, household: p.household ?? '', phone: p.phone ?? '', email: p.email ?? '', photo, initials: p.name.split(' ').map((w) => w[0]).slice(0, 2).join('') });
+	}
+	const church = await getChurch();
+	const meets = [r.group.meetingDay, r.group.meetingTime].filter(Boolean).join(', ');
+	const pdf = await renderTypst('group-roster.typ', { church, date: longDate(new Date()), name: r.group.name, kind: r.kindLabel, meets, photos, people }, files);
+	await logPdf(a, 'group_roster', { groupId, people: people.length, photos });
+	return { pdf, fileName: `${r.group.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}-roster.pdf` };
+}

@@ -92,6 +92,11 @@
 			<div class="kv"><div class="k">Address</div><div class="v">{[h.address1, h.address2].filter(Boolean).join(', ') || 'None'}{#if h.city || h.state || h.postalCode}<div>{[h.city, [h.state, h.postalCode].filter(Boolean).join(' ')].filter(Boolean).join(', ')}</div>{/if}</div></div>
 			<div class="kv"><div class="k">Home phone</div><div class="v">{h.homePhone || 'None'}</div></div>
 		</Section>
+		<Section title="Groups" subtitle="Who in this household belongs to which group" icon="usersRound" tint="nv">
+			{#each data.groups as gr (gr.id + gr.personId)}
+				<div class="kv"><div class="v"><a href="/groups/{gr.id}">{gr.name}</a></div><div class="k">{h.members.find((m) => m.id === gr.personId)?.firstName ?? ''}{gr.role !== 'member' ? `, ${gr.role}` : ''}</div></div>
+			{:else}<p class="muted">No one here is in a group.</p>{/each}
+		</Section>
 		<Section title="Notes" icon="doc" tint="gy">
 			{#snippet actions()}{#if data.canEdit}<button class="btn small" type="button" onclick={() => (edit = true)}><Icon name="pencil" size={18} />Edit</button>{/if}{/snippet}
 			{#if h.notes}<p style="white-space: pre-wrap">{h.notes}</p>{:else}<p class="muted">No notes.</p>{/if}

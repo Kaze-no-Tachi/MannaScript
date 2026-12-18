@@ -27,10 +27,10 @@ export async function addEvent(personId: string, type: string, eventDate: string
 	return clerk.post(`/api/v1/people/${personId}/membership-events`, { type, eventDate, ...extra });
 }
 
-/** Puts a person in a Sunday school class taught by the given user (the class table is a phase 1 stub). */
+/** Puts a person in a Sunday school class (a group of kind "class") led by the given user. */
 export async function enrollInClassTaughtBy(personId: string, teacherUserId: string) {
-	const [c] = await q(`insert into ss_class (name) values ('Test class') returning id`);
-	await q(`insert into ss_class_teacher (class_id, user_id) values ($1, $2)`, [c.id, teacherUserId]);
-	await q(`insert into ss_enrollment (class_id, person_id) values ($1, $2)`, [c.id, personId]);
+	const [c] = await q(`insert into "group" (name, kind, takes_attendance) values ('Test class', 'class', true) returning id`);
+	await q(`insert into group_member (group_id, user_id, role) values ($1, $2, 'leader')`, [c.id, teacherUserId]);
+	await q(`insert into group_member (group_id, person_id, role) values ($1, $2, 'member')`, [c.id, personId]);
 	return c.id as string;
 }

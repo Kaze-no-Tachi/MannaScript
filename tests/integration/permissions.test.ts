@@ -46,6 +46,7 @@ interface Fx {
 	photo: string;
 	batch: string;
 	run: string;
+	group: string;
 	visitor: string;
 }
 
@@ -140,6 +141,21 @@ const ROUTES: Entry[] = [
 	{ method: 'DELETE', route: '/api/v1/giving-units/[id]', path: () => `/api/v1/giving-units/${NONE}`, any: givingEdit },
 	{ method: 'POST', route: '/api/v1/people/[id]/events', path: (f) => `/api/v1/people/${f.person}/events`, any: ['people.edit', 'spiritual.edit'], body: {} },
 	{ method: 'GET', route: '/api/v1/people/[id]/events/context', path: (f) => `/api/v1/people/${f.person}/events/context`, any: ['people.view', 'people.class'], scoped: true },
+	{ method: 'GET', route: '/api/v1/groups', path: () => '/api/v1/groups', any: ['groups.view', 'groups.edit', 'ss.view', 'ss.edit', 'ss.class'] },
+	{ method: 'POST', route: '/api/v1/groups', path: () => '/api/v1/groups', any: ['groups.edit', 'ss.edit'], body: {} },
+	{ method: 'GET', route: '/api/v1/groups/[id]', path: (f) => `/api/v1/groups/${f.group}`, any: ['groups.view'], scoped: true },
+	{ method: 'PATCH', route: '/api/v1/groups/[id]', path: (f) => `/api/v1/groups/${f.group}`, any: ['groups.edit'], scoped: true, body: { name: '' } },
+	{ method: 'DELETE', route: '/api/v1/groups/[id]', path: () => `/api/v1/groups/${NONE}`, any: ['groups.view', 'groups.edit', 'ss.view', 'ss.edit', 'ss.class'], scoped: true },
+	{ method: 'POST', route: '/api/v1/groups/[id]/members', path: (f) => `/api/v1/groups/${f.group}/members`, any: ['groups.edit'], scoped: true, body: {} },
+	{ method: 'PATCH', route: '/api/v1/group-members/[id]', path: () => `/api/v1/group-members/${NONE}`, any: ['groups.view', 'groups.edit', 'ss.view', 'ss.edit', 'ss.class'], scoped: true, body: {} },
+	{ method: 'GET', route: '/api/v1/groups/[id]/attendance', path: (f) => `/api/v1/groups/${f.group}/attendance?date=2026-12-13`, any: ['groups.edit'], scoped: true },
+	{ method: 'PUT', route: '/api/v1/groups/[id]/attendance', path: (f) => `/api/v1/groups/${f.group}/attendance`, any: ['groups.edit'], scoped: true, body: {} },
+	{ method: 'GET', route: '/api/v1/groups/[id]/roster', path: (f) => `/api/v1/groups/${f.group}/roster`, any: ['groups.view'], scoped: true },
+	{ method: 'GET', route: '/api/v1/groups/[id]/export', path: (f) => `/api/v1/groups/${f.group}/export`, any: ['groups.view'], scoped: true },
+	{ method: 'GET', route: '/api/v1/groups/[id]/emails', path: (f) => `/api/v1/groups/${f.group}/emails`, any: ['groups.view'], scoped: true },
+	{ method: 'GET', route: '/api/v1/people/[id]/groups', path: (f) => `/api/v1/people/${f.person}/groups`, any: ['people.view', 'people.class'], scoped: true },
+	{ method: 'GET', route: '/api/v1/settings/groups', path: () => '/api/v1/settings/groups', any: ['groups.view', 'groups.edit', 'ss.view', 'ss.edit', 'ss.class'] },
+	{ method: 'PATCH', route: '/api/v1/settings/groups', path: () => '/api/v1/settings/groups', any: ['groups.edit'], body: {} },
 	{ method: 'GET', route: '/api/v1/gifts', path: () => '/api/v1/gifts?from=2026-01-01&to=2026-12-31', any: ['giving.view', 'giving.entry'] },
 	{ method: 'POST', route: '/api/v1/gifts', path: () => '/api/v1/gifts', any: ['giving.entry'], body: {} },
 	{ method: 'GET', route: '/api/v1/givers', path: () => '/api/v1/givers?q=zzzz', any: ['giving.entry', 'giving.view'] },
@@ -240,6 +256,8 @@ const PAGES: Page[] = [
 	{ route: '/giving', path: () => '/giving', any: givingView, deniedAs: [403, 303] },
 	{ route: '/giving/[id]', path: (f) => `/giving/${f.unit}`, any: givingView },
 	{ route: '/giving/funds', path: () => '/giving/funds', any: givingView },
+	{ route: '/groups', path: () => '/groups', any: ['groups.view', 'ss.view', 'ss.class'] },
+	{ route: '/groups/[id]', path: (f) => `/groups/${f.group}`, any: ['groups.view'], scoped: true },
 	{ route: '/giving/offerings/direct', path: () => '/giving/offerings/direct', any: ['giving.view', 'giving.entry'] },
 	{ route: '/giving/faith-promise', path: () => '/giving/faith-promise', any: givingView },
 	{ route: '/giving/statements', path: () => '/giving/statements', any: givingView },
@@ -286,8 +304,9 @@ beforeAll(async () => {
 	const fundId = f?.id ?? (await clients.treasurer.post('/api/v1/funds', { name: 'Matrix fund' })).body.id;
 	const [c] = await q(`insert into contribution (giving_unit_id, fund_id, gift_date, amount_cents, method, source, envelope_number) values ($1, $2, '2026-02-01', 1000, 'cash', 'test', $3) returning id`, [unit.id, fundId, envelope]);
 	const run = (await clients.treasurer.post('/api/v1/statement-runs', { year: 2026 })).body.id;
+	const group = (await clients.clerk.post('/api/v1/groups', { name: 'Matrix ministry', kind: 'ministry' })).body.id;
 	const batch = (await clients.treasurer.post('/api/v1/batches', { batchDate: '2026-12-20', label: 'Matrix batch', expectedCashCents: 100, expectedCheckCents: 0 })).body.id;
-	fx = { person: p.id, household: h.id, event: ev.id, spiritual: sp.id, note: note.id, unit: unit.id, envelope, contribution: c.id, list: list.id, photo, batch, run, visitor: (await makePerson({ nonMemberStatus: 'visitor' })).id };
+	fx = { person: p.id, household: h.id, event: ev.id, spiritual: sp.id, note: note.id, unit: unit.id, envelope, contribution: c.id, list: list.id, photo, batch, run, group, visitor: (await makePerson({ nonMemberStatus: 'visitor' })).id };
 	for (const k of Object.keys(fx) as (keyof Fx)[]) if (!fx[k]) throw new Error('fixture missing: ' + k);
 });
 

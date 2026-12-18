@@ -78,6 +78,20 @@
       "when": 1797601351627,
       "tag": "0010_user_theme",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797609303189,
+      "tag": "0011_groups",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1797609311888,
+      "tag": "0012_drop_sunday_school_tables",
+      "breakpoints": true
     }
   ]
 }

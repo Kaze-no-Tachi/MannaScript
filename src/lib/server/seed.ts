@@ -217,10 +217,15 @@ async function seedDemo(tx: Tx) {
 	const promises = units.flatMap((u, k) => (k % 4 === 0 ? [{ givingUnitId: u.id, year: 2026, amountCents: 120000, notes: '$100 a month' }] : k % 4 === 2 && k < 12 ? [{ givingUnitId: u.id, year: 2026, amountCents: 60000 }] : []));
 	if (promises.length) await tx.insert(schema.faithPromise).values(promises);
 
-	// Sunday school stub: one class for the demo teacher.
-	const [cls] = await tx.insert(schema.ssClass).values({ name: 'Junior boys and girls (sample)' }).returning();
-	const kids = people.filter((p) => p.role === 'child' && p.birthYear >= 2012).slice(0, 6);
-	if (kids.length) await tx.insert(schema.ssEnrollment).values(kids.map((k) => ({ classId: cls.id, personId: k.id })));
+	// Groups: a Sunday school class for the demo teacher, a ministry and a committee.
+	const [cls] = await tx.insert(schema.group).values({ name: 'Junior boys and girls (sample)', kind: 'class', takesAttendance: true, meetingDay: 'Sunday', meetingTime: '10:00 a.m.' }).returning();
+	const kids = people.filter((p) => p.role === 'child').slice(0, 6);
+	if (kids.length) await tx.insert(schema.groupMember).values(kids.map((k) => ({ groupId: cls.id, personId: k.id, role: 'member', joinedOn: '2026-01-04' })));
+	const adults = people.filter((p) => p.role === 'head' || p.role === 'spouse');
+	const [choir] = await tx.insert(schema.group).values({ name: 'Adult choir (sample)', kind: 'ministry', description: 'Sings at the Sunday morning service.', meetingDay: 'Wednesday', meetingTime: '6:30 p.m.' }).returning();
+	await tx.insert(schema.groupMember).values(adults.slice(0, 9).map((a, i) => ({ groupId: choir.id, personId: a.id, role: i === 0 ? 'leader' : 'member', joinedOn: '2025-09-07' })));
+	const [missions] = await tx.insert(schema.group).values({ name: 'Missions committee (sample)', kind: 'committee', meetingDay: 'First Sunday', meetingTime: '5:00 p.m.' }).returning();
+	await tx.insert(schema.groupMember).values(adults.slice(9, 14).map((a, i) => ({ groupId: missions.id, personId: a.id, role: i === 0 ? 'leader' : 'member', joinedOn: '2026-01-04' })));
 
 	// Demo users, one per built-in role.
 	const demo: [string, string, string][] = [
@@ -239,7 +244,7 @@ async function seedDemo(tx: Tx) {
 		const exists = await tx.execute(sql`select 1 from "user" where email = ${email}`);
 		if (exists.rows.length) continue;
 		const u = await insertUser(tx, { name, email, password: config.demoPassword, roleKeys: [role] }, null);
-		if (role === 'teacher') await tx.insert(schema.ssClassTeacher).values({ classId: cls.id, userId: u.id });
+		if (role === 'teacher') await tx.insert(schema.groupMember).values({ groupId: cls.id, userId: u.id, role: 'leader' });
 	}
 	// Visitation: some visitors and attenders visited, a few saved, a few follow-ups overdue, some never contacted.
 	const userId = async (email: string) => (await tx.execute<{ id: string }>(sql`select id from "user" where email = ${email}`)).rows[0]?.id ?? null;

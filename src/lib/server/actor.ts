@@ -4,7 +4,7 @@
  * so a rule is enforced in one place no matter how the data is reached.
  */
 import { error } from '@sveltejs/kit';
-import { eq, and, inArray } from 'drizzle-orm';
+import { eq, and, inArray, sql } from 'drizzle-orm';
 import { db, schema } from './db';
 import { getTwoFactorPolicy, twoFactorRequiredFor } from './services/securityPolicy';
 import {
@@ -124,18 +124,22 @@ export function peopleScope(actor: Actor | null | undefined): PeopleScope {
 	return 'none';
 }
 
-/** Person ids a teacher may see: everyone enrolled in a class they teach. */
+/** Groups the actor leads (or assists): as their user account, or as the person their account is linked to. */
+export async function ledGroupIds(actor: Actor): Promise<string[]> {
+	const rows = await db.execute<{ id: string }>(sql`
+		select distinct gm.group_id as id from group_member gm join "group" g on g.id = gm.group_id
+		where g.deleted_at is null and gm.left_on is null and gm.role in ('leader', 'assistant')
+			and (gm.user_id = ${actor.userId} ${actor.personId ? sql`or gm.person_id = ${actor.personId}` : sql``})`);
+	return rows.rows.map((r) => r.id);
+}
+
+/** Person ids a teacher (a group leader) may see: the current members of the groups they lead. */
 export async function classPersonIds(actor: Actor): Promise<string[]> {
-	const classes = await db
-		.select({ classId: schema.ssClassTeacher.classId })
-		.from(schema.ssClassTeacher)
-		.where(eq(schema.ssClassTeacher.userId, actor.userId));
-	if (!classes.length) return [];
-	const rows = await db
-		.select({ personId: schema.ssEnrollment.personId })
-		.from(schema.ssEnrollment)
-		.where(inArray(schema.ssEnrollment.classId, classes.map((c) => c.classId)));
-	return [...new Set(rows.map((r) => r.personId))];
+	const groups = await ledGroupIds(actor);
+	if (!groups.length) return [];
+	const rows = await db.execute<{ id: string }>(sql`
+		select distinct person_id as id from group_member where group_id in (${sql.join(groups.map((g) => sql`${g}`), sql`, `)}) and person_id is not null and left_on is null`);
+	return rows.rows.map((r) => r.id);
 }
 
 /** Throws 404 unless the actor may see this person. */

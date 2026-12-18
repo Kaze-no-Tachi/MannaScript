@@ -133,8 +133,8 @@
 	nav a[aria-current='page'] { background: var(--sab); color: var(--sat); box-shadow: var(--lift); }
 	nav a:focus-visible, .fold:focus-visible { outline-color: var(--sbrand); }
 	.fold { flex: none; width: 2.25rem; height: 2.25rem; border-radius: 50%; border: none; background: transparent; color: var(--stx); display: flex; align-items: center; justify-content: center; cursor: pointer; }
-	.fold svg { transition: transform .18s; }
-	.fold[aria-expanded='true'] svg { transform: rotate(90deg); }
+	.fold :global(svg) { transition: transform .18s; }
+	.fold[aria-expanded='true'] :global(svg) { transform: rotate(90deg); }
 	.fold:disabled { cursor: default; opacity: .6; }
 	.fold:hover:not(:disabled) { background: var(--sfill); color: var(--sbrand); }
 	.badge { flex: none; min-width: 1.625rem; padding: 0 .4375rem; height: 1.5rem; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; font-size: .875rem; font-weight: 800; background: var(--gdb); color: var(--gd); font-variant-numeric: tabular-nums; }
