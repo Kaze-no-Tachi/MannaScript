@@ -24,7 +24,7 @@
 			{#each data.roll.people as p (p.id)}
 				<tr>
 					<th scope="row"><a href="/members/{p.id}" style="text-decoration: none">{p.name}</a>{#if p.nonResident} <span class="chip info">Non-resident</span>{/if}</th>
-					<td>{p.householdName ?? ''}</td>
+					<td>{#if p.householdId}<a href="/households/{p.householdId}">{p.householdName}</a>{/if}</td>
 					<td>{fmtDate(p.receivedDate)}</td>
 					<td>{EVENT_SHORT[p.receivedType]}</td>
 				</tr>

@@ -228,6 +228,15 @@ export async function deleteUnit(actor: Actor | null, id: string) {
 	});
 }
 
+/** The household's giving unit and its current envelope, for the household page (giving.view only). */
+export async function unitForHousehold(actor: Actor | null, householdId: string) {
+	requireAny(actor, 'giving.view');
+	const r = await db.execute<{ id: string; envelope_number: string | null }>(sql`
+		select gu.id, (select ea.envelope_number from envelope_assignment ea where ea.giving_unit_id = gu.id and ea.end_date is null limit 1) as envelope_number
+		from giving_unit gu where gu.deleted_at is null and gu.kind = 'household' and gu.household_id = ${householdId} limit 1`);
+	return r.rows[0] ? { id: r.rows[0].id, envelopeNumber: r.rows[0].envelope_number } : null;
+}
+
 // ---------------------------------------------------------------------------
 // Funds
 // ---------------------------------------------------------------------------

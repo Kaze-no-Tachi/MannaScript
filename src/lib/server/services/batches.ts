@@ -122,17 +122,17 @@ function summarize(b: Batch, lines: { method: string; amountCents: number }[], s
 export async function getBatch(actor: Actor | null, id: string) {
 	const a = requireAny(actor, 'giving.batch', 'giving.entry', 'giving.view');
 	const b = await loadBatch(db, a, id);
-	const rows = await db.execute<{ id: string; entry_id: string; envelope_number: string | null; unit_name: string | null; fund_id: string; fund_name: string; amount_cents: string; method: string; check_number: string | null; created_at: string }>(sql`
-		select c.id, c.entry_id, c.envelope_number, gu.name as unit_name, c.fund_id, f.name as fund_name, c.amount_cents, c.method, c.check_number, c.created_at
+	const rows = await db.execute<{ id: string; entry_id: string; envelope_number: string | null; giving_unit_id: string | null; unit_name: string | null; fund_id: string; fund_name: string; amount_cents: string; method: string; check_number: string | null; created_at: string }>(sql`
+		select c.id, c.entry_id, c.envelope_number, c.giving_unit_id, gu.name as unit_name, c.fund_id, f.name as fund_name, c.amount_cents, c.method, c.check_number, c.created_at
 		from contribution c join fund f on f.id = c.fund_id left join giving_unit gu on gu.id = c.giving_unit_id
 		where c.batch_id = ${b.id} and c.deleted_at is null
 		order by c.created_at desc, f.sort_order`);
-	const lines = rows.rows.map((r) => ({ id: r.id, entryId: r.entry_id, envelopeNumber: r.envelope_number, name: r.unit_name, fundId: r.fund_id, fundName: r.fund_name, amountCents: Number(r.amount_cents), method: r.method, checkNumber: r.check_number }));
-	const entries: { entryId: string; envelopeNumber: string | null; name: string | null; method: string; checkNumber: string | null; gifts: { fundName: string; amountCents: number }[]; totalCents: number }[] = [];
+	const lines = rows.rows.map((r) => ({ id: r.id, entryId: r.entry_id, envelopeNumber: r.envelope_number, givingUnitId: r.giving_unit_id, name: r.unit_name, fundId: r.fund_id, fundName: r.fund_name, amountCents: Number(r.amount_cents), method: r.method, checkNumber: r.check_number }));
+	const entries: { entryId: string; envelopeNumber: string | null; givingUnitId: string | null; name: string | null; method: string; checkNumber: string | null; gifts: { fundName: string; amountCents: number }[]; totalCents: number }[] = [];
 	for (const l of lines) {
 		let e = entries.find((x) => x.entryId === l.entryId);
 		if (!e) {
-			e = { entryId: l.entryId, envelopeNumber: l.envelopeNumber, name: l.name, method: l.method, checkNumber: l.checkNumber, gifts: [], totalCents: 0 };
+			e = { entryId: l.entryId, envelopeNumber: l.envelopeNumber, givingUnitId: l.givingUnitId, name: l.name, method: l.method, checkNumber: l.checkNumber, gifts: [], totalCents: 0 };
 			entries.push(e);
 		}
 		e.gifts.push({ fundName: l.fundName, amountCents: l.amountCents });

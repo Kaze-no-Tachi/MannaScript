@@ -19,7 +19,7 @@
 	{#each shown as h (h.id)}
 		<article class="card">
 			{#if h.photoKey}<img class="hp" src="/photos/{h.photoKey}" alt={h.name} loading="lazy" />{/if}
-			<h2 style="margin-bottom: 6px">{h.name.replace(/ household$/i, '')}</h2>
+			<h2 style="margin-bottom: 6px">{#if data.canPdf && !h.id.startsWith('p:')}<a href="/households/{h.id}" style="text-decoration: none">{h.name.replace(/ household$/i, '')}</a>{:else}{h.name.replace(/ household$/i, '')}{/if}</h2>
 			<div class="stack" style="gap: 8px">
 				{#each h.people as p}
 					<div class="row" style="gap: 8px; flex-wrap: nowrap"><Avatar photoKey={p.photoKey} first={p.name} last={p.name.split(' ').at(-1)} /><div><a href="/members/{p.id}" style="font-weight: 600; text-decoration: none">{p.name}</a>{#if p.mobilePhone}<div class="small muted">{p.mobilePhone}</div>{/if}</div></div>

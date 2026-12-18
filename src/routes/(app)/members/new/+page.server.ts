@@ -6,7 +6,7 @@ import type { PageServerLoad } from './$types';
 export const load: PageServerLoad = async ({ locals, url }) => {
 	const a = requireAny(locals.actor, 'people.edit');
 	return {
-		households: (await listHouseholds(a)).map((h) => ({ id: h.id, name: h.name, people: h.people })),
+		households: (await listHouseholds(a)).map((h) => ({ id: h.id, name: h.name, people: h.people.map((p) => p.name).join(', ') })),
 		customFields: (await listCustomFields(a)).filter((f) => f.active).map((f) => ({ key: f.key, label: f.label, type: f.type, choices: f.choices })),
 		householdId: url.searchParams.get('household') ?? ''
 	};

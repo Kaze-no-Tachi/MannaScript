@@ -7,6 +7,7 @@
 
 	let { data } = $props();
 	let b = $derived(data.batch);
+	let canOpenUnits = $derived((data.me.perms as string[]).includes('giving.view'));
 	let s = $derived(data.summary);
 	let envelope = $state('');
 	let anonymous = $state(false);
@@ -190,7 +191,7 @@
 			{#each data.entries as e (e.entryId)}
 				<tr>
 					<td>{e.envelopeNumber ?? '—'}</td>
-					<td>{e.name ?? 'Loose or unidentified'}</td>
+					<td>{#if e.name && e.givingUnitId && canOpenUnits}<a href="/giving/{e.givingUnitId}">{e.name}</a>{:else}{e.name ?? 'Loose or unidentified'}{/if}</td>
 					<td class="small">{e.gifts.map((g) => `${g.fundName} ${fmtMoney(g.amountCents)}`).join(', ')}</td>
 					<td>{e.method === 'check' ? 'Check' : e.method === 'cash' ? 'Cash' : 'Other'}</td>
 					<td>{e.checkNumber ?? ''}</td>

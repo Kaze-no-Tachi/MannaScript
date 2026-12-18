@@ -56,11 +56,14 @@
 			<p class="muted" style="margin-top: 6px">{[h.address1, h.address2, [h.city, [h.state, h.postalCode].filter(Boolean).join(' ')].filter(Boolean).join(', ')].filter(Boolean).join(', ') || 'No address'}{h.homePhone ? ` · ${h.homePhone}` : ''}</p>
 		</div>
 	</div>
-	{#if data.canEdit}
+	{#if data.canEdit || data.givingUnit}
 		<div class="row">
+			{#if data.givingUnit}<a class="btn" href="/giving/{data.givingUnit.id}">Giving unit{data.givingUnit.envelopeNumber ? ` #${data.givingUnit.envelopeNumber}` : ''}</a>{/if}
+			{#if data.canEdit}
 			<button class="btn" type="button" onclick={() => (edit = true)}>Edit</button>
 			<button class="btn" type="button" onclick={() => (photo = true)}>{h.photoKey ? 'Change photo' : 'Add photo'}</button>
 			<a class="btn primary" href="/members/new?household={h.id}">Add a person</a>
+			{/if}
 		</div>
 	{/if}
 </div>

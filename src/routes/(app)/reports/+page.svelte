@@ -42,7 +42,7 @@
 			</div>
 			<div>
 				<h3>Anniversaries</h3>
-				<ul class="plain">{#each data.bulletin.anniversaries as b}<li><span class="d">{monthName(data.month).slice(0, 3)} {day(b.date)}</span> {b.name} <span class="muted small">({data.year - Number(b.date.slice(0, 4))} years)</span></li>{:else}<li class="muted">None this month.</li>{/each}</ul>
+				<ul class="plain">{#each data.bulletin.anniversaries as b}<li><span class="d">{monthName(data.month).slice(0, 3)} {day(b.date)}</span> {#if b.householdId}<a href="/households/{b.householdId}">{b.name}</a>{:else}{b.name}{/if} <span class="muted small">({data.year - Number(b.date.slice(0, 4))} years)</span></li>{:else}<li class="muted">None this month.</li>{/each}</ul>
 			</div>
 		</div>
 	</section>

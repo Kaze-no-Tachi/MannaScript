@@ -5,6 +5,7 @@
 	import { call } from '$lib/api';
 	let { data } = $props();
 	let u = $derived(data.unit);
+	let canOpenPeople = $derived((data.me.perms as string[]).includes('people.view'));
 	let open = $state<'' | 'envelope' | 'edit'>('');
 	let error = $state('');
 	const METHOD: Record<string, string> = { cash: 'Cash', check: 'Check', other: 'Other', noncash: 'Noncash' };
@@ -52,7 +53,7 @@
 		</div>
 		<p class="muted" style="margin-top: 6px">
 			Giving unit{#if current}{' · '}Envelope {current.envelopeNumber} since {fmtDate(current.startDate)}{#if previous}{' '}(was {previous.envelopeNumber} until {fmtDate(previous.endDate)}){/if}{/if}
-			{#if data.people.length}{' · '}{#each data.people as p, i}<a href="/members/{p.id}" style="font-weight: 600; text-decoration: none">{p.name}</a>{i < data.people.length - 1 ? ' and ' : ''}{/each}{/if}
+			{#if data.people.length}{' · '}{#each data.people as p, i}{#if canOpenPeople}<a href="/members/{p.id}" style="font-weight: 600; text-decoration: none">{p.name}</a>{:else}<strong>{p.name}</strong>{/if}{i < data.people.length - 1 ? ' and ' : ''}{/each}{/if}
 		</p>
 	</div>
 	<div class="row">

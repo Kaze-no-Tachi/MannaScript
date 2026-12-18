@@ -22,11 +22,11 @@ export async function listHouseholds(actor: Actor | null, opts: { q?: string } =
 	const q = opts.q?.trim();
 	const rows = await db.execute<{
 		id: string; name: string; address1: string | null; city: string | null; state: string | null; postal_code: string | null;
-		home_phone: string | null; photo_key: string | null; members: number; people: string | null;
+		home_phone: string | null; photo_key: string | null; members: number; people: { id: string; name: string }[] | null;
 	}>(sql`
 		select h.id, h.name, h.address1, h.city, h.state, h.postal_code, h.home_phone, h.photo_key,
 			(select count(*)::int from person p where p.household_id = h.id and p.deleted_at is null) as members,
-			(select string_agg(coalesce(p.preferred_name, p.first_name), ', ' order by
+			(select json_agg(json_build_object('id', p.id, 'name', coalesce(p.preferred_name, p.first_name)) order by
 				case p.household_role when 'head' then 0 when 'spouse' then 1 when 'child' then 3 else 2 end, p.birth_date nulls last)
 				from person p where p.household_id = h.id and p.deleted_at is null) as people
 		from household h
@@ -34,7 +34,7 @@ export async function listHouseholds(actor: Actor | null, opts: { q?: string } =
 		order by h.name`);
 	return rows.rows.map((r) => ({
 		id: r.id, name: r.name, address1: r.address1, city: r.city, state: r.state, postalCode: r.postal_code,
-		homePhone: r.home_phone, photoKey: r.photo_key, members: r.members, people: r.people ?? ''
+		homePhone: r.home_phone, photoKey: r.photo_key, members: r.members, people: r.people ?? []
 	}));
 }
 

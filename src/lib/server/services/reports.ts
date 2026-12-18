@@ -15,8 +15,8 @@ import { DISMISSED_TYPES, RECEIVED_TYPES } from '$lib/churchbook';
 export async function churchRoll(actor: Actor | null, asOf: string = today()) {
 	requireAny(actor, 'people.view');
 	isoDate.parse(asOf);
-	const rows = await db.execute<{ id: string; first_name: string; last_name: string; preferred_name: string | null; non_resident: boolean; household_name: string | null; received_date: string; received_type: string }>(sql`
-		select p.id, p.first_name, p.last_name, p.preferred_name, p.non_resident, h.name as household_name, r.event_date as received_date, r.type as received_type
+	const rows = await db.execute<{ id: string; first_name: string; last_name: string; preferred_name: string | null; non_resident: boolean; household_id: string | null; household_name: string | null; received_date: string; received_type: string }>(sql`
+		select p.id, p.first_name, p.last_name, p.preferred_name, p.non_resident, p.household_id, h.name as household_name, r.event_date as received_date, r.type as received_type
 		from person p
 		left join household h on h.id = p.household_id
 		join lateral (
@@ -34,6 +34,7 @@ export async function churchRoll(actor: Actor | null, asOf: string = today()) {
 			name: `${r.preferred_name ?? r.first_name} ${r.last_name}`,
 			firstName: r.first_name,
 			lastName: r.last_name,
+			householdId: r.household_id,
 			householdName: r.household_name,
 			nonResident: r.non_resident,
 			receivedDate: r.received_date,

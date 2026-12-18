@@ -50,5 +50,5 @@ Plan: `docs/PLAN.md`. Run everything with `scripts/test.sh` (needs only Docker) 
 | 6 | No one-click deletes in giving history | Done |
 | 7 | Remove stale phase 2 wording | Done |
 | 8 | One Giving section, simpler dashboard | Done |
-| 9 | Every name is a link | |
+| 9 | Every name is a link | Done |
 | 10 | Small fixes | |

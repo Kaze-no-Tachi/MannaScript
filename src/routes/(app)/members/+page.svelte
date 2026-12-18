@@ -164,7 +164,7 @@
 								<a href="/members/{p.id}" class="name">{p.preferredName ?? p.firstName} {p.lastName}</a>
 							</div>
 						</th>
-						<td>{'householdName' in p ? (p.householdName ?? '') : ''}</td>
+						<td>{#if 'householdName' in p && p.householdName}{#if data.scope === 'all' && p.householdId}<a href="/households/{p.householdId}">{p.householdName}</a>{:else}{p.householdName}{/if}{/if}</td>
 						<td>{#if 'status' in p}<StatusChip status={p.status} />{/if}</td>
 						<td><div class:muted={r.muted}>{r.main}</div>{#if r.sub}<div class="sub">{r.sub}</div>{/if}</td>
 						{#if data.canSpiritual}
