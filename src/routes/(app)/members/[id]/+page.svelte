@@ -10,6 +10,7 @@
 	import { call } from '$lib/api';
 	import { OUTCOME_LABEL, SOURCE_LABEL } from '$lib/visitation';
 	import GivingPanel from '$lib/components/GivingPanel.svelte';
+	import Section from '$lib/components/Section.svelte';
 
 	let { data } = $props();
 	let p = $derived(data.person);
@@ -106,31 +107,29 @@
 <a class="back" href="/members">Back to Members</a>
 {#if page.url.searchParams.has('added')}<p class="alert ok" role="status">{name} was added.{#if data.can.edit} Record how they were received with “Record an event”.{/if}</p>{/if}
 
-<div class="card head">
-	<div class="row" style="gap: 18px; flex-wrap: nowrap">
-		{#if data.can.edit}
-			<button class="photo-btn" type="button" onclick={() => show('photo')} aria-label="Change photo"><Avatar photoKey={p.photoKey} first={p.preferredName ?? p.firstName} last={p.lastName} size="lg" alt={name} /></button>
-		{:else}
-			<Avatar photoKey={p.photoKey} first={p.preferredName ?? p.firstName} last={p.lastName} size="lg" alt={name} />
-		{/if}
-		<div>
-			<div class="row" style="gap: 10px">
-				<h1>{name}</h1>
-				<StatusChip status={data.status} />
-			</div>
-			<p class="muted" style="margin-top: 6px">
-				{[data.household?.name, memberSince ? `Member since ${fmtDate(memberSince)}` : null, p.birthDate ? `Born ${fmtDate(p.birthDate)}` : null].filter(Boolean).join(' · ')}
-			</p>
+<div class="head-card">
+	{#if data.can.edit}
+		<button class="photo-btn" type="button" onclick={() => show('photo')} aria-label="Change photo"><Avatar photoKey={p.photoKey} first={p.preferredName ?? p.firstName} last={p.lastName} size="lg" alt={name} /></button>
+	{:else}
+		<Avatar photoKey={p.photoKey} first={p.preferredName ?? p.firstName} last={p.lastName} size="lg" alt={name} />
+	{/if}
+	<div class="who">
+		<h1>{name}</h1>
+		<div class="pills">
+			<StatusChip status={data.status} />
+			{#if memberSince}<span class="chip good">Member since {fmtDate(memberSince)}</span>{/if}
+			{#if data.household}<span class="chip neutral">{data.household.name}</span>{/if}
+			{#if p.birthDate}<span class="chip neutral">Born {fmtDate(p.birthDate)}</span>{/if}
 		</div>
 	</div>
-	<div class="row">
+	<div class="acts">
 		{#if data.can.edit}<a class="btn" href="/members/{p.id}/edit">Edit</a>{/if}
 		{#if letterEvent}
 			<a class="btn" href="/api/v1/pdf/letter-of-transfer/{letterEvent.id}" target="_blank" rel="noopener">Letter of transfer</a>
 		{:else if data.can.edit}
 			<button class="btn" type="button" aria-disabled="true" title="Record a dismissal by letter first" onclick={() => { eventType = 'dismissed_letter'; show('event'); }}>Letter of transfer</button>
 		{/if}
-		{#if data.givingUnit}<a class="btn" href="/giving/{data.givingUnit.id}">Giving unit{data.givingUnit.envelopeNumber ? ` #${data.givingUnit.envelopeNumber}` : ''}</a>{/if}
+		{#if data.givingUnit && !data.giving}<a class="btn" href="/giving/{data.givingUnit.id}">Giving unit{data.givingUnit.envelopeNumber ? ` #${data.givingUnit.envelopeNumber}` : ''}</a>{/if}
 		{#if data.can.edit && ['attender', 'visitor', 'prospect'].includes(data.status)}<a class="btn" href="/members/{p.id}/join">Join</a>{/if}
 		{#if data.can.edit}<button class="btn primary" type="button" onclick={() => show('event')}>Record an event</button>{/if}
 	</div>
@@ -138,76 +137,74 @@
 
 <div class="cols">
 	<div class="side">
-		<section class="card" aria-labelledby="contact-h">
-			<h2 id="contact-h">Contact</h2>
-			<div class="stack" style="gap: 14px">
-				<div><p class="lbl">Mobile</p><div>{p.mobilePhone ?? ''}</div></div>
-				{#if data.household?.homePhone}<div><p class="lbl">Home</p><div>{data.household.homePhone}</div></div>{/if}
-				<div><p class="lbl">Email</p><div>{#if p.email}<a href="mailto:{p.email}">{p.email}</a>{/if}</div></div>
-				<div>
-					<p class="lbl">Address{address?.from ? ' (from household)' : ''}</p>
-					<div>{#if address}{address.lines.filter(Boolean).join(', ')}{/if}</div>
-				</div>
-				{#each data.customFields as f}
-					{#if (p.custom as Record<string, unknown>)?.[f.key] !== undefined && (p.custom as Record<string, unknown>)[f.key] !== null}
-						{@const v = (p.custom as Record<string, unknown>)[f.key]}
-						<div><p class="lbl">{f.label}</p><div>{f.type === 'boolean' ? (v ? 'Yes' : 'No') : f.type === 'date' ? fmtDate(String(v)) : String(v)}</div></div>
-					{/if}
-				{/each}
+		<Section title="Contact" icon="mail" tint="nv">
+			{#snippet actions()}{#if data.can.edit}<a class="btn small" href="/members/{p.id}/edit">Edit</a>{/if}{/snippet}
+			<div class="kv"><div class="k">Mobile</div><div class="v">{p.mobilePhone || 'None'}</div></div>
+			{#if data.household?.homePhone}<div class="kv"><div class="k">Home</div><div class="v">{data.household.homePhone}</div></div>{/if}
+			<div class="kv"><div class="k">Email</div><div class="v">{#if p.email}<a href="mailto:{p.email}">{p.email}</a>{:else}None{/if}</div></div>
+			<div class="kv">
+				<div class="k">Address</div>
+				<div class="v">{#if address}{address.lines.filter(Boolean).join(', ')}{#if address.from}<div class="small muted">From the household</div>{/if}{:else}None{/if}</div>
 			</div>
-		</section>
+			{#if p.birthDate}<div class="kv"><div class="k">Birthday</div><div class="v">{fmtDate(p.birthDate)}</div></div>{/if}
+			{#each data.customFields as f}
+				{#if (p.custom as Record<string, unknown>)?.[f.key] !== undefined && (p.custom as Record<string, unknown>)[f.key] !== null}
+					{@const v = (p.custom as Record<string, unknown>)[f.key]}
+					<div class="kv"><div class="k">{f.label}</div><div class="v">{f.type === 'boolean' ? (v ? 'Yes' : 'No') : f.type === 'date' ? fmtDate(String(v)) : String(v)}</div></div>
+				{/if}
+			{/each}
+		</Section>
 
-		<section class="card" aria-labelledby="family-h">
-			<h2 id="family-h" style="margin-bottom: 4px">Family</h2>
-			<p class="small muted" style="margin-bottom: 14px">
-				{#if data.household}<a href="/households/{data.household.id}">{data.household.name}</a> · {ROLE_LABEL[p.householdRole]}{:else}No household{/if}
-			</p>
-			<div class="stack" style="gap: 12px">
+		<Section title="Family" subtitle={data.household ? `${data.household.name}, ${ROLE_LABEL[p.householdRole].toLowerCase()}` : 'No household'} icon="people" tint="gn" id="family">
+			{#snippet actions()}{#if data.household}<a class="btn small" href="/households/{data.household.id}">Household</a>{/if}{/snippet}
+			<div class="stack" style="gap: .625rem">
 				{#each data.householdMembers as m}
-					<div class="row" style="gap: 10px; flex-wrap: nowrap">
+					<a class="rowcard" href="/members/{m.id}">
 						<Avatar photoKey={m.photoKey} first={m.name} last={m.lastName} />
-						<div><a class="who" href="/members/{m.id}">{m.name}</a><div class="small muted">{[m.relation ?? ROLE_LABEL[m.householdRole], m.householdRole === 'head' ? 'Head of household' : STATUS_LABEL[m.status]].filter(Boolean).join(' · ')}</div></div>
-					</div>
+						<div><div class="nm">{m.name}</div><div class="small muted">{[m.relation ?? ROLE_LABEL[m.householdRole], m.householdRole === 'head' ? 'Head of household' : STATUS_LABEL[m.status]].filter(Boolean).join(' · ')}</div></div>
+					</a>
 				{/each}
 			</div>
 			{#if otherFamily.length}
-				<div class="divider"></div>
-				<p class="lbl">Other households</p>
-				<div class="stack" style="gap: 12px; margin-top: 8px">
+				<p class="lbl" style="margin-top: 1.125rem">Other households</p>
+				<div class="stack" style="gap: .625rem; margin-top: .5rem">
 					{#each otherFamily as r}
-						<div class="row" style="gap: 10px; flex-wrap: nowrap">
+						<div class="rowcard">
 							<Avatar photoKey={r.photoKey} first={r.name} last={r.name.split(' ').at(-1)} />
-							<div style="flex:1"><a class="who" href="/members/{r.personId}">{r.name}</a><div class="small muted">{r.label}{r.householdName ? ` · ${r.householdName}` : ''}</div></div>
+							<div style="flex: 1"><a class="nm" href="/members/{r.personId}" style="text-decoration: none">{r.name}</a><div class="small muted">{r.label}{r.householdName ? ` · ${r.householdName}` : ''}</div></div>
 							{#if data.can.edit}<button class="linkbtn small" type="button" onclick={() => removeLink(r.id)} aria-label="Remove link to {r.name}">Remove</button>{/if}
 						</div>
 					{/each}
 				</div>
 			{/if}
 			{#if data.relationships.some((r) => r.sameHousehold) && data.can.edit}
-				<details class="small" style="margin-top: 10px"><summary>Links within the household</summary>
-					{#each data.relationships.filter((r) => r.sameHousehold) as r}
-						<div class="row" style="justify-content: space-between; margin-top: 6px"><span>{r.name}: {r.label}</span><button class="linkbtn small" type="button" onclick={() => removeLink(r.id)}>Remove</button></div>
-					{/each}
+				<details class="mo" style="margin-top: 1rem"><summary><span class="cv" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M9 6l6 6-6 6" /></svg></span>Links within the household</summary>
+					<div class="mo-body">
+						{#each data.relationships.filter((r) => r.sameHousehold) as r}
+							<div class="row" style="justify-content: space-between; margin-top: 6px"><span>{r.name}: {r.label}</span><button class="linkbtn small" type="button" onclick={() => removeLink(r.id)}>Remove</button></div>
+						{/each}
+					</div>
+				</details>
+			{/if}
+			{#if data.history.length > 1}
+				<details class="mo" style="margin-top: 1rem"><summary><span class="cv" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M9 6l6 6-6 6" /></svg></span>Earlier households</summary>
+					<div class="mo-body">{#each data.history.filter((h) => h.endDate) as h}<div>{h.name}: {fmtDate(h.startDate)} to {fmtDate(h.endDate)}</div>{/each}</div>
 				</details>
 			{/if}
 			{#if data.can.edit}
-				<div class="row" style="margin-top: 16px">
-					<button class="linkbtn" type="button" onclick={() => show('link')}>Add family link</button>
-					<button class="linkbtn" type="button" onclick={() => show('move')}>Move to another household</button>
+				<div class="row" style="margin-top: 1.125rem">
+					<button class="btn small" type="button" onclick={() => show('link')}>Add family link</button>
+					<button class="btn small" type="button" onclick={() => show('move')}>Move to another household</button>
 				</div>
 			{/if}
-			{#if data.history.length > 1}
-				<details class="small" style="margin-top: 10px"><summary>Earlier households</summary>
-					{#each data.history.filter((h) => h.endDate) as h}<div>{h.name}: {fmtDate(h.startDate)} to {fmtDate(h.endDate)}</div>{/each}
-				</details>
-			{/if}
-		</section>
+		</Section>
+
+		{#if data.giving}<GivingPanel panel={data.giving} />{/if}
 	</div>
 
 	<div class="main">
-		<section class="card" aria-labelledby="book-h">
-			<h2 id="book-h" style="margin-bottom: 4px">Church book</h2>
-			<p class="small muted" style="margin-bottom: 18px">Membership events, newest first</p>
+		<Section title="Church book" subtitle="Membership events, newest first" icon="book" tint="gn" id="church-book">
+			{#snippet actions()}{#if data.can.edit}<button class="btn small" type="button" onclick={() => show('event')}>Record an event</button>{/if}{/snippet}
 			{#each rollEvents as ev, i}
 				<div class="ev">
 					<div class="rail"><div class="dot" class:good={ev.type.startsWith('received_')} class:off={!ev.type.startsWith('received_')}></div>{#if i < rollEvents.length - 1}<div class="line"></div>{/if}</div>
@@ -224,37 +221,11 @@
 			{:else}
 				<p class="muted">Nothing recorded yet.{#if data.can.edit}{' '}Use “Record an event” when they are received.{/if}</p>
 			{/each}
-		</section>
-
-		{#if data.giving}<GivingPanel panel={data.giving} />{/if}
-
-		<section class="card" aria-labelledby="visits-h">
-			<div class="row" style="justify-content: space-between; margin-bottom: 12px">
-				<div><h2 id="visits-h" style="margin: 0">Visits</h2><p class="small muted">Newest first{#if p.followUpStep}{' · '}Next step: {p.followUpStep}{#if p.followUpDue}, due {fmtDate(p.followUpDue)}{/if}{/if}</p></div>
-				{#if data.can.visit}<a class="btn small" href="/visits/new?person={p.id}">Record a visit</a>{/if}
-			</div>
-			{#each data.visits as v (v.id)}
-				<div class="visit">
-					<div class="row" style="gap: 6px">
-						<strong>{fmtDate(v.visitDate)}</strong>
-						{#each v.outcomes as o}<span class="chip {o === 'saved' ? 'good' : 'neutral'}">{OUTCOME_LABEL[o as keyof typeof OUTCOME_LABEL] ?? o}</span>{/each}
-						{#if v.assurance}<span class="chip neutral">Profession of assurance</span>{/if}
-					</div>
-					<div class="small muted">{SOURCE_LABEL[v.source as keyof typeof SOURCE_LABEL] ?? v.source}{#if (v.workers as { name: string }[]).length}{' · '}{(v.workers as { name: string }[]).map((w) => w.name).join(', ')}{/if}{#if v.householdVisit}{' · '}household visit{/if}</div>
-					{#if v.note}<div style="white-space: pre-wrap; margin-top: 4px">{v.note}</div>{/if}
-					{#if v.nextStep}<div class="small" style="margin-top: 4px">Next step: {v.nextStep}{#if v.nextStepDue}, due {fmtDate(v.nextStepDue)}{/if}{#if v.assignedToName}{' · '}{v.assignedToName}{/if}</div>{/if}
-				</div>
-			{:else}
-				<p class="muted">No visits recorded.</p>
-			{/each}
-		</section>
+		</Section>
 
 		{#if data.spiritual}
-			<section class="card" aria-labelledby="spirit-h">
-				<div class="row" style="justify-content: space-between; margin-bottom: 16px">
-					<h2 id="spirit-h" style="margin: 0">Spiritual records</h2>
-					{#if data.can.spiritualEdit}<button class="btn small" type="button" onclick={() => show('spiritual')}>Add</button>{/if}
-				</div>
+			<Section title="Spiritual records" subtitle="Salvation and baptism" icon="water" tint="gd">
+				{#snippet actions()}{#if data.can.spiritualEdit}<button class="btn small" type="button" onclick={() => show('spiritual')}>Add</button>{/if}{/snippet}
 				<div class="grid2">
 					<div class="rec">
 						<p class="lbl">Salvation</p>
@@ -276,26 +247,42 @@
 						{:else}<div class="muted">Not recorded</div>{/each}
 					</div>
 				</div>
-			</section>
+			</Section>
 		{/if}
 
-		<section class="card subtle" aria-labelledby="notes-h">
-			<div class="row" style="gap: 10px">
-				<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg>
-				<h2 id="notes-h" style="margin: 0">Pastoral notes</h2>
-			</div>
-			{#if data.pastoral}
-				<div class="stack" style="gap: 10px; margin-top: 12px">
-					{#each data.pastoral as n}<div class="note"><div class="small muted">{fmtDateTime(n.createdAt)}</div><div style="white-space: pre-wrap">{n.body}</div></div>{:else}<p class="muted">No notes.</p>{/each}
-					{#if data.can.pastoralEdit}<button class="btn small" type="button" style="align-self: flex-start" onclick={() => show('note')}>Add a note</button>{/if}
+		<Section title="Visits" subtitle={p.followUpStep ? `Next step: ${p.followUpStep}${p.followUpDue ? `, due ${fmtDate(p.followUpDue)}` : ''}` : 'Newest first'} icon="walk" tint="nv">
+			{#snippet actions()}{#if data.can.visit}<a class="btn small" href="/visits/new?person={p.id}">Record a visit</a>{/if}{/snippet}
+			{#each data.visits as v (v.id)}
+				<div class="visit">
+					<div class="row" style="gap: 6px">
+						<strong>{fmtDate(v.visitDate)}</strong>
+						{#each v.outcomes as o}<span class="chip {o === 'saved' ? 'good' : 'neutral'}">{OUTCOME_LABEL[o as keyof typeof OUTCOME_LABEL] ?? o}</span>{/each}
+						{#if v.assurance}<span class="chip neutral">Profession of assurance</span>{/if}
+					</div>
+					<div class="small muted">{SOURCE_LABEL[v.source as keyof typeof SOURCE_LABEL] ?? v.source}{#if (v.workers as { name: string }[]).length}{' · '}{(v.workers as { name: string }[]).map((w) => w.name).join(', ')}{/if}{#if v.householdVisit}{' · '}household visit{/if}</div>
+					{#if v.note}<div style="white-space: pre-wrap; margin-top: 4px">{v.note}</div>{/if}
+					{#if v.nextStep}<div class="small" style="margin-top: 4px">Next step: {v.nextStep}{#if v.nextStepDue}, due {fmtDate(v.nextStepDue)}{/if}{#if v.assignedToName}{' · '}{v.assignedToName}{/if}</div>{/if}
 				</div>
 			{:else}
-				<p class="muted" style="margin-top: 8px">Only the Pastor role can see these notes.</p>
+				<p class="muted">No visits recorded.</p>
+			{/each}
+		</Section>
+
+		<Section title="Pastoral notes" subtitle={data.pastoral ? 'Only the pastoral note roles can read these' : 'Locked'} icon="lock" tint="rk">
+			{#snippet actions()}{#if data.pastoral && data.can.pastoralEdit}<button class="btn small" type="button" onclick={() => show('note')}>Add a note</button>{/if}{/snippet}
+			{#if data.pastoral}
+				<div class="stack" style="gap: .625rem">
+					{#each data.pastoral as n}<div class="note"><div class="small muted">{fmtDateTime(n.createdAt)}</div><div style="white-space: pre-wrap">{n.body}</div></div>{:else}<p class="muted">No notes.</p>{/each}
+				</div>
+			{:else}
+				<p class="muted">Only the Pastor role can see these notes.</p>
 			{/if}
-		</section>
+		</Section>
 
 		{#if data.lastChanged}
-			<p class="small muted">Last changed {fmtDate(new Date(data.lastChanged.at).toISOString().slice(0, 10))} by {data.lastChanged.userName ?? 'the system'}.{#if data.can.history}{' '}<a href="/members/{p.id}/history" style="font-weight: 600; text-decoration: none">View history</a>{/if}</p>
+			<Section title="History" subtitle="Last changed {fmtDate(new Date(data.lastChanged.at).toISOString().slice(0, 10))} by {data.lastChanged.userName ?? 'the system'}" icon="clock" tint="gy" open={false}>
+				{#if data.can.history}<a class="btn small" href="/members/{p.id}/history">View history</a>{:else}<p class="muted">Ask the clerk for the change history.</p>{/if}
+			</Section>
 		{/if}
 	</div>
 </div>
@@ -391,9 +378,7 @@
 </Modal>
 
 <style>
-	.head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px; padding: 24px; }
-	.photo-btn { border: 0; padding: 0; background: none; cursor: pointer; border-radius: 50%; }
-	.who { font-weight: 600; text-decoration: none; color: var(--tx); }
+	.photo-btn { border: 0; padding: 0; background: none; cursor: pointer; border-radius: 1.5rem; }
 	.divider { border-top: 1px solid var(--ln); margin: 16px 0 12px; }
 	.ev { display: flex; gap: 14px; }
 	.rail { display: flex; flex-direction: column; align-items: center; }
@@ -401,12 +386,12 @@
 	.dot.good { background: var(--ok); }
 	.line { flex: 1; width: 2px; background: var(--ln); margin: 4px 0; }
 	.body { padding-bottom: 20px; flex: 1; }
-	.evt { font-size: .9375rem; font-weight: 600; }
-	.evd { font-size: .875rem; color: var(--t2); margin-top: 2px; }
-	.rec { border: 1px solid var(--ln); border-radius: 10px; padding: 16px; }
-	.big { font-size: .9375rem; font-weight: 600; }
-	.visit { border-top: 1px solid var(--ln); padding: 10px 0; }
+	.evt { font-size: 1.0625rem; font-weight: 700; }
+	.evd { font-size: 1rem; color: var(--t2); margin-top: 2px; }
+	.rec { background: var(--sf2); border-radius: .875rem; padding: 1rem; }
+	.big { font-size: 1.0625rem; font-weight: 700; }
+	.visit { border-top: 1px solid var(--ln); padding: .75rem 0; }
 	.visit:first-of-type { border-top: 0; padding-top: 0; }
 	.choicegrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: .5rem; }
-	.note { background: var(--sf); border: 1px solid var(--ln); border-radius: 10px; padding: 10px 12px; }
+	.note { background: var(--sf2); border-radius: .875rem; padding: .75rem .875rem; }
 </style>

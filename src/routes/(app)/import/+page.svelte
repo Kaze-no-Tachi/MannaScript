@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Section from '$lib/components/Section.svelte';
 	import { call } from '$lib/api';
 	let { data } = $props();
 	type Result = { dryRun: boolean; rows: number; counts: Record<string, { create: number; update: number; unchanged: number }>; errors: { row: number; message: string }[]; warnings: string[] };
@@ -77,15 +78,13 @@
 {#if error}<p class="alert error" role="alert">{error}</p>{/if}
 
 {#if done}
-	<section class="card stack">
-		<h2 style="margin: 0">Import finished</h2>
+	<Section title="Import finished" icon="upload" tint="gy">
 		<p>{done.rows} rows read, {total(done)} records added or changed{done.errors.length ? `, ${done.errors.length} rows skipped` : ''}.</p>
 		{@render counts(done)}
 		<div class="row"><a class="btn primary" href={target === 'giving' ? '/giving' : '/members'}>Open {target === 'giving' ? 'giving units' : 'members'}</a><button class="btn" type="button" onclick={() => { file = null; reset(); }}>Import another file</button></div>
-	</section>
+	</Section>
 {:else}
-	<section class="card stack">
-		<h2 style="margin: 0">1. Choose the file</h2>
+	<Section title="1. Choose the file" icon="upload" tint="gy">
 		<div class="form-grid">
 			<div class="field">
 				<label for="target">What is in the file</label>
@@ -106,11 +105,10 @@
 			</div>
 		</div>
 		{#if preset && !preset.verified}<p class="alert warn">{preset.note}</p>{/if}
-	</section>
+	</Section>
 
 	{#if headers.length}
-		<section class="card stack">
-			<h2 style="margin: 0">2. Match the columns</h2>
+		<Section title="2. Match the columns" icon="upload" tint="gy">
 			<p class="muted">{rowCount} rows. Pick what each column holds; leave a column on “Skip” to ignore it.</p>
 			<div class="table-wrap">
 				<table class="t">
@@ -133,19 +131,18 @@
 				</table>
 			</div>
 			<div><button class="btn primary" type="button" disabled={busy} onclick={() => run(true)}>{busy ? 'Checking…' : 'Preview'}</button></div>
-		</section>
+		</Section>
 	{/if}
 
 	{#if preview}
-		<section class="card stack">
-			<h2 style="margin: 0">3. Preview</h2>
+		<Section title="3. Preview" icon="upload" tint="gy">
 			<p>Nothing has been saved yet. This is what will happen:</p>
 			{@render counts(preview)}
 			<div class="row">
 				<button class="btn primary" type="button" disabled={busy} onclick={() => run(false)}>{busy ? 'Importing…' : `Import ${preview.rows - preview.errors.length} rows`}</button>
 				<span class="small muted">Rows with problems are skipped. You can fix the file and import it again; nothing is added twice.</span>
 			</div>
-		</section>
+		</Section>
 	{/if}
 {/if}
 

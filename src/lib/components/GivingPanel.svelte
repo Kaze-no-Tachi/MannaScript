@@ -11,6 +11,7 @@
 	import FaithPromiseForm from './FaithPromiseForm.svelte';
 	import StatementDialog from './StatementDialog.svelte';
 	import SetupGiving from './SetupGiving.svelte';
+	import Section from './Section.svelte';
 
 	type Panel = {
 		can: { edit: boolean; entry: boolean };
@@ -36,20 +37,15 @@
 	const METHOD: Record<string, string> = { cash: 'Cash', check: 'Check', other: 'Other', noncash: 'Noncash' };
 </script>
 
-<section class="card" aria-labelledby="giving-panel-h" data-panel="giving">
-	<div class="spread" style="margin-bottom: 10px">
-		<div>
-			<h2 id="giving-panel-h" style="margin: 0">Giving</h2>
-			{#if g}<p class="small muted"><a href="/giving/{g.unit.id}">{g.unit.name}</a>{g.envelopeNumber ? ` · envelope ${g.envelopeNumber}` : ''}{panel.via === 'household' && g.unit.kind === 'household' ? ' · gives as the household' : ''}</p>{/if}
-		</div>
-	</div>
+<Section title="Giving" subtitle={g ? `${g.unit.name}${g.envelopeNumber ? `, envelope ${g.envelopeNumber}` : ''}` : 'Not set up'} icon="coins" tint="nv" data-panel="giving">
+	{#snippet actions()}{#if g && panel.can.entry}<button class="btn small" type="button" onclick={() => (open = 'gift')}>Record a gift</button>{/if}{/snippet}
 	{#if g}
-		<div class="totals">
-			<div><div class="lbl">Given in {g.year}</div><div class="big">{fmtMoney(g.totalCents)}</div></div>
-			{#each g.fundTotals as f (f.fundId)}<div><div class="lbl">{f.fundName}</div><div>{fmtMoney(f.cents)}</div></div>{/each}
-			{#if g.pendingGifts}<div><div class="lbl">Pending (open offering)</div><div>{fmtMoney(g.pendingCents)}</div></div>{/if}
-			<div><div class="lbl">Last gift</div><div>{g.lastGiftDate ? fmtDate(g.lastGiftDate) : 'None yet'}</div></div>
+		<div class="tiles" style="margin-bottom: .875rem">
+			<div class="tile"><div class="lbl">Given in {g.year}</div><div class="v big">{fmtMoney(g.totalCents)}</div></div>
+			{#if g.pendingGifts}<div class="tile warn"><div class="lbl">Pending (open offering)</div><div class="v">{fmtMoney(g.pendingCents)}</div></div>{/if}
+			<div class="tile"><div class="lbl">Last gift</div><div class="v sm">{g.lastGiftDate ? fmtDate(g.lastGiftDate) : 'None yet'}</div></div>
 		</div>
+		{#if g.fundTotals.length}<div class="funds">{#each g.fundTotals as f (f.fundId)}<div><span class="muted">{f.fundName}</span> <strong>{fmtMoney(f.cents)}</strong></div>{/each}</div>{/if}
 		{#if g.faithPromise && g.faithPromise.promisedCents}
 			{@const fp = g.faithPromise}
 			<div class="fp">
@@ -65,7 +61,6 @@
 		{/if}
 		<p class="small" style="margin: 8px 0 0"><a href="/giving/{g.unit.id}">Full giving history</a></p>
 		<div class="row actions">
-			{#if panel.can.entry}<button class="btn primary small" type="button" onclick={() => (open = 'gift')}>Record a gift</button>{/if}
 			{#if panel.can.edit}<button class="btn small" type="button" onclick={() => (open = 'noncash')}>Noncash gift</button>{/if}
 			<button class="btn small" type="button" onclick={() => (open = 'statement')}>Statement</button>
 			{#if panel.can.edit}<button class="btn small" type="button" onclick={() => (open = 'envelope')}>New envelope number</button>{/if}
@@ -83,15 +78,12 @@
 			<SetupGiving bind:open={() => open === 'setup', (v) => (open = v ? 'setup' : '')} setup={panel.setup} onsaved={refresh} />
 		{/if}
 	{/if}
-</section>
+</Section>
 
 <style>
-	.totals { display: flex; flex-wrap: wrap; gap: 14px 24px; margin-bottom: 12px; }
-	.lbl { font-size: .75rem; color: var(--mu); }
-	.big { font-size: 1.25rem; font-weight: 700; }
-	.fp { margin-bottom: 12px; }
-	.bar { height: 6px; background: var(--ln); border-radius: 3px; margin-top: 6px; overflow: hidden; max-width: 320px; }
-	.bar > div { height: 100%; background: var(--pr); }
-	.actions { margin-top: 12px; gap: 8px; flex-wrap: wrap; }
-	.compact :global(td), .compact :global(th) { padding-top: 6px; padding-bottom: 6px; }
+	.funds { display: flex; flex-wrap: wrap; gap: .375rem 1.25rem; margin-bottom: .875rem; font-variant-numeric: tabular-nums; }
+	.v.sm { font-size: 1.125rem; }
+	.fp { margin-bottom: .875rem; }
+	.fp .bar { margin-top: .375rem; max-width: 20rem; }
+	.actions { margin-top: .875rem; gap: .5rem; flex-wrap: wrap; }
 </style>

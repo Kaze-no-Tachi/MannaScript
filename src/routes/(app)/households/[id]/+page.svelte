@@ -8,6 +8,7 @@
 	import { ROLE_LABEL } from '$lib/churchbook';
 	import { call, formObject } from '$lib/api';
 	import GivingPanel from '$lib/components/GivingPanel.svelte';
+	import Section from '$lib/components/Section.svelte';
 	let { data } = $props();
 	let h = $derived(data.household);
 	let edit = $state(false);
@@ -49,42 +50,53 @@
 <svelte:head><title>{h.name} · MannaScript</title></svelte:head>
 <a class="back" href="/households">Back to Households</a>
 {#if error && !edit && !photo}<p class="alert error" role="alert">{error}</p>{/if}
-<div class="card" style="display: flex; flex-wrap: wrap; gap: 20px; align-items: center; justify-content: space-between">
-	<div class="row" style="gap: 18px">
-		{#if h.photoKey}<img src="/photos/{h.photoKey}" alt={h.name} width="140" height="140" style="border-radius: 12px; object-fit: cover" />{/if}
-		<div>
-			<h1>{h.name}</h1>
-			<p class="muted" style="margin-top: 6px">{[h.address1, h.address2, [h.city, [h.state, h.postalCode].filter(Boolean).join(' ')].filter(Boolean).join(', ')].filter(Boolean).join(', ') || 'No address'}{h.homePhone ? ` · ${h.homePhone}` : ''}</p>
+<div class="head-card">
+	{#if h.photoKey}<img class="mono" src="/photos/{h.photoKey}" alt={h.name} />{:else}<div class="mono" aria-hidden="true"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7" /><path d="M5 10v10h14V10" /></svg></div>{/if}
+	<div class="who">
+		<h1>{h.name}</h1>
+		<div class="pills">
+			<span class="chip neutral">{h.members.length} {h.members.length === 1 ? 'person' : 'people'}</span>
+			{#if data.giving?.giving?.envelopeNumber}<span class="chip info">Envelope {data.giving.giving.envelopeNumber}</span>{/if}
 		</div>
 	</div>
 	{#if data.canEdit}
-		<div class="row">
-			{#if data.canEdit}
+		<div class="acts">
 			<button class="btn" type="button" onclick={() => (edit = true)}>Edit</button>
 			<button class="btn" type="button" onclick={() => (photo = true)}>{h.photoKey ? 'Change photo' : 'Add photo'}</button>
 			<a class="btn primary" href="/members/new?household={h.id}">Add a person</a>
-			{/if}
 		</div>
 	{/if}
 </div>
-<section class="card">
-	<h2>People</h2>
-	<div class="stack" style="gap: 12px">
-		{#each h.members as m}
-			<div class="row" style="gap: 10px">
-				<Avatar photoKey={m.photoKey} first={m.preferredName ?? m.firstName} last={m.lastName} />
-				<a href="/members/{m.id}" style="font-weight: 600; text-decoration: none">{m.preferredName ?? m.firstName} {m.lastName}</a>
-				<span class="small muted">{ROLE_LABEL[m.householdRole]}</span>
-				<StatusChip status={m.status} />
+<div class="cols">
+	<div class="main">
+		<Section title="People" subtitle="{h.members.length} {h.members.length === 1 ? 'person' : 'people'}" icon="people" tint="nv">
+			{#snippet actions()}{#if data.canEdit}<a class="btn small" href="/members/new?household={h.id}">Add a person</a>{/if}{/snippet}
+			<div class="stack" style="gap: .625rem">
+				{#each h.members as m}
+					<a class="rowcard" href="/members/{m.id}">
+						<Avatar photoKey={m.photoKey} first={m.preferredName ?? m.firstName} last={m.lastName} />
+						<div style="flex: 1; min-width: 0"><div class="nm">{m.preferredName ?? m.firstName} {m.lastName}</div><div class="small muted">{ROLE_LABEL[m.householdRole]}</div></div>
+						<StatusChip status={m.status} />
+					</a>
+				{:else}
+					<p class="muted">Nobody lives here now.{#if data.canEdit} <button class="linkbtn" type="button" onclick={remove}>Remove this household</button>{/if}</p>
+				{/each}
 			</div>
-		{:else}
-			<p class="muted">Nobody lives here now.{#if data.canEdit} <button class="linkbtn" type="button" onclick={remove}>Remove this household</button>{/if}</p>
-		{/each}
+		</Section>
+		{#if data.giving}<GivingPanel panel={data.giving} />{/if}
 	</div>
-	{#if h.notes}<p style="margin-top: 14px; white-space: pre-wrap">{h.notes}</p>{/if}
-</section>
-
-{#if data.giving}<GivingPanel panel={data.giving} />{/if}
+	<div class="side">
+		<Section title="Address and phone" icon="pin" tint="nv">
+			{#snippet actions()}{#if data.canEdit}<button class="btn small" type="button" onclick={() => (edit = true)}>Edit</button>{/if}{/snippet}
+			<div class="kv"><div class="k">Address</div><div class="v">{[h.address1, h.address2].filter(Boolean).join(', ') || 'None'}{#if h.city || h.state || h.postalCode}<div>{[h.city, [h.state, h.postalCode].filter(Boolean).join(' ')].filter(Boolean).join(', ')}</div>{/if}</div></div>
+			<div class="kv"><div class="k">Home phone</div><div class="v">{h.homePhone || 'None'}</div></div>
+		</Section>
+		<Section title="Notes" icon="doc" tint="gy">
+			{#snippet actions()}{#if data.canEdit}<button class="btn small" type="button" onclick={() => (edit = true)}>Edit</button>{/if}{/snippet}
+			{#if h.notes}<p style="white-space: pre-wrap">{h.notes}</p>{:else}<p class="muted">No notes.</p>{/if}
+		</Section>
+	</div>
+</div>
 
 <Modal icon="home" tint="nv" bind:open={edit} title="Edit household">
 	<form onsubmit={save}>

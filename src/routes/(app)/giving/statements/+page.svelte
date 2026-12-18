@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Section from '$lib/components/Section.svelte';
 	import { goto, invalidateAll } from '$app/navigation';
 	import { fmtDate, fmtDateTime, fmtMoney } from '$lib/format';
 	import { call } from '$lib/api';
@@ -62,8 +63,7 @@
 <p class="small muted" style="margin-top: -6px">January 31 is the customary target: donors need their statements in hand before they file (IRC 170(f)(8)).</p>
 
 {#if o.canRun}
-	<section class="card stack" style="gap: 12px" aria-labelledby="run-h">
-		<h2 id="run-h" style="margin: 0">Run statements for {o.year}</h2>
+	<Section title="Run statements for {o.year}" icon="doc" tint="nv">
 		{#if o.openOfferings}<p class="alert warn">{o.openOfferings} {o.openOfferings === 1 ? 'offering' : 'offerings'} dated {o.year} {o.openOfferings === 1 ? 'is' : 'are'} still open. Close {o.openOfferings === 1 ? 'it' : 'them'} first, or the gifts in {o.openOfferings === 1 ? 'it' : 'them'} will not be on the statements.</p>{/if}
 		{#if error}<p class="alert error" role="alert">{error}</p>{/if}
 		<fieldset class="row" style="gap: 16px; border: 0; padding: 0; margin: 0">
@@ -72,7 +72,7 @@
 		</fieldset>
 		<p class="small muted" style="margin: 0">A run makes one statement per giving unit and keeps each exactly as issued. You can print them all as one PDF, email those with an address, and reprint any one later. Running again makes a new set; the earlier one is kept.</p>
 		<div><button class="btn primary" type="button" onclick={run} disabled={busy}>{busy ? 'Running…' : `Run ${PERIOD_LABEL[period].toLowerCase()} statements`}</button></div>
-	</section>
+	</Section>
 {/if}
 
 <h2 style="margin: 4px 0 0">Statement runs</h2>
@@ -95,8 +95,7 @@
 	</table>
 </div>
 
-<section class="card stack" style="gap: 12px" aria-labelledby="wording-h">
-	<h2 id="wording-h" style="margin: 0">Statement wording</h2>
+<Section title="Statement wording" icon="doc" tint="gy">
 	{#if o.canRun}
 		<form class="stack" style="gap: 12px" onsubmit={saveSettings}>
 			{#if settingsError}<p class="alert error" role="alert">{settingsError}</p>{/if}
@@ -117,7 +116,7 @@
 		<p class="small">{data.settings.message}</p>
 		<p class="small"><strong>Acknowledgment:</strong> {data.settings.acknowledgment}</p>
 	{/if}
-</section>
+</Section>
 
 <style>
 	.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }

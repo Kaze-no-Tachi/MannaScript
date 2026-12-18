@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Section from '$lib/components/Section.svelte';
 	import { invalidateAll } from '$app/navigation';
 	import { call } from '$lib/api';
 	let { data } = $props();
@@ -24,8 +25,7 @@
 </script>
 
 <svelte:head><title>Custom fields · MannaScript</title></svelte:head>
-<section class="card">
-	<h2>Add a field</h2>
+<Section title="Add a field" icon="list" tint="gy">
 	<form class="form-grid" onsubmit={add}>
 		{#if error}<p class="alert error" role="alert">{error}</p>{/if}
 		<div class="field"><label for="cl">Label</label><input id="cl" name="label" required placeholder="for example Shut-in" /></div>
@@ -33,7 +33,7 @@
 		{#if type === 'choice'}<div class="field"><label for="cc">Choices (separated by commas)</label><input id="cc" name="choices" required /></div>{/if}
 		<div class="row"><button class="btn primary" type="submit">Add field</button></div>
 	</form>
-</section>
+</Section>
 <div class="table-wrap">
 	<table class="t">
 		<thead><tr><th scope="col">Field</th><th scope="col">Kind</th><th scope="col">Choices</th><th scope="col">Status</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>

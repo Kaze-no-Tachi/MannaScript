@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Section from '$lib/components/Section.svelte';
 	import { goto, invalidateAll } from '$app/navigation';
 	import { tick } from 'svelte';
 	import Modal from '$lib/components/Modal.svelte';
@@ -162,8 +163,7 @@
 {#if error}<p class="alert error" role="alert">{error}</p>{/if}
 
 {#if data.can.work}
-	<section class="card">
-		<h2 style="margin-bottom: 4px">Enter a gift</h2>
+	<Section title="Enter a gift" icon="coins" tint="nv">
 		<p class="small muted" style="margin-bottom: 14px">Type the envelope number, then the amounts. A check number makes it a check; leave it blank for cash. Press Enter to add it.</p>
 		<form class="entry" onsubmit={add} novalidate>
 			<div class="field env">
@@ -216,7 +216,7 @@
 		{#if receiptFor}
 			<p class="alert info" role="status">The gift{receiptFor.name ? ` from ${receiptFor.name}` : ''} needs a written disclosure (IRC 6115). <a href="/api/v1/contributions/{receiptFor.id}/receipt" target="_blank" rel="noopener">Print the receipt</a> to hand to the giver now.</p>
 		{/if}
-	</section>
+	</Section>
 {/if}
 
 <div class="table-wrap">
@@ -239,8 +239,7 @@
 </div>
 
 {#if data.can.work}
-	<section class="card stack" style="gap: 12px">
-		<h2 style="margin: 0">Close the offering</h2>
+	<Section title="Close the offering" icon="lock" tint="nv">
 		{#if s.problems.length}
 			<ul class="small" style="margin: 0; padding-left: 18px">{#each s.problems as p}<li>{p}</li>{/each}</ul>
 		{:else}
@@ -251,7 +250,7 @@
 			{#if data.secondCounterRequired && !b.secondSignedAt}<button class="btn" type="button" onclick={() => (open = 'sign')}>Second counter sign-off</button>{/if}
 			<button class="btn" type="button" onclick={() => (open = 'totals')}>Change counted totals</button>
 		</div>
-	</section>
+	</Section>
 {/if}
 
 <Modal icon="shield" tint="nv" open={open === 'sign'} onclose={() => (open = '')} title="Second counter sign-off">

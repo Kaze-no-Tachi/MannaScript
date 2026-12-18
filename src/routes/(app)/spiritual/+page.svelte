@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Section from '$lib/components/Section.svelte';
 	import { goto } from '$app/navigation';
 	import StatusChip from '$lib/components/StatusChip.svelte';
 	import { fmtDate } from '$lib/format';
@@ -9,8 +10,7 @@
 <svelte:head><title>Spiritual records · MannaScript</title></svelte:head>
 <div class="page-head"><h1>Spiritual records</h1><p>Salvations and baptisms, and who still needs scriptural baptism here.</p></div>
 
-<section class="card">
-	<h2>Needs baptism here</h2>
+<Section title="Needs baptism here" icon="water" tint="gd">
 	<p class="small muted" style="margin: -8px 0 12px">Members and anyone saved who have no baptism here, and baptisms at another church that were not accepted.</p>
 	<div class="table-wrap">
 		<table class="t">
@@ -22,14 +22,13 @@
 			</tbody>
 		</table>
 	</div>
-</section>
+</Section>
 
-<section class="card">
-	<div class="row" style="justify-content: space-between; margin-bottom: 12px">
-		<h2 style="margin: 0">Recorded in {data.year}</h2>
+<Section title="Recorded in {data.year}" subtitle="Salvations and baptisms" icon="water" tint="gd">
+	{#snippet actions()}
 		<label class="sr-only" for="yr">Year</label>
-		<select id="yr" style="max-width: 120px" value={String(data.year)} onchange={(e) => goto('/spiritual?year=' + (e.target as HTMLSelectElement).value)}>{#each years as y}<option value={String(y)}>{y}</option>{/each}</select>
-	</div>
+		<select id="yr" class="hsel" value={String(data.year)} onchange={(e) => goto('/spiritual?year=' + (e.target as HTMLSelectElement).value)}>{#each years as y}<option value={String(y)}>{y}</option>{/each}</select>
+	{/snippet}
 	<div class="table-wrap">
 		<table class="t">
 			<thead><tr><th scope="col">Date</th><th scope="col">Name</th><th scope="col">Record</th><th scope="col">Where</th><th scope="col">By</th></tr></thead>
@@ -40,4 +39,4 @@
 			</tbody>
 		</table>
 	</div>
-</section>
+</Section>

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Section from '$lib/components/Section.svelte';
 	import { page } from '$app/state';
 	import { fmtDateTime, fmtMoney, monthName } from '$lib/format';
 	import StartBatch from '$lib/components/StartBatch.svelte';
@@ -50,14 +51,13 @@
 {/if}
 
 {#if data.recent.length}
-	<section class="card">
-		<h2>Recent changes</h2>
+	<Section title="Recent changes" icon="clock" tint="gy">
 		<ul class="plain">
 			{#each data.recent as r}
 				<li><span class="muted small">{fmtDateTime(r.at)}</span> {r.userName ?? 'System'} {r.action === 'move' ? 'moved' : r.action + 'd'} a {ENTITY[r.entity] ?? r.entity}{#if r.entity === 'person' && r.action !== 'delete'} (<a href="/members/{r.entityId}">open</a>){/if}</li>
 			{/each}
 		</ul>
-	</section>
+	</Section>
 {/if}
 
 <StartBatch bind:open={recording} />

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Section from '$lib/components/Section.svelte';
 	import { goto } from '$app/navigation';
 	import { fmtDate } from '$lib/format';
 	import { OUTCOME_LABEL } from '$lib/visitation';
@@ -40,8 +41,7 @@
 
 <p class="small muted">{count} {count === 1 ? 'stop' : 'stops'}.</p>
 {#each data.sheet.groups as g (g.assigneeId)}
-	<section class="card" aria-labelledby="g-{g.assigneeId}">
-		<h2 id="g-{g.assigneeId}">{g.assignee}</h2>
+	<Section title="{g.assignee}" icon="walk" tint="nv">
 		{#each g.entries as e (e.key)}
 			<div class="stop">
 				<div>
@@ -57,7 +57,7 @@
 				</div>
 			</div>
 		{/each}
-	</section>
+	</Section>
 {:else}
 	<p class="muted">Nobody is assigned for follow-up{data.sheet.filters.zip ? ' in this area' : ''}.</p>
 {/each}

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Section from '$lib/components/Section.svelte';
 	import { goto, invalidateAll } from '$app/navigation';
 	import { page } from '$app/state';
 	import { EVENT_LABEL, RECEIVED_TYPES, DISMISSED_TYPES } from '$lib/churchbook';
@@ -27,14 +28,13 @@
 </div>
 
 {#if data.bulletin}
-	<section class="card" id="bulletin">
-		<div class="row" style="justify-content: space-between; margin-bottom: 12px">
-			<h2 style="margin: 0">Birthdays and anniversaries</h2>
+	<Section title="Birthdays and anniversaries" subtitle="For the bulletin" icon="calendar" tint="nv" id="bulletin">
+		{#snippet actions()}
 			<label class="sr-only" for="month">Month</label>
-			<select id="month" style="max-width: 180px" value={String(data.month)} onchange={(e) => set('month', (e.target as HTMLSelectElement).value)}>
+			<select id="month" class="hsel" value={String(data.month)} onchange={(e) => set('month', (e.target as HTMLSelectElement).value)}>
 				{#each Array.from({ length: 12 }, (_, i) => i + 1) as m}<option value={String(m)}>{monthName(m)}</option>{/each}
 			</select>
-		</div>
+		{/snippet}
 		<div class="grid2">
 			<div>
 				<h3>Birthdays</h3>
@@ -45,20 +45,17 @@
 				<ul class="plain">{#each data.bulletin.anniversaries as b}<li><span class="d">{monthName(data.month).slice(0, 3)} {day(b.date)}</span> {#if b.householdId}<a href="/households/{b.householdId}">{b.name}</a>{:else}{b.name}{/if} <span class="muted small">({data.year - Number(b.date.slice(0, 4))} years)</span></li>{:else}<li class="muted">None this month.</li>{/each}</ul>
 			</div>
 		</div>
-	</section>
+	</Section>
 {/if}
 
 {#if data.clerk}
 	{@const c = data.clerk}
-	<section class="card" id="clerk">
-		<div class="row" style="justify-content: space-between; margin-bottom: 12px">
-			<h2 style="margin: 0">Annual clerk's report</h2>
-			<div class="row">
-				<label class="sr-only" for="year">Year</label>
-				<select id="year" style="max-width: 120px" value={String(data.year)} onchange={(e) => set('year', (e.target as HTMLSelectElement).value)}>{#each years as y}<option value={String(y)}>{y}</option>{/each}</select>
-				<a class="btn" href="/api/v1/pdf/clerk-report?year={data.year}" target="_blank" rel="noopener">PDF</a>
-			</div>
-		</div>
+	<Section title="Annual clerk's report" subtitle="Received and dismissed, for the association letter" icon="book" tint="gn" id="clerk">
+		{#snippet actions()}
+			<label class="sr-only" for="year">Year</label>
+			<select id="year" class="hsel" value={String(data.year)} onchange={(e) => set('year', (e.target as HTMLSelectElement).value)}>{#each years as y}<option value={String(y)}>{y}</option>{/each}</select>
+			<a class="btn small" href="/api/v1/pdf/clerk-report?year={data.year}" target="_blank" rel="noopener">PDF</a>
+		{/snippet}
 		<div class="table-wrap">
 			<table class="t" style="max-width: 640px">
 				<tbody>
@@ -73,17 +70,16 @@
 				</tbody>
 			</table>
 		</div>
-	</section>
+	</Section>
 {/if}
 
 {#if data.funds}
 	{@const f = data.funds}
-	<section class="card" id="giving">
-		<div class="row" style="justify-content: space-between; margin-bottom: 12px">
-			<h2 style="margin: 0">Giving by fund</h2>
+	<Section title="Giving by fund" subtitle="By month, with last year for comparison" icon="coins" tint="nv" id="giving">
+		{#snippet actions()}
 			<label class="sr-only" for="gyear">Year</label>
-			<select id="gyear" style="max-width: 120px" value={String(data.givingYear)} onchange={(e) => set('givingYear', (e.target as HTMLSelectElement).value)}>{#each years as y}<option value={String(y)}>{y}</option>{/each}</select>
-		</div>
+			<select id="gyear" class="hsel" value={String(data.givingYear)} onchange={(e) => set('givingYear', (e.target as HTMLSelectElement).value)}>{#each years as y}<option value={String(y)}>{y}</option>{/each}</select>
+		{/snippet}
 		<div class="table-wrap">
 			<table class="t" style="min-width: 1100px">
 				<thead><tr><th scope="col">Fund</th>{#each Array.from({ length: 12 }, (_, i) => i + 1) as m}<th scope="col" class="num">{monthName(m).slice(0, 3)}</th>{/each}<th scope="col" class="num">{f.year}</th><th scope="col" class="num">{f.year - 1}</th></tr></thead>
@@ -95,14 +91,13 @@
 				<tfoot><tr><td>Total</td>{#each f.months as m}<td class="num">{m ? fmtMoney(m) : ''}</td>{/each}<td class="num">{fmtMoney(f.totalCents)}</td><td class="num">{fmtMoney(f.priorYearCents)}</td></tr></tfoot>
 			</table>
 		</div>
-	</section>
+	</Section>
 {/if}
 
 {#if data.lists.length}
-	<section class="card" id="lists">
-		<h2>Saved lists</h2>
+	<Section title="Saved lists" icon="list" tint="gy" id="lists">
 		<ul class="plain">{#each data.lists as l}<li><a href="/members?list={l.id}">{l.name}</a> <span class="small muted">saved {fmtDate(new Date(l.createdAt).toISOString().slice(0, 10))}</span> <button class="linkbtn small" type="button" onclick={() => removeList(l.id)}>Remove</button></li>{/each}</ul>
-	</section>
+	</Section>
 {/if}
 
 <style>
