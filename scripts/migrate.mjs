@@ -50,6 +50,7 @@ async function grantApp(c, user, password) {
 		revoke update, delete, truncate, references, trigger on audit_log from ${id};
 		grant usage on schema drizzle to ${id};
 		grant select on all tables in schema drizzle to ${id};
+		grant select on all sequences in schema drizzle to ${id};
 	`);
 }
 
