@@ -1,0 +1,46 @@
+<script lang="ts">
+	import { invalidateAll } from '$app/navigation';
+	import { call } from '$lib/api';
+	let { data } = $props();
+	let type = $state('text');
+	let error = $state('');
+	async function add(e: SubmitEvent) {
+		e.preventDefault();
+		error = '';
+		const form = e.currentTarget as HTMLFormElement;
+		const fd = new FormData(form);
+		try {
+			await call('POST', '/api/v1/custom-fields', { label: String(fd.get('label')), type, choices: String(fd.get('choices') ?? '').split(',').map((s) => s.trim()).filter(Boolean) });
+			form.reset();
+			await invalidateAll();
+		} catch (err) {
+			error = (err as Error).message;
+		}
+	}
+	async function retire(id: string) {
+		await call('DELETE', `/api/v1/custom-fields/${id}`);
+		await invalidateAll();
+	}
+</script>
+
+<svelte:head><title>Custom fields · MannaScript</title></svelte:head>
+<section class="card">
+	<h2>Add a field</h2>
+	<form class="form-grid" onsubmit={add}>
+		{#if error}<p class="alert error" role="alert">{error}</p>{/if}
+		<div class="field"><label for="cl">Label</label><input id="cl" name="label" required placeholder="Shut-in" /></div>
+		<div class="field"><label for="ct">Kind</label><select id="ct" bind:value={type}><option value="text">Text</option><option value="date">Date</option><option value="boolean">Yes or no</option><option value="choice">Choice from a list</option></select></div>
+		{#if type === 'choice'}<div class="field"><label for="cc">Choices (separated by commas)</label><input id="cc" name="choices" required /></div>{/if}
+		<div class="row"><button class="btn primary" type="submit">Add field</button></div>
+	</form>
+</section>
+<div class="table-wrap">
+	<table class="t">
+		<thead><tr><th scope="col">Field</th><th scope="col">Kind</th><th scope="col">Choices</th><th scope="col">Status</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+		<tbody>
+			{#each data.fields as f (f.id)}
+				<tr><th scope="row">{f.label}</th><td>{f.type === 'boolean' ? 'Yes or no' : f.type}</td><td>{f.choices.join(', ')}</td><td>{f.active ? 'In use' : 'Retired'}</td><td>{#if f.active}<button class="linkbtn" type="button" onclick={() => retire(f.id)}>Retire</button>{/if}</td></tr>
+			{:else}<tr><td colspan="5" class="muted">No custom fields yet.</td></tr>{/each}
+		</tbody>
+	</table>
+</div>

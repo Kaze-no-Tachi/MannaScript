@@ -1,0 +1,54 @@
+<script lang="ts">
+	import { goto } from '$app/navigation';
+	import Modal from '$lib/components/Modal.svelte';
+	import HouseholdFields from '$lib/components/HouseholdFields.svelte';
+	import { call, formObject } from '$lib/api';
+	let { data } = $props();
+	let q = $state(data.q);
+	let open = $state(data.openNew);
+	let error = $state('');
+	async function create(e: SubmitEvent) {
+		e.preventDefault();
+		error = '';
+		try {
+			const h = await call('POST', '/api/v1/households', formObject(e.currentTarget as HTMLFormElement));
+			goto(`/households/${h.id}`);
+		} catch (err) {
+			error = (err as Error).message;
+		}
+	}
+</script>
+
+<svelte:head><title>Households · MannaScript</title></svelte:head>
+<div class="spread page-head">
+	<div><h1>Households</h1><p>Families and everyone living at one address.</p></div>
+	{#if data.canEdit}<button class="btn primary" type="button" onclick={() => (open = true)}>Add household</button>{/if}
+</div>
+<form class="row" onsubmit={(e) => { e.preventDefault(); goto('/households' + (q ? '?q=' + encodeURIComponent(q) : '')); }}>
+	<label for="hq" class="sr-only">Search households</label>
+	<input id="hq" type="search" placeholder="Search by name, street or phone" bind:value={q} style="max-width: 420px" />
+	<button class="btn" type="submit">Search</button>
+</form>
+<div class="table-wrap">
+	<table class="t">
+		<thead><tr><th scope="col">Household</th><th scope="col">People</th><th scope="col">Address</th><th scope="col">Home phone</th></tr></thead>
+		<tbody>
+			{#each data.households as h (h.id)}
+				<tr>
+					<th scope="row"><a href="/households/{h.id}" style="text-decoration: none">{h.name}</a></th>
+					<td>{h.people || '—'}</td>
+					<td>{[h.address1, h.city].filter(Boolean).join(', ') || '—'}</td>
+					<td>{h.homePhone ?? '—'}</td>
+				</tr>
+			{:else}<tr><td colspan="4" class="muted">No households yet.</td></tr>{/each}
+		</tbody>
+	</table>
+</div>
+
+<Modal bind:open title="Add a household">
+	<form onsubmit={create}>
+		{#if error}<p class="alert error" role="alert">{error}</p>{/if}
+		<HouseholdFields />
+		<button class="btn primary" type="submit">Add household</button>
+	</form>
+</Modal>

@@ -1,0 +1,23 @@
+import { can } from '$lib/server/actor';
+import { birthdaysAndAnniversaries, clerkReport, listSavedLists } from '$lib/server/services/reports';
+import { fundReport } from '$lib/server/services/giving';
+import type { PageServerLoad } from './$types';
+
+export const load: PageServerLoad = async ({ locals, url }) => {
+	const a = locals.actor;
+	const now = new Date();
+	const month = Number(url.searchParams.get('month') ?? now.getMonth() + 1);
+	const year = Number(url.searchParams.get('year') ?? now.getFullYear());
+	const givingYear = Number(url.searchParams.get('givingYear') ?? now.getFullYear());
+	const people = can(a, 'people.view');
+	return {
+		month,
+		year,
+		givingYear,
+		bulletin: people ? await birthdaysAndAnniversaries(a, month) : null,
+		clerk: people ? await clerkReport(a, year) : null,
+		lists: people ? await listSavedLists(a) : [],
+		funds: can(a, 'giving.view') ? await fundReport(a, givingYear) : null,
+		canExport: can(a, 'people.view') || can(a, 'giving.view')
+	};
+};

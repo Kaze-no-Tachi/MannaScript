@@ -1,0 +1,29 @@
+import { can, peopleScope } from '$lib/server/actor';
+import { listPeople } from '$lib/server/services/people';
+import { getSavedList, listSavedLists } from '$lib/server/services/reports';
+import { listCustomFields } from '$lib/server/services/customFields';
+import type { PageServerLoad } from './$types';
+
+export const load: PageServerLoad = async ({ locals, url }) => {
+	const a = locals.actor;
+	const params = Object.fromEntries(url.searchParams);
+	let list: { id: string; name: string } | null = null;
+	let filters: Record<string, unknown> = { ...params };
+	delete filters.list;
+	if (params.list && can(a, 'people.view')) {
+		const saved = await getSavedList(a, params.list);
+		list = { id: saved.id, name: saved.name };
+		filters = { ...(saved.filters as object), ...filters };
+	}
+	const people = await listPeople(a, filters);
+	return {
+		people,
+		filters,
+		list,
+		scope: peopleScope(a),
+		canEdit: can(a, 'people.edit'),
+		canSpiritual: can(a, 'spiritual.view'),
+		savedLists: can(a, 'people.view') ? (await listSavedLists(a)).map((l) => ({ id: l.id, name: l.name })) : [],
+		customFields: can(a, 'people.view') ? (await listCustomFields(a)).filter((f) => f.active).map((f) => ({ key: f.key, label: f.label, type: f.type, choices: f.choices })) : []
+	};
+};

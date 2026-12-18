@@ -1,0 +1,111 @@
+<script lang="ts">
+	import { goto, invalidateAll } from '$app/navigation';
+	import { page } from '$app/state';
+	import { EVENT_LABEL, RECEIVED_TYPES, DISMISSED_TYPES } from '$lib/churchbook';
+	import { fmtDate, fmtMoney, monthName } from '$lib/format';
+	import { call } from '$lib/api';
+	let { data } = $props();
+	const thisYear = new Date().getFullYear();
+	const years = Array.from({ length: 12 }, (_, i) => thisYear - i);
+	function set(k: string, v: string) {
+		const u = new URL(page.url.href);
+		u.searchParams.set(k, v);
+		goto(u.pathname + u.search + u.hash, { reset: false });
+	}
+	async function removeList(id: string) {
+		if (!confirm('Remove this saved list?')) return;
+		await call('DELETE', `/api/v1/lists/${id}`);
+		await invalidateAll();
+	}
+	const day = (d: string) => Number(d.slice(8, 10));
+</script>
+
+<svelte:head><title>Reports · MannaScript</title></svelte:head>
+<div class="spread page-head">
+	<div><h1>Reports</h1><p>For the bulletin, the business meeting and the treasurer.</p></div>
+	{#if data.canExport}<a class="btn" href="/api/v1/export">Export everything I can see (zip)</a>{/if}
+</div>
+
+{#if data.bulletin}
+	<section class="card" id="bulletin">
+		<div class="row" style="justify-content: space-between; margin-bottom: 12px">
+			<h2 style="margin: 0">Birthdays and anniversaries</h2>
+			<label class="sr-only" for="month">Month</label>
+			<select id="month" style="max-width: 180px" value={String(data.month)} onchange={(e) => set('month', (e.target as HTMLSelectElement).value)}>
+				{#each Array.from({ length: 12 }, (_, i) => i + 1) as m}<option value={String(m)}>{monthName(m)}</option>{/each}
+			</select>
+		</div>
+		<div class="grid2">
+			<div>
+				<h3>Birthdays</h3>
+				<ul class="plain">{#each data.bulletin.birthdays as b}<li><span class="d">{monthName(data.month).slice(0, 3)} {day(b.date)}</span> <a href="/members/{b.id}">{b.name}</a></li>{:else}<li class="muted">None this month.</li>{/each}</ul>
+			</div>
+			<div>
+				<h3>Anniversaries</h3>
+				<ul class="plain">{#each data.bulletin.anniversaries as b}<li><span class="d">{monthName(data.month).slice(0, 3)} {day(b.date)}</span> {b.name} <span class="muted small">({data.year - Number(b.date.slice(0, 4))} years)</span></li>{:else}<li class="muted">None this month.</li>{/each}</ul>
+			</div>
+		</div>
+	</section>
+{/if}
+
+{#if data.clerk}
+	{@const c = data.clerk}
+	<section class="card" id="clerk">
+		<div class="row" style="justify-content: space-between; margin-bottom: 12px">
+			<h2 style="margin: 0">Annual clerk's report</h2>
+			<div class="row">
+				<label class="sr-only" for="year">Year</label>
+				<select id="year" style="max-width: 120px" value={String(data.year)} onchange={(e) => set('year', (e.target as HTMLSelectElement).value)}>{#each years as y}<option value={String(y)}>{y}</option>{/each}</select>
+				<a class="btn" href="/api/v1/pdf/clerk-report?year={data.year}" target="_blank" rel="noopener">PDF</a>
+			</div>
+		</div>
+		<div class="table-wrap">
+			<table class="t" style="max-width: 640px">
+				<tbody>
+					<tr><th scope="row">On the roll, January 1</th><td class="num">{c.rollAtStart}</td></tr>
+					{#each RECEIVED_TYPES as t}<tr><td>{EVENT_LABEL[t]}</td><td class="num">{c.received[t].length}</td></tr>{/each}
+					<tr><th scope="row">Total received</th><td class="num"><strong>{c.totalReceived}</strong></td></tr>
+					{#each DISMISSED_TYPES as t}<tr><td>{EVENT_LABEL[t]}</td><td class="num">{c.dismissed[t].length}</td></tr>{/each}
+					<tr><th scope="row">Total dismissed</th><td class="num"><strong>{c.totalDismissed}</strong></td></tr>
+					<tr><th scope="row">Net change</th><td class="num"><strong>{c.netChange > 0 ? '+' : ''}{c.netChange}</strong></td></tr>
+					<tr><th scope="row">On the roll, December 31</th><td class="num">{c.rollAtEnd}</td></tr>
+					{#if c.baptismsHere !== null}<tr><td>Baptisms here</td><td class="num">{c.baptismsHere}</td></tr>{/if}
+				</tbody>
+			</table>
+		</div>
+	</section>
+{/if}
+
+{#if data.funds}
+	{@const f = data.funds}
+	<section class="card" id="giving">
+		<div class="row" style="justify-content: space-between; margin-bottom: 12px">
+			<h2 style="margin: 0">Giving by fund</h2>
+			<label class="sr-only" for="gyear">Year</label>
+			<select id="gyear" style="max-width: 120px" value={String(data.givingYear)} onchange={(e) => set('givingYear', (e.target as HTMLSelectElement).value)}>{#each years as y}<option value={String(y)}>{y}</option>{/each}</select>
+		</div>
+		<div class="table-wrap">
+			<table class="t" style="min-width: 1100px">
+				<thead><tr><th scope="col">Fund</th>{#each Array.from({ length: 12 }, (_, i) => i + 1) as m}<th scope="col" class="num">{monthName(m).slice(0, 3)}</th>{/each}<th scope="col" class="num">{f.year}</th><th scope="col" class="num">{f.year - 1}</th></tr></thead>
+				<tbody>
+					{#each f.funds as row (row.fundId)}
+						<tr><th scope="row">{row.name}{#if !row.deductible} <span class="chip neutral">Not deductible</span>{/if}</th>{#each row.months as m}<td class="num">{m ? fmtMoney(m) : ''}</td>{/each}<td class="num"><strong>{fmtMoney(row.totalCents)}</strong></td><td class="num muted">{fmtMoney(row.priorYearCents)}</td></tr>
+					{/each}
+				</tbody>
+				<tfoot><tr><td>Total</td>{#each f.months as m}<td class="num">{m ? fmtMoney(m) : ''}</td>{/each}<td class="num">{fmtMoney(f.totalCents)}</td><td class="num">{fmtMoney(f.priorYearCents)}</td></tr></tfoot>
+			</table>
+		</div>
+	</section>
+{/if}
+
+{#if data.lists.length}
+	<section class="card" id="lists">
+		<h2>Saved lists</h2>
+		<ul class="plain">{#each data.lists as l}<li><a href="/members?list={l.id}">{l.name}</a> <span class="small muted">saved {fmtDate(new Date(l.createdAt).toISOString().slice(0, 10))}</span> <button class="linkbtn small" type="button" onclick={() => removeList(l.id)}>Remove</button></li>{/each}</ul>
+	</section>
+{/if}
+
+<style>
+	.plain { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; }
+	.d { display: inline-block; width: 56px; color: var(--ms-muted); font-variant-numeric: tabular-nums; }
+</style>

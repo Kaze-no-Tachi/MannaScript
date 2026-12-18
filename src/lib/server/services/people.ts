@@ -55,7 +55,7 @@ export const listFiltersSchema = z.object({
 	receivedFrom: isoDate.optional(),
 	receivedTo: isoDate.optional(),
 	householdRole: z.enum(['head', 'spouse', 'child', 'other']).optional(),
-	needsBaptism: z.coerce.boolean().optional(),
+	needsBaptism: z.preprocess((v) => v === true || v === 'true' || v === 'on', z.boolean()).optional(),
 	customKey: z.string().max(60).optional(),
 	customValue: z.string().max(200).optional(),
 	limit: z.coerce.number().int().min(1).max(2000).optional()

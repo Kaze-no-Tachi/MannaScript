@@ -1,0 +1,90 @@
+<script lang="ts">
+	import { goto } from '$app/navigation';
+	import Modal from '$lib/components/Modal.svelte';
+	import { fmtMoney } from '$lib/format';
+	import { call } from '$lib/api';
+	let { data } = $props();
+	let q = $state(data.q);
+	let open = $state(false);
+	let kind = $state<'household' | 'individual'>('household');
+	let error = $state('');
+	let personQuery = $state('');
+	let personResults = $state<{ id: string; firstName: string; lastName: string }[]>([]);
+	const years = Array.from({ length: 8 }, (_, i) => new Date().getFullYear() - i);
+	async function findPerson() {
+		if (personQuery.trim().length < 2) return;
+		personResults = await call('GET', `/api/v1/people?q=${encodeURIComponent(personQuery)}&limit=20`);
+	}
+	async function create(e: SubmitEvent) {
+		e.preventDefault();
+		error = '';
+		const fd = new FormData(e.currentTarget as HTMLFormElement);
+		const s = (k: string) => String(fd.get(k) ?? '');
+		try {
+			const u = await call('POST', '/api/v1/giving-units', {
+				kind,
+				householdId: kind === 'household' ? s('householdId') : null,
+				personId: kind === 'individual' ? s('personId') : null,
+				name: s('name'),
+				envelopeNumber: s('envelope') || undefined,
+				startDate: s('start') || undefined
+			});
+			goto(`/giving/${u.id}`);
+		} catch (err) {
+			error = (err as Error).message;
+		}
+	}
+</script>
+
+<svelte:head><title>Giving · MannaScript</title></svelte:head>
+<div class="spread page-head">
+	<div><h1>Giving units</h1><p>Who gives, by envelope number. Each unit is what a year-end statement is addressed to.</p></div>
+	<div class="row">
+		{#if data.canEdit}<a class="btn" href="/import?target=giving">Import giving history</a><button class="btn primary" type="button" onclick={() => (open = true)}>Add giving unit</button>{/if}
+	</div>
+</div>
+<form class="row" onsubmit={(e) => { e.preventDefault(); goto(`/giving?year=${data.year}${q ? '&q=' + encodeURIComponent(q) : ''}`); }}>
+	<label for="gq" class="sr-only">Search giving units</label>
+	<input id="gq" type="search" placeholder="Name or envelope number" bind:value={q} style="max-width: 320px" />
+	<button class="btn" type="submit">Search</button>
+	<label for="gy" class="sr-only">Year</label>
+	<select id="gy" style="max-width: 120px" value={String(data.year)} onchange={(e) => goto(`/giving?year=${(e.target as HTMLSelectElement).value}`)}>{#each years as y}<option value={String(y)}>{y}</option>{/each}</select>
+</form>
+<div class="table-wrap">
+	<table class="t">
+		<thead><tr><th scope="col">Envelope</th><th scope="col">Giving unit</th><th scope="col">Kind</th><th scope="col" class="num">Gifts in {data.year}</th><th scope="col" class="num">Total {data.year}</th></tr></thead>
+		<tbody>
+			{#each data.units as u (u.id)}
+				<tr>
+					<td>{#if u.envelopeNumber}<strong>#{u.envelopeNumber}</strong>{:else}<span class="muted">None</span>{/if}</td>
+					<th scope="row"><a href="/giving/{u.id}?year={data.year}" style="text-decoration: none">{u.name}</a>{#if !u.active} <span class="chip neutral">Inactive</span>{/if}</th>
+					<td>{u.kind === 'household' ? 'Household' : 'Individual'}</td>
+					<td class="num">{u.gifts}</td>
+					<td class="num">{fmtMoney(u.yearTotalCents)}</td>
+				</tr>
+			{:else}<tr><td colspan="5" class="muted">No giving units yet. Import giving history or add one.</td></tr>{/each}
+		</tbody>
+	</table>
+</div>
+
+<Modal bind:open title="Add a giving unit">
+	<form onsubmit={create}>
+		{#if error}<p class="alert error" role="alert">{error}</p>{/if}
+		<div role="radiogroup" aria-label="Kind" class="row">
+			<label class="checkbox"><input type="radio" name="kind" checked={kind === 'household'} onchange={() => (kind = 'household')} /> A household</label>
+			<label class="checkbox"><input type="radio" name="kind" checked={kind === 'individual'} onchange={() => (kind = 'individual')} /> One person</label>
+		</div>
+		{#if kind === 'household'}
+			<div class="field"><label for="u-h">Household</label><select id="u-h" name="householdId" required><option value="">Choose…</option>{#each data.households as h}<option value={h.id}>{h.name}</option>{/each}</select></div>
+		{:else}
+			<div class="field"><label for="u-pq">Find the person</label><input id="u-pq" bind:value={personQuery} oninput={findPerson} autocomplete="off" /></div>
+			<div class="field"><label for="u-p">Person</label><select id="u-p" name="personId" required><option value="">Choose…</option>{#each personResults as p}<option value={p.id}>{p.firstName} {p.lastName}</option>{/each}</select></div>
+		{/if}
+		<div class="field"><label for="u-name">Statement name</label><input id="u-name" name="name" required placeholder="John and Mary Smith" /></div>
+		<div class="form-grid">
+			<div class="field"><label for="u-env">Envelope number</label><input id="u-env" name="envelope" /></div>
+			<div class="field"><label for="u-start">In use from</label><input id="u-start" name="start" type="date" /></div>
+		</div>
+		<button class="btn primary" type="submit">Add giving unit</button>
+	</form>
+</Modal>

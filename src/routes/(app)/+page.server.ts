@@ -1,3 +1,23 @@
+import { can } from '$lib/server/actor';
+import { birthdaysAndAnniversaries, churchRoll, needsBaptism, recentChanges } from '$lib/server/services/reports';
+import { listUnits } from '$lib/server/services/giving';
 import type { PageServerLoad } from './$types';
 
-export const load: PageServerLoad = async () => ({});
+export const load: PageServerLoad = async ({ locals }) => {
+	const a = locals.actor;
+	const people = can(a, 'people.view');
+	const month = new Date().getMonth() + 1;
+	let giving: { units: number; totalCents: number } | null = null;
+	if (can(a, 'giving.view')) {
+		const units = await listUnits(a);
+		giving = { units: units.length, totalCents: units.reduce((n, u) => n + u.yearTotalCents, 0) };
+	}
+	return {
+		roll: people ? (await churchRoll(a)).count : null,
+		bulletin: people ? await birthdaysAndAnniversaries(a, month) : null,
+		needsBaptism: can(a, 'spiritual.view') ? (await needsBaptism(a)).length : null,
+		recent: people ? await recentChanges(a) : [],
+		giving,
+		month
+	};
+};
