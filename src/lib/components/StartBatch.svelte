@@ -16,7 +16,7 @@
 		const fd = new FormData(e.currentTarget as HTMLFormElement);
 		try {
 			const b = await call('POST', '/api/v1/batches', { batchDate: String(fd.get('date')), label: String(fd.get('label')), expectedCashCents: cents(fd.get('cash')), expectedCheckCents: cents(fd.get('checks')) });
-			goto(`/batches/${b.id}`);
+			goto(`/giving/offerings/${b.id}`);
 		} catch (err) {
 			error = (err as Error).message;
 		}

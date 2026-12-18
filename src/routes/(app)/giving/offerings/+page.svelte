@@ -11,23 +11,23 @@
 	}
 </script>
 
-<svelte:head><title>Batches · MannaScript</title></svelte:head>
+<svelte:head><title>Offerings · MannaScript</title></svelte:head>
 <div class="spread page-head">
-	<div><h1>Batches</h1><p>{data.seesAll ? 'Each count of the offering, open and closed.' : 'Your open counts. A count disappears from your list once it is closed.'}</p></div>
+	<div><h1>Offerings</h1><p>{data.seesAll ? 'Each offering counted, open and closed.' : 'The offerings you are counting. An offering leaves your list once it is closed.'}</p></div>
 	{#if data.canOpen}<button class="btn primary" type="button" onclick={() => (open = true)}>Record a gift</button>{/if}
 </div>
 {#if data.canSettings}
-	<label class="checkbox"><input type="checkbox" checked={data.settings.secondCounterRequired} onchange={(e) => setSecond((e.target as HTMLInputElement).checked)} /> Require a second counter to sign off before a batch closes</label>
+	<label class="checkbox"><input type="checkbox" checked={data.settings.secondCounterRequired} onchange={(e) => setSecond((e.target as HTMLInputElement).checked)} /> Require a second counter to sign off before an offering is closed</label>
 {/if}
 <div class="table-wrap">
 	<table class="t">
-		<thead><tr><th scope="col">Date</th><th scope="col">Batch</th><th scope="col">Status</th><th scope="col">Counted by</th><th scope="col" class="num">Gifts</th><th scope="col" class="num">Cash</th><th scope="col" class="num">Checks</th><th scope="col" class="num">Total</th></tr></thead>
+		<thead><tr><th scope="col">Date</th><th scope="col">Offering</th><th scope="col">Status</th><th scope="col">Counted by</th><th scope="col" class="num">Gifts</th><th scope="col" class="num">Cash</th><th scope="col" class="num">Checks</th><th scope="col" class="num">Total</th></tr></thead>
 		<tbody>
 			{#each data.batches as b (b.id)}
 				{@const balanced = b.cashCents === b.expectedCashCents && b.checkCents === b.expectedCheckCents}
 				<tr>
 					<td>{fmtDate(b.batchDate)}</td>
-					<th scope="row"><a href="/batches/{b.id}" style="text-decoration: none">{b.label}</a></th>
+					<th scope="row"><a href="/giving/offerings/{b.id}" style="text-decoration: none">{b.label}</a></th>
 					<td>{#if b.status === 'closed'}<span class="chip good">Closed</span>{:else if balanced && b.entries}<span class="chip good">Balanced, open</span>{:else}<span class="chip warn">Open</span>{/if}</td>
 					<td>{b.openedByName}</td>
 					<td class="num">{b.entries}</td>
@@ -35,7 +35,7 @@
 					<td class="num">{fmtMoney(b.checkCents)}</td>
 					<td class="num">{fmtMoney(b.totalCents)}</td>
 				</tr>
-			{:else}<tr><td colspan="8" class="muted">No batches yet.{#if data.canOpen}{" "}Press “Record a gift”.{/if}</td></tr>{/each}
+			{:else}<tr><td colspan="8" class="muted">No offerings yet.{#if data.canOpen}{" "}Press “Record a gift”.{/if}</td></tr>{/each}
 		</tbody>
 	</table>
 </div>

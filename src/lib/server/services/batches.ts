@@ -64,11 +64,11 @@ function canWork(actor: Actor, b: Batch) {
 }
 
 async function loadBatch(q: Q, actor: Actor, id: string, opts: { work?: boolean; open?: boolean } = {}) {
-	if (!z.string().uuid().safeParse(id).success) error(404, 'Batch not found.');
+	if (!z.string().uuid().safeParse(id).success) error(404, 'Offering not found.');
 	const [b] = await q.select().from(schema.givingBatch).where(eq(schema.givingBatch.id, id));
-	if (!b || !canSee(actor, b)) error(404, 'Batch not found.');
-	if (opts.work && !canWork(actor, b)) error(403, 'Only the counter who opened this batch, or the Treasurer, can change it.');
-	if (opts.open && b.status !== 'open') error(409, 'This batch is closed. The Treasurer can reopen it with a reason.');
+	if (!b || !canSee(actor, b)) error(404, 'Offering not found.');
+	if (opts.work && !canWork(actor, b)) error(403, 'Only the counter who opened this offering, or the Treasurer, can change it.');
+	if (opts.open && b.status !== 'open') error(409, 'This offering is closed. The Treasurer can reopen it with a reason.');
 	return b;
 }
 
@@ -196,7 +196,7 @@ export async function deleteBatch(actor: Actor | null, id: string) {
 	return db.transaction(async (tx) => {
 		const before = await loadBatch(tx, a, id, { work: true, open: true });
 		const [{ n }] = (await tx.execute<{ n: number }>(sql`select count(*)::int as n from contribution where batch_id = ${id} and deleted_at is null`)).rows;
-		if (n > 0) error(409, 'Remove the gifts in this batch first.');
+		if (n > 0) error(409, 'Remove the gifts in this offering first.');
 		await tx.execute(sql`delete from contribution where batch_id = ${id}`);
 		await tx.delete(schema.givingBatch).where(eq(schema.givingBatch.id, id));
 		await audit(tx, a, { action: 'delete', entity: 'giving_batch', entityId: id, before });
@@ -340,7 +340,7 @@ export async function closeBatch(actor: Actor | null, batchId: string) {
 		const [row] = await tx.select().from(schema.setting).where(eq(schema.setting.key, 'giving'));
 		const second = Boolean((row?.value as { secondCounterRequired?: boolean } | undefined)?.secondCounterRequired);
 		const s = summarize(b, lines, second);
-		if (s.problems.length) error(409, 'This batch cannot close yet. ' + s.problems.join(' '));
+		if (s.problems.length) error(409, 'This offering cannot be closed yet. ' + s.problems.join(' '));
 		const [after] = await tx.update(schema.givingBatch).set({ status: 'closed', closedBy: a.userId, closedAt: new Date(), updatedAt: new Date() }).where(eq(schema.givingBatch.id, b.id)).returning();
 		await audit(tx, a, { action: 'close', entity: 'giving_batch', entityId: b.id, before: { status: 'open' }, after: { status: 'closed', cashCents: s.cashCents, checkCents: s.checkCents, totalCents: s.totalCents } });
 		return after;
@@ -352,7 +352,7 @@ export async function reopenBatch(actor: Actor | null, batchId: string, input: u
 	const { reason } = z.object({ reason: z.string().trim().min(5, 'Write the reason for reopening (at least a few words).').max(1000) }).parse(input);
 	return db.transaction(async (tx) => {
 		const b = await loadBatch(tx, a, batchId);
-		if (b.status !== 'closed') error(409, 'This batch is already open.');
+		if (b.status !== 'closed') error(409, 'This offering is already open.');
 		const [after] = await tx
 			.update(schema.givingBatch)
 			.set({ status: 'open', closedBy: null, closedAt: null, secondCounterUserId: null, secondCounterName: null, secondSignedAt: null, reopenCount: b.reopenCount + 1, updatedAt: new Date() })

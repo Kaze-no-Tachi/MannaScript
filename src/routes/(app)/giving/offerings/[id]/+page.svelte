@@ -97,7 +97,7 @@
 		}
 	}
 	function removeEntry(id: string) {
-		if (confirm('Remove this gift from the batch?')) act(() => call('DELETE', `/api/v1/batches/${b.id}/entries/${id}`));
+		if (confirm('Remove this gift from the offering?')) act(() => call('DELETE', `/api/v1/batches/${b.id}/entries/${id}`));
 	}
 	function signOff(e: SubmitEvent) {
 		e.preventDefault();
@@ -115,13 +115,13 @@
 		act(() => call('PATCH', `/api/v1/batches/${b.id}`, { expectedCashCents: cents(String(fd.get('cash'))), expectedCheckCents: cents(String(fd.get('checks'))) }));
 	}
 	function close() {
-		act(() => call('POST', `/api/v1/batches/${b.id}/close`), () => goto('/batches'));
+		act(() => call('POST', `/api/v1/batches/${b.id}/close`), () => goto('/giving/offerings'));
 	}
 	const diff = (c: number) => (c === 0 ? 'Balanced' : `${c > 0 ? 'Over' : 'Short'} ${fmtMoney(Math.abs(c))}`);
 </script>
 
-<svelte:head><title>{b.label}, {fmtDate(b.batchDate)} · Batches · MannaScript</title></svelte:head>
-<a class="back" href="/batches">Back to batches</a>
+<svelte:head><title>{b.label}, {fmtDate(b.batchDate)} · Offerings · MannaScript</title></svelte:head>
+<a class="back" href="/giving/offerings">Back to offerings</a>
 <div class="spread">
 	<div>
 		<div class="row" style="gap: 10px"><h1>{b.label}</h1>{#if b.status === 'closed'}<span class="chip good">Closed</span>{:else}<span class="chip warn">Open</span>{/if}</div>
@@ -204,14 +204,14 @@
 
 {#if data.can.work}
 	<section class="card stack" style="gap: 12px">
-		<h2 style="margin: 0">Close the batch</h2>
+		<h2 style="margin: 0">Close the offering</h2>
 		{#if s.problems.length}
 			<ul class="small" style="margin: 0; padding-left: 18px">{#each s.problems as p}<li>{p}</li>{/each}</ul>
 		{:else}
-			<p class="alert ok">Balanced. Close the batch to lock it.</p>
+			<p class="alert ok">Balanced. Close the offering to lock it.</p>
 		{/if}
 		<div class="row">
-			<button class="btn primary" type="button" onclick={close} disabled={s.problems.length > 0}>Close batch</button>
+			<button class="btn primary" type="button" onclick={close} disabled={s.problems.length > 0}>Close offering</button>
 			{#if data.secondCounterRequired && !b.secondSignedAt}<button class="btn" type="button" onclick={() => (open = 'sign')}>Second counter sign-off</button>{/if}
 			<button class="btn" type="button" onclick={() => (open = 'totals')}>Change counted totals</button>
 		</div>
@@ -228,10 +228,10 @@
 		<button class="btn primary" type="submit">Sign off</button>
 	</form>
 </Modal>
-<Modal open={open === 'reopen'} onclose={() => (open = '')} title="Reopen this batch">
+<Modal open={open === 'reopen'} onclose={() => (open = '')} title="Reopen this offering">
 	<form onsubmit={reopen}>
 		{#if dlgError}<p class="alert error" role="alert">{dlgError}</p>{/if}
-		<p class="muted">Reopening unlocks the batch so gifts can be corrected. The reason is kept in the audit log.</p>
+		<p class="muted">Reopening unlocks the offering so gifts can be corrected. The reason is kept in the audit log.</p>
 		<div class="field"><label for="reason">Reason</label><textarea id="reason" name="reason" required minlength="5"></textarea></div>
 		<button class="btn primary" type="submit">Reopen</button>
 	</form>

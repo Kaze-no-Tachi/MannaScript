@@ -49,6 +49,6 @@ Plan: `docs/PLAN.md`. Run everything with `scripts/test.sh` (needs only Docker) 
 | 5 | Totals count only closed offerings and imported history | Done |
 | 6 | No one-click deletes in giving history | Done |
 | 7 | Remove stale phase 2 wording | Done |
-| 8 | One Giving section, simpler dashboard | |
+| 8 | One Giving section, simpler dashboard | Done |
 | 9 | Every name is a link | |
 | 10 | Small fixes | |

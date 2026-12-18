@@ -8,14 +8,14 @@ describe('no stale "phase" or "coming soon" wording', () => {
 		const pages: [Parameters<typeof as>[0], string][] = [
 			['treasurer', '/'],
 			['treasurer', '/giving'],
-			['treasurer', '/batches'],
-			['treasurer', '/funds'],
+			['treasurer', '/giving/offerings'],
+			['treasurer', '/giving/funds'],
 			['clerk', '/members'],
 			['clerk', '/members/new'],
 			['administrator', '/admin/roles'],
 			['administrator', '/admin/users'],
 			['counter', '/'],
-			['counter', '/batches']
+			['counter', '/giving/offerings']
 		];
 		if (unit) pages.push(['treasurer', `/giving/${unit.id}`]);
 		for (const [role, path] of pages) {

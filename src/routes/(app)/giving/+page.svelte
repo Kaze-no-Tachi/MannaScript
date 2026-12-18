@@ -43,7 +43,6 @@
 	<div><h1>Giving units</h1><p>Who gives, by envelope number. Each unit is what a year-end statement is addressed to.</p></div>
 	<div class="row">
 		{#if data.canEdit}<a class="btn" href="/import?target=giving">Import giving history</a><button class="btn" type="button" onclick={() => (open = true)}>Add giving unit</button>{/if}
-		<a class="btn" href="/batches">Batches</a>
 		{#if data.canRecord}<button class="btn primary" type="button" onclick={() => (recording = true)}>Record a gift</button>{/if}
 	</div>
 </div>

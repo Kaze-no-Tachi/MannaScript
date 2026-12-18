@@ -22,14 +22,11 @@
 	{#if data.giving}<a class="stat link" href="/giving"><div class="lbl">Given this year ({data.giving.units} giving units)</div><div class="v">{fmtMoney(data.giving.totalCents)}</div></a>{/if}
 </div>
 
-<div class="row">
-	{#if has('giving.batch') || has('giving.entry')}<button class="btn primary" type="button" onclick={() => (recording = true)}>Record a gift</button>{/if}
-	{#if has('people.edit')}<a class="btn primary" href="/members/new">Add member</a>{/if}
-	{#if has('people.view') || has('people.class') || has('people.names')}<a class="btn" href="/members">Members</a>{/if}
-	{#if has('people.view')}<a class="btn" href="/directory">Directory</a>{/if}
-	{#if has('giving.view')}<a class="btn" href="/giving">Giving units</a>{/if}
-	{#if has('people.edit') || has('giving.edit')}<a class="btn" href="/import">Import</a>{/if}
-</div>
+{#if has('giving.batch') || has('giving.entry')}
+	<div><button class="btn primary" type="button" onclick={() => (recording = true)}>Record a gift</button></div>
+{:else if has('people.edit')}
+	<div><a class="btn primary" href="/members/new">Add a person</a></div>
+{/if}
 
 {#if data.recent.length}
 	<section class="card">

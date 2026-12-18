@@ -25,7 +25,7 @@
   [*Checks (#data.checks.len())*], align(right)[*#money(data.checkCents)*],
   [*Total deposit*], align(right)[*#money(data.cashCents + data.checkCents)*],
 )
-#if data.otherCents != 0 [#text(size: 9pt, fill: muted)[Other gifts recorded in this batch but not in the deposit: #money(data.otherCents).]]
+#if data.otherCents != 0 [#text(size: 9pt, fill: muted)[Other gifts recorded in this offering but not in the deposit: #money(data.otherCents).]]
 
 #v(8pt)
 #heading(level: 2)[Checks]

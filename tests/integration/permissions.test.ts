@@ -168,6 +168,8 @@ interface Page {
 	path: (f: Fx) => string;
 	any: Access;
 	scoped?: boolean;
+	/** Statuses that count as refused for this page (default 403, plus 404 when scoped). */
+	deniedAs?: number[];
 }
 const PAGES: Page[] = [
 	{ route: '/', path: () => '/', any: 'signedIn' },
@@ -183,11 +185,12 @@ const PAGES: Page[] = [
 	{ route: '/spiritual', path: () => '/spiritual', any: ['spiritual.view'] },
 	{ route: '/directory', path: () => '/directory', any: ['people.view', 'people.class'] },
 	{ route: '/reports', path: () => '/reports', any: ['people.view', 'giving.view'] },
-	{ route: '/giving', path: () => '/giving', any: givingView },
+	// Counters have no giving history: /giving sends them to their offerings (303).
+	{ route: '/giving', path: () => '/giving', any: givingView, deniedAs: [403, 303] },
 	{ route: '/giving/[id]', path: (f) => `/giving/${f.unit}`, any: givingView },
-	{ route: '/funds', path: () => '/funds', any: givingView },
-	{ route: '/batches', path: () => '/batches', any: ['giving.batch', 'giving.entry', 'giving.view'] },
-	{ route: '/batches/[id]', path: (f) => `/batches/${f.batch}`, any: ['giving.batch', 'giving.entry', 'giving.view'], scoped: true },
+	{ route: '/giving/funds', path: () => '/giving/funds', any: givingView },
+	{ route: '/giving/offerings', path: () => '/giving/offerings', any: ['giving.batch', 'giving.entry', 'giving.view'] },
+	{ route: '/giving/offerings/[id]', path: (f) => `/giving/offerings/${f.batch}`, any: ['giving.batch', 'giving.entry', 'giving.view'], scoped: true },
 	{ route: '/import', path: () => '/import', any: ['people.edit', 'giving.edit'] },
 	{ route: '/admin/users', path: () => '/admin/users', any: admin },
 	{ route: '/admin/roles', path: () => '/admin/roles', any: admin },
@@ -268,10 +271,21 @@ describe('permission matrix: pages', () => {
 				await res.arrayBuffer();
 				const allow = expected(role, p);
 				if (allow) expect(res.status, `${role} should open ${p.route}`).toBe(200);
-				else expect(p.scoped ? [403, 404] : [403], `${role} should be refused page ${p.route} (got ${res.status})`).toContain(res.status);
+				else expect(p.deniedAs ?? (p.scoped ? [403, 404] : [403]), `${role} should be refused page ${p.route} (got ${res.status})`).toContain(res.status);
 			}
 		});
 	}
+});
+
+describe('old addresses', () => {
+	it('redirect to the Giving section', async () => {
+		const t = clients.treasurer;
+		for (const [from, to] of [['/batches', '/giving/offerings'], [`/batches/${NONE}`, `/giving/offerings/${NONE}`], ['/funds', '/giving/funds']]) {
+			const r = await t.fetch(from);
+			expect(r.status, from).toBe(301);
+			expect(r.headers.get('location')).toBe(to);
+		}
+	});
 });
 
 describe('permission matrix: coverage', () => {

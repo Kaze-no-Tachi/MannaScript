@@ -81,7 +81,7 @@
 				<thead><tr><th scope="col">Date</th><th scope="col">Offering</th><th scope="col">Fund</th><th scope="col">Check no.</th><th scope="col" class="num">Amount</th></tr></thead>
 				<tbody>
 					{#each data.pending as g (g.id)}
-						<tr><td>{fmtDate(g.giftDate)}</td><td><a href="/batches/{g.batchId}">{g.batchLabel}</a></td><td>{g.fundName}</td><td>{g.checkNumber ?? ''}</td><td class="num">{fmtMoney(g.amountCents)}</td></tr>
+						<tr><td>{fmtDate(g.giftDate)}</td><td><a href="/giving/offerings/{g.batchId}">{g.batchLabel}</a></td><td>{g.fundName}</td><td>{g.checkNumber ?? ''}</td><td class="num">{fmtMoney(g.amountCents)}</td></tr>
 					{/each}
 				</tbody>
 			</table>
@@ -92,7 +92,7 @@
 <h2 style="margin: 4px 0 0">Contributions, newest first</h2>
 <div class="table-wrap">
 	<table class="t" style="min-width: 760px">
-		<thead><tr><th scope="col">Date</th><th scope="col">Fund</th><th scope="col">Method</th><th scope="col">Check no.</th><th scope="col">Envelope</th><th scope="col">Batch</th><th scope="col" class="num">Amount</th>{#if data.canEdit}<th scope="col"><span class="sr-only">Actions</span></th>{/if}</tr></thead>
+		<thead><tr><th scope="col">Date</th><th scope="col">Fund</th><th scope="col">Method</th><th scope="col">Check no.</th><th scope="col">Envelope</th><th scope="col">Offering</th><th scope="col" class="num">Amount</th>{#if data.canEdit}<th scope="col"><span class="sr-only">Actions</span></th>{/if}</tr></thead>
 		<tbody>
 			{#each data.contributions as c (c.id)}
 				<tr>

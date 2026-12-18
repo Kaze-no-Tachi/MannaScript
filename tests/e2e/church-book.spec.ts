@@ -158,8 +158,8 @@ test('a deacon turns on two-factor sign-in from Settings', async ({ page }) => {
 
 test('a counter enters a batch from the keyboard, balances it and closes it', async ({ page }) => {
 	await signIn(page, 'counter@example.org');
-	await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Batches' }).click();
-	await expect(page.getByRole('heading', { name: 'Batches' })).toBeVisible();
+	await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Giving' }).click();
+	await expect(page.getByRole('heading', { name: 'Offerings' })).toBeVisible();
 	await page.waitForLoadState('networkidle');
 	const dlg = await openDialog(page, 'Record a gift', 'Record a gift');
 	await dlg.getByLabel('Service').fill('Sunday morning (e2e)');
@@ -224,9 +224,9 @@ test('a counter enters a batch from the keyboard, balances it and closes it', as
 	expect((await page.getByRole('button', { name: /^Add/ }).boundingBox())!.y).toBe(before!.y);
 	await envelope.fill('');
 
-	await expect(page.getByText('Balanced. Close the batch to lock it.')).toBeVisible();
-	await page.getByRole('button', { name: 'Close batch' }).click();
-	await expect(page).toHaveURL(/\/batches$/);
+	await expect(page.getByText('Balanced. Close the offering to lock it.')).toBeVisible();
+	await page.getByRole('button', { name: 'Close offering' }).click();
+	await expect(page).toHaveURL(/\/giving\/offerings$/);
 	await expect(page.getByRole('link', { name: 'Sunday morning (e2e)' })).toHaveCount(0);
 });
 
