@@ -32,8 +32,12 @@
 		const fd = new FormData(e.currentTarget as HTMLFormElement);
 		act(() => call('PATCH', `/api/v1/giving-units/${u.id}`, { name: String(fd.get('name')), notes: String(fd.get('notes') ?? ''), active: fd.get('active') === 'on' }));
 	}
-	function removeGift(id: string) {
-		if (confirm('Remove this gift? It stays in the history.')) act(() => call('DELETE', `/api/v1/contributions/${id}`));
+	let correcting = $state<{ id: string; label: string } | null>(null);
+	function voidGift(e: SubmitEvent) {
+		e.preventDefault();
+		const fd = new FormData(e.currentTarget as HTMLFormElement);
+		const id = correcting!.id;
+		act(() => call('POST', `/api/v1/contributions/${id}/void`, { reason: String(fd.get('reason') ?? '') }), ).then(() => { if (!error) correcting = null; });
 	}
 </script>
 
@@ -99,7 +103,7 @@
 					<td>{c.envelopeNumber ?? ''}</td>
 					<td>{c.batchRef ?? ''}</td>
 					<td class="num">{fmtMoney(c.amountCents)}</td>
-					{#if data.canEdit}<td><button class="linkbtn small" type="button" onclick={() => removeGift(c.id)} aria-label="Remove gift of {fmtMoney(c.amountCents)} on {fmtDate(c.giftDate)}">Remove</button></td>{/if}
+					{#if data.canEdit}<td>{#if c.source.startsWith('import:')}<button class="linkbtn small" type="button" onclick={() => { error = ''; correcting = { id: c.id, label: `${fmtMoney(c.amountCents)} on ${fmtDate(c.giftDate)} to ${c.fundName}` }; }} aria-label="Correct the imported gift of {fmtMoney(c.amountCents)} on {fmtDate(c.giftDate)}">Correct</button>{/if}</td>{/if}
 				</tr>
 			{:else}<tr><td colspan="8" class="muted">No gifts recorded for {data.year}.</td></tr>{/each}
 		</tbody>
@@ -113,6 +117,15 @@
 		<ul style="margin: 0; padding-left: 18px">{#each data.assignments as a}<li>#{a.envelopeNumber}: {fmtDate(a.startDate)} to {a.endDate ? fmtDate(a.endDate) : 'now'}</li>{/each}</ul>
 	</section>
 {/if}
+
+<Modal open={correcting !== null} onclose={() => (correcting = null)} title="Correct an imported gift">
+	<form onsubmit={voidGift}>
+		{#if error}<p class="alert error" role="alert">{error}</p>{/if}
+		<p>This voids the imported gift of <strong>{correcting?.label}</strong>. It leaves the totals and statements but stays in the audit log with your reason. If the right amount is different, record it afterwards with Record a gift.</p>
+		<div class="field"><label for="void-reason">Reason</label><textarea id="void-reason" name="reason" required minlength="5"></textarea></div>
+		<button class="btn primary" type="submit">Void this gift</button>
+	</form>
+</Modal>
 
 <Modal open={open === 'envelope'} onclose={() => (open = '')} title="New envelope number">
 	<form onsubmit={assign}>

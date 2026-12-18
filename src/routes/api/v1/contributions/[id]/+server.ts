@@ -1,7 +1,7 @@
 import { json } from '@sveltejs/kit';
 import { api } from '$lib/server/http';
-import { deleteContribution, getContribution, updateContribution } from '$lib/server/services/giving';
+import { getContribution } from '$lib/server/services/giving';
 
+// No PATCH or DELETE: imported gifts are corrected with /void (Treasurer, with a reason);
+// gifts in an offering are corrected inside the offering.
 export const GET = api(async ({ locals, params }) => json(await getContribution(locals.actor, params.id!)));
-export const PATCH = api(async ({ locals, params, request }) => json(await updateContribution(locals.actor, params.id!, await request.json())));
-export const DELETE = api(async ({ locals, params }) => json(await deleteContribution(locals.actor, params.id!)));

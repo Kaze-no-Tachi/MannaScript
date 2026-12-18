@@ -47,7 +47,7 @@ Plan: `docs/PLAN.md`. Run everything with `scripts/test.sh` (needs only Docker) 
 | 3 | Baptized elsewhere: accepted or needs baptism here | Done |
 | 4 | Gift entry: fewer keystrokes, no wrong method | Done |
 | 5 | Totals count only closed offerings and imported history | Done |
-| 6 | No one-click deletes in giving history | |
+| 6 | No one-click deletes in giving history | Done |
 | 7 | Remove stale phase 2 wording | |
 | 8 | One Giving section, simpler dashboard | |
 | 9 | Every name is a link | |

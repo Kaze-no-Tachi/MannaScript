@@ -119,8 +119,7 @@ describe('audit log: one row per change', () => {
 		const f = await step('/api/v1/funds', 'treasurer', 'POST', '/api/v1/funds', { name: 'Audit fund ' + fake('x') }, { entity: 'fund', action: 'create', after: { deductible: true } });
 		await step('/api/v1/funds/[id]', 'treasurer', 'PATCH', `/api/v1/funds/${f.id}`, { deductible: false }, { entity: 'fund', action: 'update', before: { deductible: true }, after: { deductible: false } });
 		const [c] = await q(`insert into contribution (giving_unit_id, fund_id, gift_date, amount_cents, method, source) values ($1, $2, '2026-03-01', 2500, 'cash', 'test') returning id`, [u.id, f.id]);
-		await step('/api/v1/contributions/[id]', 'treasurer', 'PATCH', `/api/v1/contributions/${c.id}`, { amountCents: 2600 }, { entity: 'contribution', action: 'update', before: { amountCents: 2500 }, after: { amountCents: 2600 } });
-		await step('/api/v1/contributions/[id]', 'treasurer', 'DELETE', `/api/v1/contributions/${c.id}`, undefined, { entity: 'contribution', action: 'delete', before: { deletedAt: null } });
+		await step('/api/v1/contributions/[id]/void', 'treasurer', 'POST', `/api/v1/contributions/${c.id}/void`, { reason: 'Keyed twice in Servant Keeper' }, { entity: 'contribution', action: 'void', before: { amountCents: 2500, deletedAt: null } }, { status: 200 });
 		const f2 = (await (await as('treasurer')).post('/api/v1/funds', { name: 'Audit empty fund ' + fake('x') })).body;
 		await step('/api/v1/funds/[id]', 'treasurer', 'DELETE', `/api/v1/funds/${f2.id}`, undefined, { entity: 'fund', action: 'delete', before: { active: true }, after: { active: false } });
 		await step('/api/v1/giving-units/[id]', 'treasurer', 'DELETE', `/api/v1/giving-units/${u.id}`, undefined, { entity: 'giving_unit', action: 'delete', before: { active: true } });

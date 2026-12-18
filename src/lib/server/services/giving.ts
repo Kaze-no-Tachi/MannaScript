@@ -290,17 +290,8 @@ export async function deleteFund(actor: Actor | null, id: string) {
 // Contributions (arrive through import in phase 1; corrections allowed)
 // ---------------------------------------------------------------------------
 
-export const contributionPatchSchema = z.object({
-	fundId: z.string().uuid().optional(),
-	giftDate: isoDate.optional(),
-	amountCents: z.number().int().optional(),
-	method: z.enum(['cash', 'check', 'other', 'noncash']).optional(),
-	checkNumber: optText(30),
-	noncashDescription: optText(500),
-	notes: optText(1000)
-});
-
 async function loadContribution(q: Q, id: string) {
+	if (!z.string().uuid().safeParse(id).success) error(404, 'Gift not found.');
 	const [c] = await q.select().from(schema.contribution).where(and(eq(schema.contribution.id, id), isNull(schema.contribution.deletedAt)));
 	if (!c) error(404, 'Gift not found.');
 	return c;
@@ -311,24 +302,19 @@ export async function getContribution(actor: Actor | null, id: string) {
 	return loadContribution(db, id);
 }
 
-export async function updateContribution(actor: Actor | null, id: string, input: unknown) {
-	const a = requireAny(actor, 'giving.edit');
-	const data = contributionPatchSchema.parse(input);
-	return db.transaction(async (tx) => {
-		const before = await loadContribution(tx, id);
-		// Changing the date keeps the envelope number that was recorded; it is history, not a lookup.
-		const [after] = await tx.update(schema.contribution).set({ ...data, updatedAt: new Date() }).where(eq(schema.contribution.id, id)).returning();
-		await audit(tx, a, { action: 'update', entity: 'contribution', entityId: id, before, after });
-		return after;
-	});
-}
-
-export async function deleteContribution(actor: Actor | null, id: string) {
+/**
+ * Corrects an imported gift by voiding it (it stays in the audit trail and leaves totals and statements).
+ * Treasurer only, with a written reason. Gifts entered in an offering are corrected inside the offering
+ * (reopened by the Treasurer if it is closed), never here. There is no hard delete.
+ */
+export async function voidContribution(actor: Actor | null, id: string, input: unknown) {
 	const a = requireAny(actor, 'giving.edit');
 	return db.transaction(async (tx) => {
 		const before = await loadContribution(tx, id);
-		const [after] = await tx.update(schema.contribution).set({ deletedAt: new Date() }).where(eq(schema.contribution.id, id)).returning();
-		await audit(tx, a, { action: 'delete', entity: 'contribution', entityId: id, before, after });
+		if (before.batchId) error(409, 'This gift was entered in an offering. Correct it inside that offering (the Treasurer can reopen a closed one).');
+		const { reason } = z.object({ reason: z.string().trim().min(5, 'Write the reason for the correction (at least a few words).').max(1000) }).parse(input);
+		const [after] = await tx.update(schema.contribution).set({ deletedAt: new Date(), updatedAt: new Date() }).where(eq(schema.contribution.id, id)).returning();
+		await audit(tx, a, { action: 'void', entity: 'contribution', entityId: id, before, after, meta: { reason } });
 		return { ok: true };
 	});
 }

@@ -129,8 +129,7 @@ const ROUTES: Entry[] = [
 	{ method: 'PATCH', route: '/api/v1/funds/[id]', path: () => `/api/v1/funds/${NONE}`, any: givingEdit, body: {} },
 	{ method: 'DELETE', route: '/api/v1/funds/[id]', path: () => `/api/v1/funds/${NONE}`, any: givingEdit },
 	{ method: 'GET', route: '/api/v1/contributions/[id]', path: (f) => `/api/v1/contributions/${f.contribution}`, any: givingView },
-	{ method: 'PATCH', route: '/api/v1/contributions/[id]', path: (f) => `/api/v1/contributions/${f.contribution}`, any: givingEdit, body: { amountCents: 'x' } },
-	{ method: 'DELETE', route: '/api/v1/contributions/[id]', path: () => `/api/v1/contributions/${NONE}`, any: givingEdit },
+	{ method: 'POST', route: '/api/v1/contributions/[id]/void', path: (f) => `/api/v1/contributions/${f.contribution}/void`, any: givingEdit, body: {} },
 
 	{ method: 'GET', route: '/api/v1/batches', path: () => '/api/v1/batches', any: ['giving.batch', 'giving.entry', 'giving.view'] },
 	{ method: 'POST', route: '/api/v1/batches', path: () => '/api/v1/batches', any: ['giving.batch', 'giving.entry'], body: {} },
