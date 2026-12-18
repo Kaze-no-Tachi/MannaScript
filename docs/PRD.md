@@ -176,6 +176,12 @@ Giving is recorded by envelope ID in balanced batches, and every gift belongs to
 - No bank account or routing numbers are stored; check number only.
 - Deposit report per batch for the bank deposit slip.
 
+**Single gifts**
+
+- Record a gift (Treasurer): one gift outside any offering, such as a check in the mail. It counts at once, shows as Direct, and is listed under Gifts outside offerings for matching to bank deposits. Record an offering is the counted-totals screen for a service.
+- Member and household pages carry a Giving panel for giving roles: the unit and envelope, this year by fund, pending gifts, last gift, faith promise, the last five gifts, and the giving actions, or Set up giving when there is no unit.
+- A statement for one giver can be issued any time, for a calendar year or a date range, and is kept exactly as issued.
+
 **Noncash gifts**
 
 - Record a description of the property and the date. The church does not assign a value; the statement describes the item only.

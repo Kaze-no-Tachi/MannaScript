@@ -7,6 +7,7 @@
 	import HouseholdFields from '$lib/components/HouseholdFields.svelte';
 	import { ROLE_LABEL } from '$lib/churchbook';
 	import { call, formObject } from '$lib/api';
+	import GivingPanel from '$lib/components/GivingPanel.svelte';
 	let { data } = $props();
 	let h = $derived(data.household);
 	let edit = $state(false);
@@ -56,9 +57,8 @@
 			<p class="muted" style="margin-top: 6px">{[h.address1, h.address2, [h.city, [h.state, h.postalCode].filter(Boolean).join(' ')].filter(Boolean).join(', ')].filter(Boolean).join(', ') || 'No address'}{h.homePhone ? ` · ${h.homePhone}` : ''}</p>
 		</div>
 	</div>
-	{#if data.canEdit || data.givingUnit}
+	{#if data.canEdit}
 		<div class="row">
-			{#if data.givingUnit}<a class="btn" href="/giving/{data.givingUnit.id}">Giving unit{data.givingUnit.envelopeNumber ? ` #${data.givingUnit.envelopeNumber}` : ''}</a>{/if}
 			{#if data.canEdit}
 			<button class="btn" type="button" onclick={() => (edit = true)}>Edit</button>
 			<button class="btn" type="button" onclick={() => (photo = true)}>{h.photoKey ? 'Change photo' : 'Add photo'}</button>
@@ -83,6 +83,8 @@
 	</div>
 	{#if h.notes}<p style="margin-top: 14px; white-space: pre-wrap">{h.notes}</p>{/if}
 </section>
+
+{#if data.giving}<GivingPanel panel={data.giving} />{/if}
 
 <Modal bind:open={edit} title="Edit household">
 	<form onsubmit={save}>

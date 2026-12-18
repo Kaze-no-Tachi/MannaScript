@@ -138,6 +138,15 @@ const ROUTES: Entry[] = [
 	{ method: 'GET', route: '/api/v1/giving-units/[id]', path: (f) => `/api/v1/giving-units/${f.unit}`, any: givingView },
 	{ method: 'PATCH', route: '/api/v1/giving-units/[id]', path: (f) => `/api/v1/giving-units/${f.unit}`, any: givingEdit, body: { name: '' } },
 	{ method: 'DELETE', route: '/api/v1/giving-units/[id]', path: () => `/api/v1/giving-units/${NONE}`, any: givingEdit },
+	{ method: 'GET', route: '/api/v1/gifts', path: () => '/api/v1/gifts?from=2026-01-01&to=2026-12-31', any: ['giving.view', 'giving.entry'] },
+	{ method: 'POST', route: '/api/v1/gifts', path: () => '/api/v1/gifts', any: ['giving.entry'], body: {} },
+	{ method: 'GET', route: '/api/v1/givers', path: () => '/api/v1/givers?q=zzzz', any: ['giving.entry', 'giving.view'] },
+	{ method: 'GET', route: '/api/v1/people/[id]/giving', path: (f) => `/api/v1/people/${f.person}/giving`, any: givingView },
+	{ method: 'GET', route: '/api/v1/households/[id]/giving', path: (f) => `/api/v1/households/${f.household}/giving`, any: givingView },
+	{ method: 'GET', route: '/api/v1/giving-units/[id]/statement/check', path: (f) => `/api/v1/giving-units/${f.unit}/statement/check?year=1999`, any: givingView },
+	{ method: 'POST', route: '/api/v1/giving-units/[id]/statements', path: (f) => `/api/v1/giving-units/${f.unit}/statements`, any: givingEdit, body: { year: 1 } },
+	{ method: 'GET', route: '/api/v1/statements/[id]', path: () => `/api/v1/statements/${NONE}`, any: givingView },
+	{ method: 'POST', route: '/api/v1/statements/[id]/email', path: () => `/api/v1/statements/${NONE}/email`, any: givingEdit },
 	{ method: 'GET', route: '/api/v1/giving-units/[id]/faith-promise', path: (f) => `/api/v1/giving-units/${f.unit}/faith-promise?year=2026`, any: givingView },
 	{ method: 'PUT', route: '/api/v1/giving-units/[id]/faith-promise', path: (f) => `/api/v1/giving-units/${f.unit}/faith-promise`, any: givingEdit, body: { year: 1 } },
 	{ method: 'GET', route: '/api/v1/reports/faith-promise', path: () => '/api/v1/reports/faith-promise?year=2026', any: givingView },
@@ -224,6 +233,7 @@ const PAGES: Page[] = [
 	{ route: '/giving', path: () => '/giving', any: givingView, deniedAs: [403, 303] },
 	{ route: '/giving/[id]', path: (f) => `/giving/${f.unit}`, any: givingView },
 	{ route: '/giving/funds', path: () => '/giving/funds', any: givingView },
+	{ route: '/giving/offerings/direct', path: () => '/giving/offerings/direct', any: ['giving.view', 'giving.entry'] },
 	{ route: '/giving/faith-promise', path: () => '/giving/faith-promise', any: givingView },
 	{ route: '/giving/statements', path: () => '/giving/statements', any: givingView },
 	{ route: '/giving/statements/[id]', path: (f) => `/giving/statements/${f.run}`, any: givingView },
@@ -314,6 +324,21 @@ describe('permission matrix: pages', () => {
 			}
 		});
 	}
+});
+
+describe('the Giving panel on member and household pages', () => {
+	it('is there only for roles with giving.view', async () => {
+		for (const role of ROLES) {
+			const perms = builtinPermissions(role);
+			for (const path of [`/members/${fx.person}`, `/households/${fx.household}`]) {
+				const res = await clients[role].fetch(path, { headers: { accept: 'text/html' } });
+				const html = await res.text();
+				if (res.status !== 200) continue; // pages the role cannot open are covered above
+				expect(html.includes('data-panel="giving"'), `${role} ${path}`).toBe(perms.includes('giving.view'));
+				if (!perms.includes('giving.view')) expect(html, `${role} ${path}`).not.toContain('Matrix family');
+			}
+		}
+	});
 });
 
 describe('old addresses', () => {

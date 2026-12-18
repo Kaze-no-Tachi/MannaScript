@@ -155,6 +155,10 @@ describe('audit log: one row per change', () => {
 		const fresh = (await t.post('/api/v1/statement-runs', { year: 2025, period: 'q1' })).body;
 		await step('/api/v1/statement-runs/[id]/email', 'treasurer', 'POST', `/api/v1/statement-runs/${fresh.id}/email`, undefined, { entity: 'statement_run', action: 'email', entityId: fresh.id }, { status: 202 });
 		for (let i = 0; i < 50 && !(await t.get(`/api/v1/statement-runs/${fresh.id}`)).body.run.emailFinishedAt; i++) await new Promise((r) => setTimeout(r, 200));
+		const one = await step('/api/v1/giving-units/[id]/statements', 'treasurer', 'POST', `/api/v1/giving-units/${u.id}/statements`, { from: '2025-01-01', to: '2025-06-30' }, { entity: 'statement_run', action: 'create', after: { givingUnitId: u.id, periodStart: '2025-01-01', periodEnd: '2025-06-30', statements: 1 } });
+		await step('/api/v1/statements/[id]/email', 'treasurer', 'POST', `/api/v1/statements/${one.statementId}/email`, undefined, { entity: 'statement', action: 'email', entityId: one.statementId }, { status: 200 });
+		const gift = await step('/api/v1/gifts', 'treasurer', 'POST', '/api/v1/gifts', { givingUnitId: u.id, giftDate: '2025-07-06', checkNumber: '880', gifts: [{ fundId: f.id, amountCents: 4000 }] }, { entity: 'direct_gift', action: 'create', before: null, after: { method: 'check', checkNumber: '880' } });
+		expect(gift.entryId).toBeTruthy();
 		await (await as('administrator')).patch('/api/v1/settings/email', { host: '', from: '' });
 		expect(run.id).toBeTruthy();
 	});

@@ -9,6 +9,7 @@
 	import { fmtDate, fmtDateTime } from '$lib/format';
 	import { call } from '$lib/api';
 	import { OUTCOME_LABEL, SOURCE_LABEL } from '$lib/visitation';
+	import GivingPanel from '$lib/components/GivingPanel.svelte';
 
 	let { data } = $props();
 	let p = $derived(data.person);
@@ -224,6 +225,8 @@
 				<p class="muted">Nothing recorded yet.{#if data.can.edit}{' '}Use “Record an event” when they are received.{/if}</p>
 			{/each}
 		</section>
+
+		{#if data.giving}<GivingPanel panel={data.giving} />{/if}
 
 		<section class="card" aria-labelledby="visits-h">
 			<div class="row" style="justify-content: space-between; margin-bottom: 12px">

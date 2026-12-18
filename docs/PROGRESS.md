@@ -24,8 +24,8 @@ Plan: `docs/PLAN.md`. Run everything with `scripts/test.sh` (needs only Docker) 
 
 - Type check: 0 errors.
 - Unit: 15 tests in 3 files.
-- Integration: 319 tests in 28 files (includes the permission matrix over every API route and page for all 9 roles, and audit coverage of every mutating route).
-- End to end (Playwright, Chromium): 9 tests (plus an optional screenshot pass, `SCREENSHOTS=1`).
+- Integration: 345 tests in 31 files (includes the permission matrix over every API route and page for all 9 roles, the Giving panel check on member and household pages, and audit coverage of every mutating route).
+- End to end (Playwright, Chromium): 10 tests (plus an optional screenshot pass, `SCREENSHOTS=1`).
 - `scripts/smoke.sh`: passes from clean volumes.
 
 ## Phase 2 (plan: `docs/PLAN-phase-2.md`)
@@ -63,3 +63,11 @@ Plan: `docs/PLAN.md`. Run everything with `scripts/test.sh` (needs only Docker) 
 | V3 | The Visitors page filled in | Done |
 | V4 | Follow-up lists and the dashboard | Done |
 | V5 | Visitation night sheet | Done |
+
+## Giving from people (prompts/giving-from-people.md)
+
+| # | Group | Status |
+| --- | --- | --- |
+| G1 | Record a gift (one gift outside any offering, Treasurer only) split from Record an offering; Direct on the giving unit page; Gifts outside offerings list for bank deposits; corrections by void with a reason | Done |
+| G2 | Giving panel on member and household pages (giving.view only): unit and envelope, this year by fund, pending, last gift, faith promise, last five gifts; Record a gift, Noncash gift, Statement, New envelope number, Faith promise; Set up giving with the next free envelope | Done |
+| G3 | A statement for one giver, any time: calendar year or date range, preview then Issue, kept as a run of one, reprints byte for byte, email with an audit row | Done |
