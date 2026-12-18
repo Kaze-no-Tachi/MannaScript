@@ -12,6 +12,7 @@ import { audit } from '../audit';
 import { can, requireAny, type Actor } from '../actor';
 import { emptyToNull, isoDate, optDate, optText, reqText, today } from './common';
 import { removeFiles, store } from './photos';
+import { validateTimeline } from './churchbook';
 
 export const JOINING = ['visitor', 'attender', 'prospect', 'received_experience_baptism', 'received_letter', 'received_statement'] as const;
 export type Joining = (typeof JOINING)[number];
@@ -148,4 +149,48 @@ async function save(tx: Tx, a: Actor, d: AddPersonInput, photoKey: string | null
 		}
 	}
 	return { person: p, householdId, event, baptism };
+}
+
+// ---------------------------------------------------------------------------
+// Joining an existing person (a visitor or attender becomes a member)
+// ---------------------------------------------------------------------------
+
+export const joinSchema = z
+	.object({
+		joining: z.enum(['received_experience_baptism', 'received_letter', 'received_statement'], { message: 'Choose how they are being received.' }),
+		receivedDate: isoDate,
+		businessMeetingDate: optDate,
+		church: optText(200),
+		baptismDate: optDate,
+		baptizedBy: optText(200)
+	});
+
+/**
+ * Receives an existing person into membership: the membership event, and the baptism when received by
+ * experience and baptism, in one transaction with an audit row each. Nothing about the person is re-entered.
+ */
+export async function joinPerson(actor: Actor | null, personId: string, input: unknown) {
+	const a = requireAny(actor, 'people.edit');
+	const d = joinSchema.parse(input);
+	if (d.joining === 'received_experience_baptism' && !can(a, 'spiritual.edit')) error(403, 'Your role cannot record a baptism. Choose another way of joining, or ask the clerk.');
+	return db.transaction(async (tx) => {
+		const [p] = await tx.select().from(schema.person).where(and(eq(schema.person.id, personId), isNull(schema.person.deletedAt)));
+		if (!p) error(404, 'Person not found.');
+		const [event] = await tx
+			.insert(schema.membershipEvent)
+			.values({ personId, type: d.joining, eventDate: d.receivedDate, businessMeetingDate: d.businessMeetingDate, church: d.joining === 'received_letter' ? d.church : null })
+			.returning();
+		await validateTimeline(tx, personId);
+		await audit(tx, a, { action: 'create', entity: 'membership_event', entityId: event.id, after: event, meta: { personId } });
+		let baptism = null;
+		if (d.joining === 'received_experience_baptism') {
+			const [church] = await tx.select().from(schema.setting).where(eq(schema.setting.key, 'church'));
+			[baptism] = await tx
+				.insert(schema.spiritualRecord)
+				.values({ personId, type: 'baptism', eventDate: d.baptismDate ?? d.receivedDate, place: (church?.value as { name?: string } | undefined)?.name ?? null, byWhom: d.baptizedBy, elsewhere: false })
+				.returning();
+			await audit(tx, a, { action: 'create', entity: 'spiritual_record', entityId: baptism.id, after: baptism, meta: { personId } });
+		}
+		return { event, baptism };
+	});
 }

@@ -44,7 +44,7 @@ describe('names link where the viewer may open the page', () => {
 
 	it('members list and directory: household links for the clerk, plain names for a teacher', async () => {
 		const clerk = await as('clerk');
-		expect(await html(clerk, `/members?q=${head.lastName}`)).toContain(`href="/households/${h.id}"`);
+		expect(await html(clerk, `/visitors?q=${head.lastName}`)).toContain(`href="/households/${h.id}"`);
 		expect(await html(clerk, '/directory?visitors=1')).toContain(`href="/households/${h.id}"`);
 		const teacher = await as('teacher');
 		const list = await html(teacher, '/members');

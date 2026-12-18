@@ -15,6 +15,8 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		list = { id: saved.id, name: saved.name };
 		filters = { ...(saved.filters as object), ...filters };
 	}
+	// Members is the church roll. Visitors, prospects and attenders have their own page.
+	if (peopleScope(a) === 'all' && !filters.status) filters.status = 'roll';
 	const people = await listPeople(a, filters);
 	return {
 		people,

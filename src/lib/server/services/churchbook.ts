@@ -33,7 +33,7 @@ function fmt(d: string) {
  * The roll is computed from events, so they must make sense in date order:
  * received only when not on the roll, dismissed only when on it, restored only after a dismissal.
  */
-async function validateTimeline(q: Q, personId: string) {
+export async function validateTimeline(q: Q, personId: string) {
 	const events = await q
 		.select()
 		.from(schema.membershipEvent)

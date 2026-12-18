@@ -45,6 +45,7 @@ interface Fx {
 	list: string;
 	photo: string;
 	batch: string;
+	visitor: string;
 }
 
 const peopleView: Permission[] = ['people.view'];
@@ -72,6 +73,7 @@ const ROUTES: Entry[] = [
 	{ method: 'GET', route: '/api/v1/people/[id]', path: (f) => `/api/v1/people/${f.person}`, any: ['people.view', 'people.class'], scoped: true },
 	{ method: 'PATCH', route: '/api/v1/people/[id]', path: (f) => `/api/v1/people/${f.person}`, any: peopleEdit, body: { firstName: '' } },
 	{ method: 'DELETE', route: '/api/v1/people/[id]', path: () => `/api/v1/people/${NONE}`, any: peopleEdit },
+	{ method: 'POST', route: '/api/v1/people/[id]/join', path: (f) => `/api/v1/people/${f.visitor}/join`, any: peopleEdit, body: {} },
 	{ method: 'POST', route: '/api/v1/people/[id]/move', path: (f) => `/api/v1/people/${f.person}/move`, any: peopleEdit, body: {} },
 	{ method: 'GET', route: '/api/v1/people/[id]/membership-events', path: (f) => `/api/v1/people/${f.person}/membership-events`, any: ['people.view', 'people.class'], scoped: true },
 	{ method: 'POST', route: '/api/v1/people/[id]/membership-events', path: (f) => `/api/v1/people/${f.person}/membership-events`, any: peopleEdit, body: {} },
@@ -178,6 +180,8 @@ const PAGES: Page[] = [
 	{ route: '/members/new', path: () => '/members/new', any: peopleEdit },
 	{ route: '/members/[id]', path: (f) => `/members/${f.person}`, any: ['people.view', 'people.class'], scoped: true },
 	{ route: '/members/[id]/edit', path: (f) => `/members/${f.person}/edit`, any: peopleEdit },
+	{ route: '/members/[id]/join', path: (f) => `/members/${f.visitor}/join`, any: peopleEdit },
+	{ route: '/visitors', path: () => '/visitors', any: ['people.view', 'people.class'] },
 	{ route: '/members/[id]/history', path: (f) => `/members/${f.person}/history`, any: peopleView, scoped: true },
 	{ route: '/households', path: () => '/households', any: peopleView },
 	{ route: '/households/[id]', path: (f) => `/households/${f.household}`, any: peopleView },
@@ -231,7 +235,7 @@ beforeAll(async () => {
 	const fundId = f?.id ?? (await clients.treasurer.post('/api/v1/funds', { name: 'Matrix fund' })).body.id;
 	const [c] = await q(`insert into contribution (giving_unit_id, fund_id, gift_date, amount_cents, method, source, envelope_number) values ($1, $2, '2026-02-01', 1000, 'cash', 'test', $3) returning id`, [unit.id, fundId, envelope]);
 	const batch = (await clients.treasurer.post('/api/v1/batches', { batchDate: '2026-12-20', label: 'Matrix batch', expectedCashCents: 100, expectedCheckCents: 0 })).body.id;
-	fx = { person: p.id, household: h.id, event: ev.id, spiritual: sp.id, note: note.id, unit: unit.id, envelope, contribution: c.id, list: list.id, photo, batch };
+	fx = { person: p.id, household: h.id, event: ev.id, spiritual: sp.id, note: note.id, unit: unit.id, envelope, contribution: c.id, list: list.id, photo, batch, visitor: (await makePerson({ nonMemberStatus: 'visitor' })).id };
 	for (const k of Object.keys(fx) as (keyof Fx)[]) if (!fx[k]) throw new Error('fixture missing: ' + k);
 });
 

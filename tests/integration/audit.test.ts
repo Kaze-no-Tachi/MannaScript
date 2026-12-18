@@ -82,6 +82,8 @@ describe('audit log: one row per change', () => {
 		const p = await step('/api/v1/people', 'clerk', 'POST', '/api/v1/people', { firstName: 'Audit', lastName: last, householdId: ids.household, householdRole: 'head' }, { entity: 'person', action: 'create', before: null, after: { firstName: 'Audit', lastName: last } });
 		ids.person = p.id;
 		await step('/api/v1/people/[id]', 'clerk', 'PATCH', `/api/v1/people/${p.id}`, { firstName: 'Audited' }, { entity: 'person', action: 'update', entityId: p.id, before: { firstName: 'Audit' }, after: { firstName: 'Audited' } });
+		const joiner = (await (await as('clerk')).post('/api/v1/people', { firstName: 'Joining', lastName: last })).body;
+		await step('/api/v1/people/[id]/join', 'clerk', 'POST', `/api/v1/people/${joiner.id}/join`, { joining: 'received_letter', receivedDate: '2026-12-13', church: 'Fictional Baptist Church' }, { entity: 'membership_event', action: 'create', after: { type: 'received_letter' } });
 		await step('/api/v1/people/[id]/move', 'clerk', 'POST', `/api/v1/people/${p.id}/move`, { householdId: ids.household2, householdRole: 'head' }, { entity: 'person', action: 'move', before: { householdId: ids.household }, after: { householdId: ids.household2 } }, { status: 200 });
 		const ph = await step('/api/v1/people/[id]/photo', 'clerk', 'POST', `/api/v1/people/${p.id}/photo`, null, { entity: 'person', action: 'update', before: { photoKey: null } }, { multipart: await jpeg() });
 		await step('/api/v1/people/[id]/photo', 'clerk', 'DELETE', `/api/v1/people/${p.id}/photo`, undefined, { entity: 'person', action: 'update', before: { photoKey: ph.photoKey }, after: { photoKey: null } });

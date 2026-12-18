@@ -129,6 +129,7 @@
 			<button class="btn" type="button" aria-disabled="true" title="Record a dismissal by letter first" onclick={() => { eventType = 'dismissed_letter'; show('event'); }}>Letter of transfer</button>
 		{/if}
 		{#if data.givingUnit}<a class="btn" href="/giving/{data.givingUnit.id}">Giving unit{data.givingUnit.envelopeNumber ? ` #${data.givingUnit.envelopeNumber}` : ''}</a>{/if}
+		{#if data.can.edit && ['attender', 'visitor', 'prospect'].includes(data.status)}<a class="btn" href="/members/{p.id}/join">Join</a>{/if}
 		{#if data.can.edit}<button class="btn primary" type="button" onclick={() => show('event')}>Record an event</button>{/if}
 	</div>
 </div>

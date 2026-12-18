@@ -49,7 +49,10 @@ export const STATUS_GROUPS = {
 	roll: ['member', 'non_resident_member'],
 	attenders: ['attender'],
 	visitors: ['visitor', 'prospect'],
-	former: ['former_member', 'deceased']
+	former: ['former_member', 'deceased'],
+	/** The Visitors page: everyone not on the roll who is still around. */
+	nonmembers: ['attender', 'visitor', 'prospect'],
+	prospects: ['prospect']
 } as const satisfies Record<string, readonly PersonStatus[] | null>;
 export type StatusGroup = keyof typeof STATUS_GROUPS;
 

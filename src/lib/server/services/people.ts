@@ -58,6 +58,8 @@ export const listFiltersSchema = z.object({
 	needsBaptism: z.preprocess((v) => v === true || v === 'true' || v === 'on', z.boolean()).optional(),
 	customKey: z.string().max(60).optional(),
 	customValue: z.string().max(200).optional(),
+	/** name (default) or first_visit (newest first, for the Visitors page) */
+	sort: z.enum(['name', 'first_visit']).optional(),
 	limit: z.coerce.number().int().min(1).max(2000).optional()
 });
 export type ListFilters = z.infer<typeof listFiltersSchema>;
@@ -141,7 +143,7 @@ export async function listPeople(actor: Actor | null, input: unknown = {}) {
 		left join lateral (select e.event_date, e.type from membership_event e where e.person_id = p.id and e.deleted_at is null and e.type like 'received_%' order by e.event_date desc, e.created_at desc limit 1) r on true
 		left join lateral (select e.event_date, e.type from membership_event e where e.person_id = p.id and e.deleted_at is null and e.type like 'dismissed_%' order by e.event_date desc, e.created_at desc limit 1) d on true
 		where ${sql.join(where, sql` and `)}
-		order by p.last_name, coalesce(p.preferred_name, p.first_name)
+		order by ${f.sort === 'first_visit' ? sql`p.first_visit_date desc nulls last, p.created_at desc,` : sql``} p.last_name, coalesce(p.preferred_name, p.first_name)
 		limit ${f.limit ?? 2000}`);
 	return rows.rows.map(
 		(r): PersonRow => ({

@@ -12,7 +12,7 @@
 	let mode = $state<'existing' | 'new' | 'none'>(data.householdId ? 'existing' : 'new');
 	let householdId = $state(data.householdId);
 	let lastName = $state('');
-	let joining = $state('');
+	let joining = $state(['visitor', 'attender', 'prospect', 'received_experience_baptism', 'received_letter', 'received_statement'].includes(data.joining) ? data.joining : '');
 	let receivedDate = $state(todayIso);
 	let baptismDate = $state('');
 	let otherAddress = $state(false);
@@ -82,7 +82,7 @@
 
 <svelte:head><title>Add a person · MannaScript</title></svelte:head>
 
-<a class="back" href="/members">Back to Members</a>
+<a class="back" href={joining && !joining.startsWith('received_') ? '/visitors' : '/members'}>Back</a>
 <div class="page-head">
 	<h1>Add a person</h1>
 	<p>Members, attenders and visitors all start here. Birth dates, wedding dates and other details can be added later on their page.</p>

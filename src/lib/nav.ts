@@ -10,6 +10,7 @@ export interface NavItem {
 export const NAV: NavItem[] = [
 	{ href: '/', label: 'Dashboard', any: [] },
 	{ href: '/members', label: 'Members', any: ['people.view', 'people.class', 'people.names'] },
+	{ href: '/visitors', label: 'Visitors', any: ['people.view', 'people.class'] },
 	{ href: '/households', label: 'Households', any: ['people.view'] },
 	{ href: '/roll', label: 'Church roll', any: ['people.view'] },
 	{ href: '/spiritual', label: 'Spiritual records', any: ['spiritual.view'] },

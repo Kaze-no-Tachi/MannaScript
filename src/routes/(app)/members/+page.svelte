@@ -10,24 +10,21 @@
 
 	let { data } = $props();
 	const pills = [
-		['all', 'All'],
-		['members', 'Members'],
+		['roll', 'Church roll'],
 		['non_resident', 'Non-resident'],
-		['attenders', 'Attenders'],
-		['visitors', 'Visitors'],
 		['former', 'Former and deceased']
 	] as const;
 	let q = $state(page.url.searchParams.get('q') ?? '');
 	let timer: ReturnType<typeof setTimeout>;
 	let saveOpen = $state(false);
 	let saveError = $state('');
-	let current = $derived((data.filters.status as string) ?? 'all');
+	let current = $derived((data.filters.status as string) ?? 'roll');
 	let moreOpen = $derived(Boolean(data.filters.gender || data.filters.birthdayMonth || data.filters.ageMin || data.filters.ageMax || data.filters.receivedFrom || data.filters.receivedTo || data.filters.needsBaptism || data.filters.customKey || data.filters.householdRole));
 
 	function go(patch: Record<string, string | undefined>) {
 		const u = new URL(page.url.href);
 		for (const [k, v] of Object.entries(patch)) {
-			if (v === undefined || v === '' || v === 'all') u.searchParams.delete(k);
+			if (v === undefined || v === '' || (k === 'status' && v === 'roll')) u.searchParams.delete(k);
 			else u.searchParams.set(k, v);
 		}
 		goto(u.pathname + u.search, { reset: false, replace: true });
@@ -70,12 +67,12 @@
 <div class="spread page-head">
 	<div>
 		<h1>{data.list ? data.list.name : 'Members'}</h1>
-		<p>{data.scope === 'class' ? 'The people in your Sunday school class.' : data.scope === 'names' ? 'Names and envelope numbers, for counting.' : 'The church roll and everyone else the church keeps a record of.'}</p>
+		<p>{data.scope === 'class' ? 'The people in your Sunday school class.' : data.scope === 'names' ? 'Names and envelope numbers, for counting.' : 'The church roll. Visitors, prospects and attenders are on the Visitors page.'}</p>
 	</div>
 	{#if data.canEdit}
 		<div class="row">
 			<a class="btn" href="/import?preset=servant-keeper-people">Import from Servant Keeper</a>
-			<a class="btn primary" href="/members/new">Add member</a>
+			<a class="btn primary" href="/members/new?joining=received_experience_baptism">Add member</a>
 		</div>
 	{/if}
 </div>

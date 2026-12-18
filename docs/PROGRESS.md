@@ -52,3 +52,4 @@ Plan: `docs/PLAN.md`. Run everything with `scripts/test.sh` (needs only Docker) 
 | 8 | One Giving section, simpler dashboard | Done |
 | 9 | Every name is a link | Done |
 | 10 | Small fixes | Done |
+| 11 | Members and Visitors as separate pages | Done |
