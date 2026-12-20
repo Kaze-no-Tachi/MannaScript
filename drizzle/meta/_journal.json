@@ -127,6 +127,13 @@
       "when": 1797730850560,
       "tag": "0017_no_rebaptism",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797732145894,
+      "tag": "0018_delete_users",
+      "breakpoints": true
     }
   ]
 }

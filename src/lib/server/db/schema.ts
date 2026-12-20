@@ -47,8 +47,15 @@ export const user = pgTable('user', {
 	twoFactorEnabled: boolean().default(false),
 	/** Set by an administrator: this account must use two-factor sign-in. Anyone may turn it on for themselves. */
 	twoFactorRequired: boolean().notNull().default(false),
-	/** Disabled users cannot sign in. Users are never hard-deleted. */
+	/** Disabled users cannot sign in. They can be enabled again. */
 	active: boolean().notNull().default(true),
+	/**
+	 * Deleted users who worked on records: their sign-in methods are wiped and their name stays on that
+	 * history. The email is moved to deletedEmail (and email set to a placeholder) so the address is free
+	 * for a new account. Users who never did anything are removed outright instead.
+	 */
+	deletedAt: ts(),
+	deletedEmail: text(),
 	/** Optional link to the person record for this user (used for teachers and later self-service). */
 	personId: uuid(),
 	/** Large-type display preference. */

@@ -1,5 +1,5 @@
 import { error } from '@sveltejs/kit';
-import { and, eq, inArray, isNull, gt, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNotNull, isNull, gt, sql } from 'drizzle-orm';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { db, schema, type Q } from '../db';
@@ -11,7 +11,8 @@ import { isMailConfigured, sendMail } from '../mail';
 
 const RESET_HOURS = 48;
 
-export async function listUsers(actor: Actor | null) {
+/** Users for Settings › Users: everyone not deleted, or (showDeleted) only the deleted ones, read-only. */
+export async function listUsers(actor: Actor | null, opts: { deleted?: boolean } = {}) {
 	requireAny(actor, 'admin.users');
 	const users = await db
 		.select({
@@ -22,9 +23,12 @@ export async function listUsers(actor: Actor | null) {
 			twoFactorEnabled: schema.user.twoFactorEnabled,
 			twoFactorRequired: schema.user.twoFactorRequired,
 			personId: schema.user.personId,
-			createdAt: schema.user.createdAt
+			createdAt: schema.user.createdAt,
+			deletedAt: schema.user.deletedAt,
+			deletedEmail: schema.user.deletedEmail
 		})
 		.from(schema.user)
+		.where(opts.deleted ? isNotNull(schema.user.deletedAt) : isNull(schema.user.deletedAt))
 		.orderBy(schema.user.name);
 	const roles = await db
 		.select({ userId: schema.userRole.userId, key: schema.role.key, name: schema.role.name })
@@ -106,7 +110,6 @@ export async function createUser(actor: Actor | null, input: z.infer<typeof user
 
 export const userUpdateSchema = z.object({
 	name: z.string().trim().min(1).max(120).optional(),
-	active: z.boolean().optional(),
 	roleKeys: z.array(z.string()).optional(),
 	personId: z.string().uuid().nullable().optional(),
 	twoFactorRequired: z.boolean().optional()
@@ -129,11 +132,11 @@ export async function updateUser(actor: Actor | null, id: string, input: z.infer
 	return db.transaction(async (tx) => {
 		const before = await snapshotUser(tx, id);
 		if (!before) error(404, 'User not found.');
+		await liveUser(tx, id);
 		await tx
 			.update(schema.user)
 			.set({
 				...(data.name !== undefined ? { name: data.name } : {}),
-				...(data.active !== undefined ? { active: data.active } : {}),
 				...(data.personId !== undefined ? { personId: data.personId } : {}),
 				...(data.twoFactorRequired !== undefined ? { twoFactorRequired: data.twoFactorRequired } : {}),
 				updatedAt: new Date()
@@ -145,12 +148,7 @@ export async function updateUser(actor: Actor | null, id: string, input: z.infer
 			if (roles.length) await tx.insert(schema.userRole).values(roles.map((r) => ({ userId: id, roleId: r.id, grantedBy: a.userId })));
 		}
 		// Never leave the church without someone who can manage users.
-		const [{ n }] = await tx.execute<{ n: number }>(sql`
-			select count(distinct u.id)::int as n from "user" u
-			join user_role ur on ur.user_id = u.id join role r on r.id = ur.role_id
-			where u.active and 'admin.users' = any(r.permissions)`).then((r) => r.rows);
-		if (n === 0) error(409, 'At least one active user must keep the Administrator role.');
-		if (data.active === false) await tx.delete(schema.session).where(eq(schema.session.userId, id));
+		await requireAnAdministrator(tx);
 		const after = await snapshotUser(tx, id);
 		await audit(tx, a, { action: 'update', entity: 'user', entityId: id, before, after });
 		return after;
@@ -167,7 +165,7 @@ function tokenHash(token: string) {
  */
 export async function createResetLink(actor: Actor | null, userId: string) {
 	const a = requireAny(actor, 'admin.users');
-	const [u] = await db.select().from(schema.user).where(eq(schema.user.id, userId));
+	const [u] = await db.select().from(schema.user).where(and(eq(schema.user.id, userId), isNull(schema.user.deletedAt)));
 	if (!u) error(404, 'User not found.');
 	const token = randomBytes(32).toString('base64url');
 	const expiresAt = new Date(Date.now() + RESET_HOURS * 3600 * 1000);
@@ -259,4 +257,150 @@ export async function bootstrapAdmin() {
 		await audit(tx, null, { action: 'create', entity: 'user', entityId: u.id, after: { id: u.id, email: u.email, roles: u.roles }, meta: { bootstrap: true } });
 	});
 	return true;
+}
+
+// ---------------------------------------------------------------------------
+// Disable, enable and delete
+// ---------------------------------------------------------------------------
+
+/** Audit rows that only record signing in, two-factor setup or their own settings: these alone don't count as having worked on anything. */
+const SIGN_IN_ACTIONS = ['sign_in', 'sign_in_failed', 'sign_out', 'two_factor_enabled', 'two_factor_disabled', 'password_reset'];
+
+/** The administrator check: never leave the church without an active user who can manage users. */
+async function requireAnAdministrator(q: Q) {
+	const [{ n }] = await q.execute<{ n: number }>(sql`
+		select count(distinct u.id)::int as n from "user" u
+		join user_role ur on ur.user_id = u.id join role r on r.id = ur.role_id
+		where u.active and u.deleted_at is null and 'admin.users' = any(r.permissions)`).then((r) => r.rows);
+	if (n === 0) error(409, 'At least one active user must keep the Administrator role.');
+}
+
+async function liveUser(q: Q, id: string) {
+	const [u] = await q.select().from(schema.user).where(and(eq(schema.user.id, id), isNull(schema.user.deletedAt)));
+	if (!u) error(404, 'User not found.');
+	return u;
+}
+
+/** Disable or enable: a disabled account can't sign in and its sessions end at once. It can be turned back on. */
+export async function setUserActive(actor: Actor | null, id: string, active: boolean) {
+	const a = requireAny(actor, 'admin.users');
+	if (id === a.userId) error(409, active ? 'You are already enabled.' : 'You cannot disable your own account.');
+	return db.transaction(async (tx) => {
+		const before = await snapshotUser(tx, id);
+		await liveUser(tx, id);
+		await tx.update(schema.user).set({ active, updatedAt: new Date() }).where(eq(schema.user.id, id));
+		await requireAnAdministrator(tx);
+		let sessionsEnded = 0;
+		if (!active) sessionsEnded = (await tx.delete(schema.session).where(eq(schema.session.userId, id)).returning({ id: schema.session.id })).length;
+		const after = await snapshotUser(tx, id);
+		await audit(tx, a, { action: active ? 'enable' : 'disable', entity: 'user', entityId: id, before, after, meta: active ? null : { sessionsEnded } });
+		return after;
+	});
+}
+
+/**
+ * What deleting a user would do. "remove": they never did anything (only their own sessions, sign-ins and
+ * settings), so the row goes. "keep_name": they did, so the account is wiped but their name stays on
+ * those records. Open follow-ups assigned to them must be handed to someone else (or unassigned) first.
+ */
+export async function deletionCheck(actor: Actor | null, id: string) {
+	requireAny(actor, 'admin.users');
+	const u = await liveUser(db, id);
+	const work = await db.execute<{ n: number }>(sql`
+		select count(*)::int as n from (
+			select distinct entity, entity_id from audit_log
+			where user_id = ${id} and action not in (${sql.join(SIGN_IN_ACTIONS.map((x) => sql`${x}`), sql`, `)})
+				and entity not in ('session', 'passkey', 'account', 'two_factor') and not (entity = 'user' and entity_id = ${id})
+		) x`);
+	// Columns that name a user without an audit row of their own (assignments, group leaders, counters).
+	const refs = await db.execute<{ n: number }>(sql`
+		select (
+			(select count(*) from person where follow_up_user_id = ${id}) +
+			(select count(*) from visit where assigned_to = ${id} or created_by = ${id} or workers @> ${JSON.stringify([{ userId: id }])}::jsonb) +
+			(select count(*) from group_member where user_id = ${id}) +
+			(select count(*) from group_attendance where recorded_by = ${id}) +
+			(select count(*) from giving_batch where opened_by = ${id} or closed_by = ${id} or second_counter_user_id = ${id}) +
+			(select count(*) from deposit where created_by = ${id} or deposited_by = ${id}) +
+			(select count(*) from statement_run where created_by = ${id}) +
+			(select count(*) from pastoral_note where author_user_id = ${id}) +
+			(select count(*) from saved_list where owner_user_id = ${id}) +
+			(select count(*) from import_run where user_id = ${id}) +
+			(select count(*) from person_tag where added_by = ${id}) +
+			(select count(*) from household_tag where added_by = ${id}) +
+			(select count(*) from user_role where granted_by = ${id}) +
+			(select count(*) from password_reset_token where created_by = ${id})
+		)::int as n`);
+	const followUps = await db.execute<{ id: string; first_name: string; last_name: string; preferred_name: string | null }>(sql`
+		select id, first_name, last_name, preferred_name from person where follow_up_user_id = ${id} and deleted_at is null order by last_name, first_name`);
+	const records = work.rows[0].n;
+	return {
+		id: u.id,
+		name: u.name,
+		kind: records === 0 && refs.rows[0].n === 0 ? ('remove' as const) : ('keep_name' as const),
+		records,
+		self: actor?.userId === id,
+		openFollowUps: followUps.rows.map((p) => ({ id: p.id, name: `${p.preferred_name ?? p.first_name} ${p.last_name}` }))
+	};
+}
+
+export const deleteUserSchema = z.object({
+	/** Who takes over their open follow-ups: another active user, or null to leave them unassigned. Required when there are any. */
+	followUpsTo: z.string().nullable().optional()
+});
+
+/**
+ * Deletes a user. Never-used accounts are removed with everything that belongs only to them. Anyone who
+ * worked on records is soft deleted: everything that could sign in is wiped, roles removed, the person
+ * link cleared and the email freed (kept in deleted_email for the record), and the name stays.
+ */
+export async function deleteUser(actor: Actor | null, id: string, input: unknown) {
+	const a = requireAny(actor, 'admin.users');
+	if (id === a.userId) error(409, 'You cannot delete your own account.');
+	const d = deleteUserSchema.parse(input ?? {});
+	const check = await deletionCheck(a, id);
+	if (check.openFollowUps.length && d.followUpsTo === undefined) error(409, `${check.name} has ${check.openFollowUps.length} open follow-up${check.openFollowUps.length === 1 ? '' : 's'}. Choose who takes them over, or leave them unassigned.`);
+	return db.transaction(async (tx) => {
+		const before = await snapshotUser(tx, id);
+		const u = await liveUser(tx, id);
+		if (check.openFollowUps.length) {
+			if (d.followUpsTo) {
+				if (d.followUpsTo === id) error(400, 'Choose someone else to take over the follow-ups.');
+				const [to] = await tx.select({ active: schema.user.active }).from(schema.user).where(and(eq(schema.user.id, d.followUpsTo), isNull(schema.user.deletedAt)));
+				if (!to?.active) error(400, 'Hand the follow-ups to an active user.');
+			}
+			for (const p of check.openFollowUps) {
+				const [pb] = await tx.select().from(schema.person).where(eq(schema.person.id, p.id));
+				const [pa] = await tx.update(schema.person).set({ followUpUserId: d.followUpsTo ?? null, updatedAt: new Date() }).where(eq(schema.person.id, p.id)).returning();
+				await audit(tx, a, { action: 'update', entity: 'person', entityId: p.id, before: pb, after: pa, meta: { reason: 'follow-up reassigned before deleting a user', fromUserId: id } });
+			}
+		}
+		const counts = {
+			sessions: (await tx.select({ n: sql<number>`count(*)::int` }).from(schema.session).where(eq(schema.session.userId, id)))[0].n,
+			passkeys: (await tx.select({ n: sql<number>`count(*)::int` }).from(schema.passkey).where(eq(schema.passkey.userId, id)))[0].n,
+			google: (await tx.select({ n: sql<number>`count(*)::int` }).from(schema.account).where(and(eq(schema.account.userId, id), eq(schema.account.providerId, 'google'))))[0].n > 0,
+			password: (await tx.select({ n: sql<number>`count(*)::int` }).from(schema.account).where(and(eq(schema.account.userId, id), eq(schema.account.providerId, 'credential'))))[0].n > 0,
+			twoFactor: (await tx.select({ n: sql<number>`count(*)::int` }).from(schema.twoFactor).where(eq(schema.twoFactor.userId, id)))[0].n > 0,
+			resetTokens: (await tx.select({ n: sql<number>`count(*)::int` }).from(schema.passwordResetToken).where(eq(schema.passwordResetToken.userId, id)))[0].n,
+			roles: before?.roles ?? [],
+			personId: u.personId
+		};
+		if (check.kind === 'remove') {
+			// Sessions, sign-in methods, two-factor, passkeys, reset tokens and roles go with the row (on delete cascade).
+			await tx.delete(schema.user).where(eq(schema.user.id, id));
+		} else {
+			await tx.delete(schema.session).where(eq(schema.session.userId, id));
+			await tx.delete(schema.account).where(eq(schema.account.userId, id));
+			await tx.delete(schema.twoFactor).where(eq(schema.twoFactor.userId, id));
+			await tx.delete(schema.passkey).where(eq(schema.passkey.userId, id));
+			await tx.delete(schema.passwordResetToken).where(eq(schema.passwordResetToken.userId, id));
+			await tx.delete(schema.userRole).where(eq(schema.userRole.userId, id));
+			await tx
+				.update(schema.user)
+				.set({ deletedAt: new Date(), active: false, deletedEmail: u.email, email: `deleted-${id}@deleted.invalid`, personId: null, twoFactorEnabled: false, googleAllowed: false, image: null, updatedAt: new Date() })
+				.where(eq(schema.user.id, id));
+		}
+		await requireAnAdministrator(tx);
+		await audit(tx, a, { action: 'delete', entity: 'user', entityId: id, before, after: check.kind === 'remove' ? null : { name: u.name, deleted: true }, meta: { kind: check.kind, records: check.records, wiped: counts, followUpsTo: check.openFollowUps.length ? (d.followUpsTo ?? null) : undefined } });
+		return { ok: true, kind: check.kind };
+	});
 }

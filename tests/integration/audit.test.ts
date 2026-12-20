@@ -240,6 +240,9 @@ describe('audit log: one row per change', () => {
 		const u = await step('/api/v1/users', 'administrator', 'POST', '/api/v1/users', { name: 'Audit User', email, password: 'audit-password-1', roleKeys: ['deacon'] }, { entity: 'user', action: 'create', after: { email, roles: ['deacon'] } });
 		await step('/api/v1/users/[id]', 'administrator', 'PATCH', `/api/v1/users/${u.user.id}`, { roleKeys: ['deacon', 'clerk'] }, { entity: 'user', action: 'update', before: { roles: ['deacon'] }, after: { roles: ['clerk', 'deacon'] } });
 		await step('/api/v1/users/[id]/reset-link', 'administrator', 'POST', `/api/v1/users/${u.user.id}/reset-link`, undefined, { entity: 'user', action: 'password_reset_link', entityId: u.user.id });
+		await step('/api/v1/users/[id]/disable', 'administrator', 'POST', `/api/v1/users/${u.user.id}/disable`, undefined, { entity: 'user', action: 'disable', entityId: u.user.id, after: { active: false } }, { status: 200 });
+		await step('/api/v1/users/[id]/enable', 'administrator', 'POST', `/api/v1/users/${u.user.id}/enable`, undefined, { entity: 'user', action: 'enable', entityId: u.user.id, after: { active: true } }, { status: 200 });
+		await step('/api/v1/users/[id]', 'administrator', 'DELETE', `/api/v1/users/${u.user.id}`, undefined, { entity: 'user', action: 'delete', entityId: u.user.id });
 		const r = await step('/api/v1/roles', 'administrator', 'POST', '/api/v1/roles', { name: 'Audit role ' + fake('r'), cloneFrom: 'deacon' }, { entity: 'role', action: 'create', after: { clonedFrom: 'deacon' } });
 		await step('/api/v1/roles/[id]', 'administrator', 'PATCH', `/api/v1/roles/${r.id}`, { idleTimeoutMinutes: 60 }, { entity: 'role', action: 'update', before: { idleTimeoutMinutes: 120 }, after: { idleTimeoutMinutes: 60 } });
 		await step('/api/v1/roles/[id]', 'administrator', 'DELETE', `/api/v1/roles/${r.id}`, undefined, { entity: 'role', action: 'delete', after: null });

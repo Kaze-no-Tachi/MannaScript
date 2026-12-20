@@ -164,3 +164,13 @@ Not done here, to do by hand:
 | 3 | Add an existing person to a household: "Add a person" on the household page opens a dialog (someone already in MannaScript, by type-ahead name search showing household and status; or someone new, the add-person form); relationship to the head (spouse, child, parent, other) sets the household role and records the family link with the head; "Moves Benjamin from the Demoford household. That household keeps its history."; keep or archive a household the move leaves empty; same move as the person page, whose "Move to another household" now has a type-ahead household search with "Start a new household" | Done |
 
 **Demo fixes: left out.** No Playwright test for the new dialogs (the prompt asked for API-level tests; the dialogs are covered by the visitation and polish screenshots later). "Archive" a household is the existing soft delete, so an archived household disappears from lists the same way a removed one does; there is no separate archived view. The API keeps an emptied household unless asked to archive it (see DECISIONS).
+
+## Removing users (prompts/delete-users.md)
+
+| # | Part | Status |
+| --- | --- | --- |
+| 1 | Disable and Enable as explicit actions on the user's row and in the edit dialog (the "Can sign in" checkbox is gone); sessions end at once on Disable; one audit row each (`disable`, `enable`) | Done |
+| 2 | Delete: a user who never did anything (only their own sign-ins, two-factor setup and settings) is removed with everything that belongs only to them; anyone else is soft deleted (`deleted_at`): password, two-factor, passkeys, Google link, sessions and reset tokens wiped, roles removed, person link cleared, email freed, name kept on their history; hidden from Users, pickers and assignment lists, listed read-only under "Show deleted"; the confirmation names the person and the kind of delete ("Their name stays on the 42 records they worked on") | Done |
+| 3 | Guards: admin.users only; no disabling or deleting yourself; at least one active administrator; open follow-ups must be handed to another active user or left unassigned first | Done |
+| 4 | Audit: one row per disable, enable and delete, recording what was wiped (counts and flags, never the secrets) | Done |
+

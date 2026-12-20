@@ -28,7 +28,9 @@ export type AuditAction =
 	| 'reopen'
 	| 'sign_off'
 	| 'email'
-	| 'void';
+	| 'void'
+	| 'disable'
+	| 'enable';
 
 /** Entities whose audit rows carry giving data. */
 export const GIVING_ENTITIES = ['giving_unit', 'envelope_assignment', 'fund', 'contribution', 'import:giving', 'giving_batch', 'batch_entry', 'statement_run', 'faith_promise', 'direct_gift', 'statement', 'deposit'];
