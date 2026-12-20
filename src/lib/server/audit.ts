@@ -36,7 +36,7 @@ export type AuditAction =
 	| 'mcp';
 
 /** Entities whose audit rows carry giving data. */
-export const GIVING_ENTITIES = ['mcp:giving', 'giving_unit', 'envelope_assignment', 'fund', 'contribution', 'import:giving', 'giving_batch', 'batch_entry', 'statement_run', 'faith_promise', 'direct_gift', 'statement', 'deposit'];
+export const GIVING_ENTITIES = ['report:giving', 'mcp:giving', 'giving_unit', 'envelope_assignment', 'fund', 'contribution', 'import:giving', 'giving_batch', 'batch_entry', 'statement_run', 'faith_promise', 'direct_gift', 'statement', 'deposit'];
 /**
  * Rows of shared entity types (settings, printed PDFs) that carry giving data, by entity id: the giving,
  * deposit and statement settings, and deposit, receipt and statement PDFs.

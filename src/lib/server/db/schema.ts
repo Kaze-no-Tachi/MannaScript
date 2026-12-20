@@ -1190,3 +1190,43 @@ export const passLogin = pgTable(
 	},
 	(t) => [index().on(t.personId), index().on(t.sentTo, t.createdAt), index().on(t.requestIp, t.createdAt)]
 );
+
+// ---------------------------------------------------------------------------
+// Custom reports (reports.md): a saved report definition, run fresh each time for whoever opens it
+// ---------------------------------------------------------------------------
+
+/**
+ * A custom report. Filters are the same JSON the list filter bar uses (saved_list.filters), plus relative
+ * dates; columns, grouping and sort name only whitelisted fields of the subject. Permissions are checked
+ * column by column every time it runs, for whoever runs it. Soft-deleted.
+ */
+export const report = pgTable(
+	'report',
+	{
+		id: uuid().primaryKey().defaultRandom(),
+		name: text().notNull(),
+		description: text(),
+		/** Deleting the user deletes their reports (and so unshares them). */
+		ownerUserId: text()
+			.notNull()
+			.references(() => user.id, { onDelete: 'cascade' }),
+		/** people | households | gifts | visits | spiritual | attendance */
+		subject: text().notNull(),
+		filters: jsonb().notNull().default({}),
+		/** Column keys in order. */
+		columns: text().array().notNull(),
+		/** A column key to group by (with counts and sums), or null. */
+		groupBy: text(),
+		/** { key, dir } or null for the subject's default order. */
+		sort: jsonb(),
+		/** Role keys it is shared with: those roles see it under Church reports. */
+		sharedRoles: text().array().notNull().default(sql`'{}'::text[]`),
+		createdAt: created(),
+		updatedAt: updated(),
+		deletedAt: ts()
+	},
+	(t) => [
+		index().on(t.ownerUserId),
+		check('report_subject', sql`${t.subject} in ('people','households','gifts','visits','spiritual','attendance')`)
+	]
+);
