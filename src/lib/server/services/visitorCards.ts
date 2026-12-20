@@ -63,7 +63,8 @@ export interface CardData {
 	invitedBy: string | null;
 	reason: string;
 	assignment: string | null;
-	lastVisit: { date: string; workers: string; outcomes: string } | null;
+	/** The last visit; its note shows in My visits only (never on paper or on a visit link). */
+	lastVisit: { date: string; workers: string; outcomes: string; note: string | null } | null;
 	assignedTo: string | null;
 	notes: string | null;
 	spiritual: string | null;
@@ -115,8 +116,8 @@ export async function cardData(actor: Actor | null, personIds: string[]): Promis
 			.filter((r) => r.householdId === p.householdId && p.householdId)
 			.sort((x, y) => roleOrder(x.householdRole) - roleOrder(y.householdRole) || (x.birthDate ?? '').localeCompare(y.birthDate ?? ''))
 			.map((r) => ({ name: `${r.preferredName ?? r.firstName} ${r.lastName}`, age: age(r.birthDate, on) }));
-		const visits = await db.execute<{ visit_date: string; workers: { name?: string }[]; outcomes: string[]; assurance: boolean | null }>(sql`
-			select visit_date, workers, outcomes, assurance from visit
+		const visits = await db.execute<{ visit_date: string; workers: { name?: string }[]; outcomes: string[]; assurance: boolean | null; note: string | null }>(sql`
+			select visit_date, workers, outcomes, assurance, note from visit
 			where deleted_at is null and (person_id = ${id} or (person_id is null and household_id = ${p.householdId}))
 			order by visit_date desc, created_at desc limit 1`);
 		const lv = visits.rows[0];
@@ -146,7 +147,8 @@ export async function cardData(actor: Actor | null, personIds: string[]): Promis
 				? {
 						date: lv.visit_date,
 						workers: (lv.workers ?? []).map((w) => w.name).filter(Boolean).join(', '),
-						outcomes: [...(lv.outcomes ?? []).map((o) => OUTCOME_LABEL[o as Outcome] ?? o), ...(lv.assurance ? ['Assurance'] : [])].join(', ')
+						outcomes: [...(lv.outcomes ?? []).map((o) => OUTCOME_LABEL[o as Outcome] ?? o), ...(lv.assurance ? ['Assurance'] : [])].join(', '),
+						note: lv.note
 					}
 				: null,
 			assignedTo: userName.get(p.followUpPersonId ?? p.followUpTeamId ?? '') ?? null,

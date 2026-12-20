@@ -60,6 +60,7 @@ export const NAV_TREE: NavEntry[] = [
 		icon: 'walk',
 		blurb: 'Visits, follow-up and visitation night',
 		links: [
+			{ href: '/visits/mine', label: 'My visits', icon: 'walk', any: ['visitation.log'], blurb: 'Your stops and your team’s, on your phone' },
 			{ href: '/visitation/follow-up', label: 'Visits and follow-up', icon: 'list', any: ['people.view'], blurb: 'Your follow-ups, overdue visits and visitors not contacted', count: 'followUp', countText: 'overdue' },
 			{ href: '/visitors/sheet', label: 'Visitation night sheet', icon: 'doc', any: ['visitation.log'], blurb: 'A printable list for one team or one area' }
 		]

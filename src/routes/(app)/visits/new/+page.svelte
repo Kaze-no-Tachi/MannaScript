@@ -29,6 +29,8 @@
 	const workerName = (id: string) => data.pickers.workers.find((w) => w.id === id)?.name ?? '';
 	let otherWorker = $state('');
 	let assurance = $state(true);
+	/** Done for now: the visit closes the follow-up (no next step, nobody assigned). */
+	let done = $state(false);
 	let error = $state('');
 	let err: unknown = $state(null);
 	let saving = $state(false);
@@ -66,9 +68,9 @@
 				workers: [...(meAsUser ? [{ userId: data.me.id }] : []), ...workers.map((personId) => ({ personId })), ...(otherWorker.trim() ? [{ name: otherWorker.trim() }] : [])],
 				source: s('source'),
 				note: s('note'),
-				nextStep: s('nextStep'),
-				nextStepDue: s('nextStepDue'),
-				assignee: s('assignee'),
+				nextStep: done ? '' : s('nextStep'),
+				nextStepDue: done ? '' : s('nextStepDue'),
+				assignee: done ? '' : s('assignee'),
 				savedPlace: s('savedPlace'),
 				ledBy: s('ledBy'),
 				assurance: person.alreadySaved && saved ? assurance : undefined
@@ -154,7 +156,8 @@
 		<div class="field big"><label for="note">Note</label><textarea id="note" name="note" rows="3"></textarea></div>
 		<fieldset>
 			<legend>Next step</legend>
-			<div class="form-grid">
+			<label class="tick" class:on={done} style="margin-bottom: 10px"><input type="checkbox" bind:checked={done} /> Done for now: no next step</label>
+			<div class="form-grid" hidden={done}>
 				<div class="field big"><label for="nextStep">What next</label><input id="nextStep" name="nextStep" value={person.followUpStep ?? ''} placeholder="for example Call before Sunday" /></div>
 				<div class="field big"><label for="nextStepDue">By</label><input id="nextStepDue" name="nextStepDue" type="date" value={person.followUpDue ?? ''} /></div>
 				<div class="field big"><label for="assignee">Who follows up</label><AssigneeSelect id="assignee" value={person.assignee ?? (data.me.personId ? `person:${data.me.personId}` : '')} pickers={data.pickers} nobody="Nobody yet" /></div>

@@ -268,9 +268,12 @@ interface Page {
 	scoped?: boolean;
 	/** Statuses that count as refused for this page (default 403, plus 404 when scoped). */
 	deniedAs?: number[];
+	/** Statuses that count as opened (default 200). */
+	okAs?: number[];
 }
 const PAGES: Page[] = [
-	{ route: '/', path: () => '/', any: 'signedIn' },
+	// The Visitation team alone lands on My visits (303 from the dashboard).
+	{ route: '/', path: () => '/', any: 'signedIn', okAs: [200, 303] },
 	{ route: '/settings', path: () => '/settings', any: 'signedIn' },
 	{ route: '/settings/account', path: () => '/settings/account', any: 'signedIn' },
 	{ route: '/people', path: () => '/people', any: ['people.view', 'people.class', 'people.names'] },
@@ -285,6 +288,7 @@ const PAGES: Page[] = [
 	{ route: '/visitors', path: () => '/visitors', any: ['people.view', 'people.class'] },
 	{ route: '/visitors/sheet', path: () => '/visitors/sheet', any: ['visitation.log'] },
 	{ route: '/visits/new', path: (f) => `/visits/new?person=${f.visitor}`, any: ['visitation.log'] },
+	{ route: '/visits/mine', path: () => '/visits/mine', any: ['visitation.log'] },
 	{ route: '/members/[id]/history', path: (f) => `/members/${f.person}/history`, any: peopleView, scoped: true },
 	{ route: '/households', path: () => '/households', any: peopleView },
 	{ route: '/households/[id]', path: (f) => `/households/${f.household}`, any: peopleView },
@@ -389,7 +393,7 @@ describe('permission matrix: pages', () => {
 				const res = await clients[role].fetch(p.path(fx), { headers: { accept: 'text/html' } });
 				await res.arrayBuffer();
 				const allow = expected(role, p);
-				if (allow) expect(res.status, `${role} should open ${p.route}`).toBe(200);
+				if (allow) expect(p.okAs ?? [200], `${role} should open ${p.route} (got ${res.status})`).toContain(res.status);
 				else expect(p.deniedAs ?? (p.scoped ? [403, 404] : [403]), `${role} should be refused page ${p.route} (got ${res.status})`).toContain(res.status);
 			}
 		});

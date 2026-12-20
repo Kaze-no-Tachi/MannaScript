@@ -12,7 +12,7 @@ beforeAll(async () => {
 	const v = await as('visitation');
 	await makePerson({ lastName: last, nonMemberStatus: 'visitor', firstVisitDate: '2026-01-04' });
 	const s = await makePerson({ lastName: last, nonMemberStatus: 'visitor', firstVisitDate: '2026-11-01' });
-	await v.post('/api/v1/visits', { personId: s.id, outcomes: ['saved'], assignee: `person:${await personOf('visitation')}`, nextStep: 'Baptism talk', nextStepDue: '2026-01-01' });
+	await v.post('/api/v1/visits', { personId: s.id, outcomes: ['saved'], assignee: `person:${await personOf('pastor')}`, nextStep: 'Baptism talk', nextStepDue: '2026-01-01' });
 });
 
 afterAll(async () => {
@@ -21,7 +21,8 @@ afterAll(async () => {
 
 describe('dashboard follow-up cards', () => {
 	it('show counts equal to the Visitors lists they link to', async () => {
-		for (const role of ['visitation', 'clerk'] as const) {
+		// The Visitation team alone lands on My visits, so the pastor stands in for someone with assignments.
+		for (const role of ['pastor', 'clerk'] as const) {
 			const c = await as(role);
 			const html = await (await c.fetch('/', { headers: { accept: 'text/html' } })).text();
 			const stale = (await c.get('/api/v1/visitors?filter=stale')).body.length;

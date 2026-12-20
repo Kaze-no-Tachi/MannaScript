@@ -1,3 +1,4 @@
+import { redirect } from '@sveltejs/kit';
 import { twoFactorRisk } from '$lib/server/services/settings';
 import { can } from '$lib/server/actor';
 import { birthdaysAndAnniversaries, churchRoll, recentChanges } from '$lib/server/services/reports';
@@ -7,6 +8,8 @@ import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals }) => {
 	const a = locals.actor;
+	// Someone whose only role is the Visitation team starts on My visits.
+	if (a && a.roleKeys.length === 1 && a.roleKeys[0] === 'visitation') redirect(303, '/visits/mine');
 	const people = can(a, 'people.view');
 	const month = new Date().getMonth() + 1;
 	let giving: { units: number; totalCents: number } | null = null;
