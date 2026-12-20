@@ -32,7 +32,9 @@ export default defineConfig({
 			DEMO_PASSWORD: 'demo-password-1',
 			JOBS_ENABLED: 'false',
 			DATA_DIR: '/tmp/ms-e2e-data',
-			BACKUP_DIR: '/tmp/ms-e2e-backups'
+			BACKUP_DIR: '/tmp/ms-e2e-backups',
+			// Email to a mail server named *.test is written here instead of sent (see src/lib/server/mail.ts).
+			MAIL_CAPTURE_DIR: '/tmp/ms-e2e-mail'
 		}
 	}
 });

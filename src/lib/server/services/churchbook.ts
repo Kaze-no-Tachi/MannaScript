@@ -11,6 +11,7 @@ import { audit } from '../audit';
 import { can, requireAny, requirePersonVisible, type Actor } from '../actor';
 import { optDate, optText, isoDate } from './common';
 import { EVENT_LABEL } from '#lib/churchbook';
+import { revokePassesIfGone } from '../pass/revoke';
 
 // ---------------------------------------------------------------------------
 // Membership events
@@ -77,6 +78,8 @@ export async function createEvent(actor: Actor | null, personId: string, input: 
 		const [row] = await tx.insert(schema.membershipEvent).values({ ...data, personId }).returning();
 		await validateTimeline(tx, personId);
 		await audit(tx, a, { action: 'create', entity: 'membership_event', entityId: row.id, after: row, meta: { personId, label: EVENT_LABEL[row.type] } });
+		// Dismissed or died: their pass, if any, stops.
+		await revokePassesIfGone(tx, a, personId);
 		return row;
 	});
 }
@@ -90,6 +93,7 @@ export async function updateEvent(actor: Actor | null, id: string, input: unknow
 		const [after] = await tx.update(schema.membershipEvent).set({ ...data, updatedAt: new Date() }).where(eq(schema.membershipEvent.id, id)).returning();
 		await validateTimeline(tx, before.personId);
 		await audit(tx, a, { action: 'update', entity: 'membership_event', entityId: id, before, after, meta: { personId: before.personId } });
+		await revokePassesIfGone(tx, a, before.personId);
 		return after;
 	});
 }
@@ -102,6 +106,7 @@ export async function deleteEvent(actor: Actor | null, id: string) {
 		const [after] = await tx.update(schema.membershipEvent).set({ deletedAt: new Date() }).where(eq(schema.membershipEvent.id, id)).returning();
 		await validateTimeline(tx, before.personId);
 		await audit(tx, a, { action: 'delete', entity: 'membership_event', entityId: id, before, after, meta: { personId: before.personId } });
+		await revokePassesIfGone(tx, a, before.personId);
 		return { ok: true };
 	});
 }
@@ -336,6 +341,7 @@ export async function recordEvent(actor: Actor | null, personId: string, input: 
 		await validateTimeline(tx, personId);
 		await audit(tx, a, { action: 'create', entity: 'membership_event', entityId: event.id, after: event, meta: { personId, label: EVENT_LABEL[event.type] } });
 		out.event = event;
+		await revokePassesIfGone(tx, a, personId);
 
 		if (d.kind === 'received_experience_baptism') {
 			if (!spiritualOk) {

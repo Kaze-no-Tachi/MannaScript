@@ -54,6 +54,10 @@ Any MCP client: send `Authorization: Bearer <token>` with each request to `/mcp`
 - **Anyone's (administrators):** Settings › Users › edit the person › Connected apps.
 - Disabling or deleting a user ends all of their apps and tokens. Enabling the account again does not bring them back.
 
+## Passes are not MCP credentials
+
+Ushers' and teachers' passes (a phone signed in by an emailed link, see docs/SECURITY.md) never open MCP: `/mcp` refuses a pass device token like any unknown token, and no MCP tool creates, lists or revokes passes or pass devices.
+
 ## The audit log
 
 Every tool call writes one audit row: the user, "(app name)" after their name, the tool, and the record ids it touched (never the answer itself). Calls refused for permissions, scope or rate limits are recorded too. Calls that read giving are hidden from people who cannot see giving, like other giving rows.

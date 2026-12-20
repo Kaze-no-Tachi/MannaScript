@@ -31,9 +31,10 @@ export const handle: Handle = async ({ event, resolve }) => {
 	}
 	event.locals.ip = await realClientIp({ socket, header: (n) => event.request.headers.get(n) });
 
-	// Visit links: no sign-in, so they are rate limited per address, and guessing tokens soon gets 429.
-	const isLink = path.startsWith('/v/');
-	if (isLink && linkRequestLimited(event.locals.ip)) {
+	// Visit links and passes: no sign-in, so they are rate limited per address, and guessing tokens soon gets 429.
+	const isPass = path === '/pass' || path.startsWith('/pass/');
+	const isLink = path.startsWith('/v/') || isPass;
+	if (isLink && linkRequestLimited(event.locals.ip, Date.now(), isPass ? 'pass' : 'v')) {
 		return new Response('Too many tries. Wait a few minutes and open the link again.', {
 			status: 429,
 			headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Retry-After': '600', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow', 'Referrer-Policy': 'no-referrer' }
@@ -98,7 +99,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 	response.headers.set('X-Frame-Options', 'DENY');
 	response.headers.set('Referrer-Policy', isLink ? 'no-referrer' : 'same-origin');
 	if (isLink) {
-		// A visit link page: never indexed, never cached, never sent on as a referrer.
+		// A visit link or pass page: never indexed, never cached, never sent on as a referrer.
 		response.headers.set('X-Robots-Tag', 'noindex, nofollow');
 		response.headers.set('Cache-Control', 'no-store');
 	}

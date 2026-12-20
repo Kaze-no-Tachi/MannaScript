@@ -9,6 +9,7 @@ import { splitTagSearch, parseTagParam } from '#lib/tags';
 import { tagFilterSql, tagsFor } from './tags';
 import { STATUS_GROUPS, baptismStatusSql, defined, isoDate, optDate, optText, reqText, statusSql, today, type PersonStatus } from './common';
 import { parseQuery, personMatchSql, personRankSql } from './search';
+import { revokePassesIfGone } from '../pass/revoke';
 
 // ---------------------------------------------------------------------------
 // Input
@@ -394,6 +395,8 @@ export async function updatePerson(actor: Actor | null, id: string, input: unkno
 				.where(and(eq(schema.householdHistory.personId, id), isNull(schema.householdHistory.endDate)));
 		}
 		await audit(tx, a, { action: 'update', entity: 'person', entityId: id, before, after });
+		// Died, or no longer a member or attender: their pass, if any, stops.
+		await revokePassesIfGone(tx, a, id);
 		return after;
 	});
 }
@@ -405,6 +408,7 @@ export async function deletePerson(actor: Actor | null, id: string) {
 		const before = await loadPerson(tx, id);
 		const [after] = await tx.update(schema.person).set({ deletedAt: new Date() }).where(eq(schema.person.id, id)).returning();
 		await audit(tx, a, { action: 'delete', entity: 'person', entityId: id, before, after });
+		await revokePassesIfGone(tx, a, id);
 		return { ok: true };
 	});
 }
