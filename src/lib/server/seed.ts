@@ -8,6 +8,8 @@ import { audit } from './audit';
 import { config } from './config';
 import { insertUser } from './services/users';
 import { churchSettingsSchema } from './services/settings';
+import { lastSundays, schoolYearOf } from '#lib/sundaySchool';
+import { isAssignableSql } from './services/workers';
 
 /** Small deterministic random generator so every demo install looks the same. */
 function rng(seed: number) {
@@ -221,10 +223,8 @@ async function seedDemo(tx: Tx) {
 	const promises = units.flatMap((u, k) => (k % 4 === 0 ? [{ givingUnitId: u.id, year: 2026, amountCents: 120000, notes: '$100 a month' }] : k % 4 === 2 && k < 12 ? [{ givingUnitId: u.id, year: 2026, amountCents: 60000 }] : []));
 	if (promises.length) await tx.insert(schema.faithPromise).values(promises);
 
-	// Groups: a Sunday school class for the demo teacher, a ministry and a committee.
-	const [cls] = await tx.insert(schema.group).values({ name: 'Junior boys and girls (sample)', kind: 'class', takesAttendance: true, meetingDay: 'Sunday', meetingTime: '10:00 a.m.' }).returning();
-	const kids = people.filter((p) => p.role === 'child').slice(0, 6);
-	if (kids.length) await tx.insert(schema.groupMember).values(kids.map((k) => ({ groupId: cls.id, personId: k.id, role: 'member', joinedOn: '2026-01-04' })));
+	// Groups: a Sunday school class for the demo teacher (more classes below), a ministry and a committee.
+	const [cls] = await tx.insert(schema.group).values({ name: 'Junior boys and girls (sample)', kind: 'class', takesAttendance: true, meetingDay: 'Sunday', meetingTime: '9:45 a.m.', room: 'Room 4' }).returning();
 	const adults = people.filter((p) => p.role === 'head' || p.role === 'spouse');
 	const [choir] = await tx.insert(schema.group).values({ name: 'Adult choir (sample)', kind: 'ministry', description: 'Sings at the Sunday morning service.', meetingDay: 'Wednesday', meetingTime: '6:30 p.m.' }).returning();
 	await tx.insert(schema.groupMember).values(adults.slice(0, 9).map((a, i) => ({ groupId: choir.id, personId: a.id, role: i === 0 ? 'leader' : 'member', joinedOn: '2025-09-07' })));
@@ -250,6 +250,8 @@ async function seedDemo(tx: Tx) {
 		const u = await insertUser(tx, { name, email, password: config.demoPassword, roleKeys: [role] }, null);
 		if (role === 'teacher') await tx.insert(schema.groupMember).values({ groupId: cls.id, userId: u.id, role: 'leader' });
 	}
+	await seedSundaySchool(tx, r, cls.id, people, adults);
+
 	// Visitation: some visitors and attenders visited, a few saved, a few follow-ups overdue, some never contacted.
 	const userId = async (email: string) => (await tx.execute<{ id: string }>(sql`select id from "user" where email = ${email}`)).rows[0]?.id ?? null;
 	const soulWinner = await userId('visitation@example.org');
@@ -305,4 +307,90 @@ async function seedDemo(tx: Tx) {
 	if (firstHead) await tx.insert(schema.pastoralNote).values({ personId: firstHead.id, body: 'Sample note: visited in the hospital; recovering well.' });
 
 	await audit(tx, null, { action: 'import', entity: 'seed', meta: { demo: true, people: people.length, households: households.length, gifts: gifts.length } });
+}
+
+/**
+ * Sunday school: every default department (the migration adds them), a class for each children's and youth
+ * department with the children placed by age and grade, a Men's and a Ladies class, teachers, and the last
+ * eight Sundays of reports. One junior has missed the last three Sundays (for "Missing lately"), and the
+ * Teens have not reported the latest Sunday yet.
+ */
+async function seedSundaySchool(tx: Tx, r: () => number, juniorsId: string, people: { id: string; role: string; gender: string; birthYear: number; status: string }[], adults: { id: string; gender: string }[]) {
+	const between = (a: number, b: number) => a + Math.floor(r() * (b - a + 1));
+	const deps = Object.fromEntries((await tx.select().from(schema.ssDepartment)).map((d) => [d.name, d.id]));
+	const now = new Date();
+	const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+	const schoolYear = schoolYearOf(todayIso);
+	await tx.update(schema.group).set({ departmentId: deps.Juniors ?? null }).where(eq(schema.group.id, juniorsId));
+	const mk = async (name: string, dep: string, room: string) => (await tx.insert(schema.group).values({ name, kind: 'class', takesAttendance: true, meetingDay: 'Sunday', meetingTime: '9:45 a.m.', departmentId: deps[dep] ?? null, room }).returning())[0].id;
+	const cls = {
+		nursery: await mk('Nursery (sample)', 'Nursery', 'Nursery'),
+		beginners: await mk('Beginners (sample)', 'Beginners', 'Room 2'),
+		primary: await mk('Primary (sample)', 'Primary', 'Room 3'),
+		juniors: juniorsId,
+		teens: await mk('Teens (sample)', 'Teens', 'Youth room'),
+		men: await mk("Men's class (sample)", 'Adults', 'Fellowship hall'),
+		ladies: await mk('Ladies class (sample)', 'Adults', 'Room 6')
+	};
+	const students: Record<keyof typeof cls, string[]> = { nursery: [], beginners: [], primary: [], juniors: [], teens: [], men: [], ladies: [] };
+	for (const p of people.filter((x) => x.role === 'child')) {
+		const grade = schoolYear - p.birthYear - 5;
+		const age = schoolYear - p.birthYear;
+		if (grade > 12) continue;
+		if (grade >= 0) await tx.update(schema.person).set({ schoolGrade: grade, schoolGradeYear: schoolYear }).where(eq(schema.person.id, p.id));
+		const where = grade >= 7 ? 'teens' : grade >= 4 ? 'juniors' : grade >= 1 ? 'primary' : age >= 4 ? 'beginners' : 'nursery';
+		students[where].push(p.id);
+	}
+	// Teachers are adults on the roll (or attenders), living; the rest of the adults choose a class (or none).
+	const living = new Set((await tx.execute<{ id: string }>(sql`select p.id from person p where ${isAssignableSql()}`)).rows.map((x) => x.id));
+	const men = adults.filter((a) => a.gender === 'male' && living.has(a.id));
+	const women = adults.filter((a) => a.gender === 'female' && living.has(a.id));
+	const teachers: [keyof typeof cls, string, 'leader' | 'assistant'][] = [
+		['nursery', women[0]?.id, 'leader'],
+		['nursery', women[1]?.id, 'assistant'],
+		['beginners', women[2]?.id, 'leader'],
+		['primary', women[3]?.id, 'leader'],
+		['juniors', men[1]?.id, 'assistant'],
+		['teens', men[2]?.id, 'leader'],
+		['men', men[0]?.id, 'leader'],
+		['ladies', women[4]?.id, 'leader']
+	].filter((t): t is [keyof typeof cls, string, 'leader' | 'assistant'] => Boolean(t[1]));
+	const teaching = new Set(teachers.map((t) => t[1]));
+	students.men = men.filter((m) => !teaching.has(m.id)).slice(0, 9).map((m) => m.id);
+	students.ladies = women.filter((w) => !teaching.has(w.id)).slice(0, 10).map((w) => w.id);
+	await tx.insert(schema.groupMember).values(teachers.map(([k, personId, role]) => ({ groupId: cls[k], personId, role, joinedOn: '2025-09-07' })));
+	const rows = (Object.keys(cls) as (keyof typeof cls)[]).flatMap((k) => students[k].map((personId) => ({ groupId: cls[k], personId, role: 'member', joinedOn: '2026-01-04' })));
+	if (rows.length) await tx.insert(schema.groupMember).values(rows);
+
+	// Eight Sundays of reports, entered by the teacher (or the superintendent for classes whose teacher has no account).
+	const userIdOf = async (email: string) => (await tx.execute<{ id: string }>(sql`select id from "user" where email = ${email}`)).rows[0]?.id ?? null;
+	const teacherUser = await userIdOf('teacher@example.org');
+	const superUser = await userIdOf('superintendent@example.org');
+	const sundays = lastSundays(todayIso, 8);
+	const latest = sundays[sundays.length - 1];
+	const missing = students.juniors[0];
+	const attendance: (typeof schema.groupAttendance.$inferInsert)[] = [];
+	const reports: (typeof schema.ssReport.$inferInsert)[] = [];
+	for (const k of Object.keys(cls) as (keyof typeof cls)[]) {
+		const ids = students[k];
+		if (!ids.length) continue;
+		const adult = k === 'men' || k === 'ladies';
+		for (const [w, d] of sundays.entries()) {
+			if (k === 'teens' && d === latest) continue;
+			const here = ids.filter((id) => !(id === missing && w >= sundays.length - 3) && r() < (adult ? 0.8 : 0.75));
+			for (const id of ids) attendance.push({ groupId: cls[k], personId: id, meetingDate: d, present: here.includes(id), recordedBy: k === 'juniors' ? teacherUser : superUser });
+			reports.push({
+				groupId: cls[k],
+				reportDate: d,
+				enrolled: ids.length,
+				present: here.length,
+				visitors: 0,
+				bibles: k === 'nursery' ? null : Math.max(0, here.length - between(0, 2)),
+				offeringCents: k === 'nursery' ? null : here.length * between(adult ? 300 : 50, adult ? 800 : 200),
+				submittedBy: k === 'juniors' ? teacherUser : superUser
+			});
+		}
+	}
+	if (attendance.length) await tx.insert(schema.groupAttendance).values(attendance);
+	if (reports.length) await tx.insert(schema.ssReport).values(reports);
 }

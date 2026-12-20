@@ -217,12 +217,20 @@ Giving is recorded by envelope ID in balanced batches, and every gift belongs to
 
 Sunday school ships in phase 2 because it depends on a clean people list; the other modules follow once membership and giving are proven.
 
-**Sunday school (phase 2)**
+**Sunday school**
 
-- Classes with teachers, age group or grade, and room.
-- Enrollment links people to classes; visitors can be added on the spot from the attendance screen.
-- Attendance per Sunday from a phone, with class totals and an attendance board report (enrolled, present, visitors, Bibles, offering) for the superintendent.
-- Promotion Sunday: move classes up in bulk.
+Sunday school is its own section (Sunday school in the menu, after People), for every age, adult classes included. Classes are groups of kind "class" underneath, so a class keeps its roster, roster PDF, emails and history; the Groups list is for ministries, committees, teams and visitation teams.
+
+- **Departments** (editable; any can be removed): Nursery, Beginners (ages 4 to 5), Primary (grades 1 to 3), Juniors (grades 4 to 6), Teens (grades 7 to 12) and Adults. Each is for children, youth or adults, with an optional age or grade range used for promotion.
+- **Classes** have a department, a room, optional class rules (age or grade range, boys or girls), a teacher, helpers, and substitutes (a substitute is a helper for the dates given). Teachers and helpers can be people without a user account. Adult classes (Men's class, Ladies class, Young married, Seniors) are by choice: nobody is placed in one automatically and promotion never moves anyone between them.
+- **The Sunday school page** shows departments in order, each class as a card (teacher, room, enrolled, last Sunday's present count), and "Not in a class" for children, youth and adults: members and attenders enrolled nowhere, an outreach list.
+- **My class** (the teacher's phone view): the roll with large tap targets, Add a visitor (searches the church book first; a new visitor is a Visitor with that day as first visit, and a child's parent can be added with a phone), Bibles brought, the class offering and a note, then Send. Teachers can enter or change a report for today and the 14 days before. "Missing lately" lists students absent on each of the last 3 Sundays the class reported (a church setting), with Assign a visit, the normal follow-up assignment.
+- **The class offering is for the report only.** The form says "For the Sunday school report. The money is counted with the church offering." Nothing creates gifts, so the treasurer never counts it twice.
+- **Sunday report** (the superintendent): every class for a Sunday, which have reported and which have not, and a report can be entered for any class.
+- **The Sunday school report** (Reports, on screen and as a PDF in the church's branding): per class and per department, enrolled, present, visitors, Bibles and the class offering, with department and church totals, compared with last Sunday and the same Sunday last year. Enrolled is the number of students when the report was first sent.
+- **Promotion Sunday** (a church setting, default the first Sunday of September): MannaScript proposes each child's and youth's class for next year from their grade or age on that day and the class rules (gender included). Students without a grade or birth date are listed as "Can't place: add a grade or birth date". Graduating seniors are proposed to leave Teens; the superintendent picks an adult class or none. The superintendent reviews, changes any line and applies it on or after the date: each old class membership ends the day before and the new one starts, in one audited transaction. School grades are stored with the school year they were set in and move up on their own.
+- **On people's pages:** a person's page shows their class and teacher, what they teach, their school grade, and the last 13 Sundays as dots (present, absent, no report that week). A household page lists each person's class, and a person's search result shows their class.
+- **Permissions:** ss.view sees classes, the report and Not in a class; ss.edit (the superintendent) changes departments and classes, reports for any class and runs promotion; ss.class (the teacher) takes the roll and reports for their own class.
 
 **Later**
 

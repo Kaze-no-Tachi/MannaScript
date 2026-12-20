@@ -41,7 +41,7 @@
 
 	let { open = $bindable(false), userId, canAddVisitor = false, canAddMember = false }: { open?: boolean; userId: string; canAddVisitor?: boolean; canAddMember?: boolean } = $props();
 
-	type Person = { id: string; name: string; fullName: string; status: string; householdName: string | null; phone: string | null; photoKey: string | null; matched: string };
+	type Person = { id: string; name: string; fullName: string; status: string; householdName: string | null; phone: string | null; photoKey: string | null; matched: string; className?: string | null };
 	type Household = { id: string; name: string; firstNames: string[]; street: string | null; city: string | null; matched: string };
 	type Result = { people: Person[]; households: Household[]; totals: { people: number; households: number } };
 	type Item = { kind: 'person' | 'household'; id: string; href: string; name: string; sub: string };
@@ -95,7 +95,7 @@
 	let items = $derived<Item[]>(
 		result
 			? [
-					...result.people.map((p) => ({ kind: 'person' as const, id: p.id, href: `/members/${p.id}`, name: p.name, sub: [p.householdName ? householdShort(p.householdName) : '', p.phone ?? ''].filter(Boolean).join(' · ') })),
+					...result.people.map((p) => ({ kind: 'person' as const, id: p.id, href: `/members/${p.id}`, name: p.name, sub: [p.householdName ? householdShort(p.householdName) : '', p.phone ?? '', p.className ?? ''].filter(Boolean).join(' · ') })),
 					...result.households.map((h) => ({ kind: 'household' as const, id: h.id, href: `/households/${h.id}`, name: h.name, sub: [h.firstNames.join(', '), h.street ?? ''].filter(Boolean).join(' · ') }))
 				]
 			: recent.map((r) => ({ ...r, href: r.kind === 'person' ? `/members/${r.id}` : `/households/${r.id}` }))
@@ -217,7 +217,7 @@
 							<Avatar photoKey={p.photoKey} first={p.name} last={p.name.split(' ').at(-1)} />
 							<span class="tx">
 								<span class="nm">{#each parts(p.fullName, q) as part, j (j)}{#if part.hit}<mark>{part.t}</mark>{:else}{part.t}{/if}{/each}</span>
-								<span class="sub">{[p.householdName ? householdShort(p.householdName) : '', p.phone ?? ''].filter(Boolean).join(' · ')}</span>
+								<span class="sub">{[p.householdName ? householdShort(p.householdName) : '', p.phone ?? '', p.className ?? ''].filter(Boolean).join(' · ')}</span>
 							</span>
 							<span class:faded={p.status === 'former_member' || p.status === 'deceased'}><StatusChip status={p.status} /></span>
 						</a>

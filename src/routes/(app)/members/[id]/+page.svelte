@@ -17,6 +17,7 @@
 	import DeleteSpiritual from '#lib/components/DeleteSpiritual.svelte';
 	import HouseholdPicker, { type HouseholdChoice } from '#lib/components/HouseholdPicker.svelte';
 	import TagEditor from '#lib/components/TagEditor.svelte';
+	import SundaySchoolLine from '#lib/components/SundaySchoolLine.svelte';
 
 	let { data } = $props();
 	let p = $derived(data.person);
@@ -236,6 +237,7 @@
 				<a class="rowcard" href="/groups/{gr.id}" style="margin-bottom: .5rem"><span class="nm">{gr.name}</span><span class="small muted">{gr.role === 'member' ? '' : gr.role === 'leader' ? 'Leader' : 'Assistant'}</span></a>
 			{:else}<p class="muted">Not in any group.</p>{/each}
 		</Section>
+		{#if data.sundaySchool}<SundaySchoolLine personId={p.id} ss={data.sundaySchool} />{/if}
 
 		{#if data.giving}<GivingPanel panel={data.giving} />{/if}
 	</div>

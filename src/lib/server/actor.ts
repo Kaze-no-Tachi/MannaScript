@@ -125,11 +125,16 @@ export function peopleScope(actor: Actor | null | undefined): PeopleScope {
 	return 'none';
 }
 
-/** Groups the actor leads (or assists): as their user account, or as the person their account is linked to. */
+/**
+ * Groups the actor leads (or assists): as their user account, or as the person their account is linked to.
+ * A substitute teacher counts from their first Sunday to their last.
+ */
 export async function ledGroupIds(actor: Actor): Promise<string[]> {
 	const rows = await db.execute<{ id: string }>(sql`
 		select distinct gm.group_id as id from group_member gm join "group" g on g.id = gm.group_id
-		where g.deleted_at is null and gm.left_on is null and gm.role in ('leader', 'assistant')
+		where g.deleted_at is null and gm.role in ('leader', 'assistant')
+			and (gm.left_on is null or (gm.substitute and gm.left_on >= current_date))
+			and (not gm.substitute or gm.joined_on is null or gm.joined_on <= current_date)
 			and (gm.user_id = ${actor.userId} ${actor.personId ? sql`or gm.person_id = ${actor.personId}` : sql``})`);
 	return rows.rows.map((r) => r.id);
 }

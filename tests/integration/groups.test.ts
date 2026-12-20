@@ -16,7 +16,9 @@ describe('groups', () => {
 		await q(`insert into group_member (group_id, user_id, role) values ($1, $2, 'leader')`, [cls.id, userOf('teacher').id]);
 
 		const teacher = await as('teacher', true);
-		const mine = (await teacher.get('/api/v1/groups')).body.map((g: any) => g.id);
+		// Classes are listed only when asked for: the Groups list is ministries, committees and teams.
+		expect((await teacher.get('/api/v1/groups')).body.map((g: any) => g.id)).not.toContain(cls.id);
+		const mine = (await teacher.get('/api/v1/groups?kind=class')).body.map((g: any) => g.id);
 		expect(mine).toContain(cls.id);
 		expect(mine).not.toContain(other.id);
 		expect((await teacher.get(`/api/v1/groups/${other.id}`)).status).toBe(404);
@@ -40,7 +42,10 @@ describe('groups', () => {
 		expect((await sup.post('/api/v1/groups', { name: 'Choir (test)', kind: 'ministry' })).status).toBe(403);
 		const ministry = (await (await as('clerk')).post('/api/v1/groups', { name: 'Nursery (test)', kind: 'ministry' })).body;
 		expect((await sup.get(`/api/v1/groups/${ministry.id}`)).status).toBe(404);
-		expect((await sup.get('/api/v1/groups')).body.every((g: any) => g.kind === 'class')).toBe(true);
+		expect((await sup.get('/api/v1/groups')).body).toEqual([]);
+		const classes = (await sup.get('/api/v1/groups?kind=class')).body;
+		expect(classes.length).toBeGreaterThan(0);
+		expect(classes.every((g: any) => g.kind === 'class')).toBe(true);
 	});
 
 	it('end-dates a member who leaves and keeps them in the history', async () => {

@@ -25,7 +25,8 @@ const churchOverview: ResourceDef = {
 			tools: TOOLS.filter((t) => toolVisible(t, ctx)).map((t) => t.name),
 			// Each part only with the permission its page needs; never amounts.
 			funds: canAny(a, 'giving.view', 'giving.batch', 'giving.entry') ? (await listFunds(a)).filter((f) => f.active).map((f) => ({ id: f.id, name: f.name, faithPromise: f.faithPromise })) : null,
-			groups: canAny(a, 'groups.view', 'groups.edit', 'ss.view', 'ss.edit', 'ss.class') ? (await listGroups(a)).filter((g) => g.active).map((g) => ({ id: g.id, name: g.name, kind: g.kind, meets: [g.meetingDay, g.meetingTime].filter(Boolean).join(' ') || null })) : null,
+			// Ministries, committees and teams; Sunday school classes are in list_classes.
+			groups: canAny(a, 'groups.view', 'groups.edit') ? (await listGroups(a)).filter((g) => g.active).map((g) => ({ id: g.id, name: g.name, kind: g.kind, meets: [g.meetingDay, g.meetingTime].filter(Boolean).join(' ') || null })) : null,
 			visitationTeams: canAny(a, 'visitation.log', 'people.view') ? (await listTeams(a)).map((t) => ({ id: t.id, name: t.name, members: t.members.map((m) => m.name) })) : null,
 			notes: [
 				'You act as this user, with only their permissions. Pastoral notes are never available here.',

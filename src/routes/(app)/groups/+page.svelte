@@ -35,7 +35,7 @@
 
 <svelte:head><title>Groups · MannaScript</title></svelte:head>
 <div class="spread page-head">
-	<div><h1>Groups</h1><p>Sunday school classes, ministries, committees and teams.</p></div>
+	<div><h1>Groups</h1><p>Ministries, committees and teams. Sunday school classes are in <a href="/sunday-school">Sunday school</a>.</p></div>
 	{#if data.canAdd}<button class="btn primary" type="button" onclick={() => (adding = true)}><Icon name="plus" size={18} />Add a group</button>{/if}
 </div>
 <div class="row">
@@ -69,7 +69,7 @@
 		<div class="field wide"><label for="g-name">Name</label><input id="g-name" name="name" required placeholder="for example Adult choir" /></div>
 		<div class="field mid">
 			<label for="g-kind">Kind</label>
-			<select id="g-kind" name="kind">{#each Object.entries(data.kinds) as [k, label]}{#if !data.onlyClasses || k === 'class'}<option value={k}>{label}</option>{/if}{/each}</select>
+			<select id="g-kind" name="kind">{#each Object.entries(data.kinds) as [k, label]}<option value={k}>{label}</option>{/each}</select>
 		</div>
 		<div class="form-grid">
 			<div class="field mid"><label for="g-day">Meets on</label><input id="g-day" name="day" placeholder="for example Sunday" /></div>

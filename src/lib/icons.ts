@@ -3,6 +3,8 @@
  * 20px, stroke 2, currentColor, always decoration next to a text label. The list is in brand/BRAND.md.
  */
 import Ban from '@lucide/svelte/icons/ban';
+import Check from '@lucide/svelte/icons/check';
+import GraduationCap from '@lucide/svelte/icons/graduation-cap';
 import ChevronRight from '@lucide/svelte/icons/chevron-right';
 import Menu from '@lucide/svelte/icons/menu';
 import Moon from '@lucide/svelte/icons/moon';
@@ -81,12 +83,14 @@ export const ICONS = {
 	database: Database,
 	scroll: ScrollText,
 	tag: Tag,
+	graduation: GraduationCap,
 	// actions
 	pencil: Pencil,
 	plus: Plus,
 	printer: Printer,
 	ban: Ban,
 	trash: Trash2,
+	check: Check,
 	// controls
 	chevron: ChevronRight,
 	menu: Menu,

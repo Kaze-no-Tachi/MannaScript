@@ -16,7 +16,7 @@ const HOUSE_NOTE = 'Gate code 4242, never for tools';
 const tokens = {} as Record<RoleKey, string>;
 const f = {} as { person: string; household: string; outside: string; group: string; unit: string };
 
-const READ = ['search_people', 'get_person', 'get_household', 'list_visitors', 'my_visits', 'birthdays_and_anniversaries', 'church_roll', 'list_groups', 'get_group', 'giving_summary', 'fund_totals', 'offerings_status', 'recent_changes'];
+const READ = ['search_people', 'get_person', 'get_household', 'list_visitors', 'my_visits', 'birthdays_and_anniversaries', 'church_roll', 'list_groups', 'get_group', 'list_classes', 'sunday_school_report', 'giving_summary', 'fund_totals', 'offerings_status', 'recent_changes'];
 
 beforeAll(async () => {
 	await setMcp(true);
@@ -54,6 +54,8 @@ const args = (tool: string): Record<string, unknown> =>
 		church_roll: { limit: 5 },
 		list_groups: {},
 		get_group: { groupId: f.group },
+		list_classes: {},
+		sunday_school_report: {},
 		giving_summary: { from: '2026-01-01', to: '2026-12-31', householdId: f.household },
 		fund_totals: { year: 2026 },
 		offerings_status: {},
@@ -68,8 +70,10 @@ const REQUIRES: Record<string, string[]> = {
 	my_visits: ['visitation.log'],
 	birthdays_and_anniversaries: ['people.view'],
 	church_roll: ['people.view'],
-	list_groups: ['groups.view', 'groups.edit', 'ss.view', 'ss.edit', 'ss.class'],
+	list_groups: ['groups.view', 'groups.edit'],
 	get_group: ['groups.view', 'groups.edit', 'ss.view', 'ss.edit', 'ss.class'],
+	list_classes: ['ss.view'],
+	sunday_school_report: ['ss.view'],
 	giving_summary: ['giving.view'],
 	fund_totals: ['giving.view'],
 	offerings_status: ['giving.batch', 'giving.entry', 'giving.view'],

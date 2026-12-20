@@ -93,7 +93,7 @@
 </script>
 
 <svelte:head><title>Settings · Administration · MannaScript</title></svelte:head>
-{#if data.admin && data.settings && data.email && data.security && data.visitation}
+{#if data.admin && data.settings && data.email && data.security && data.visitation && data.sundaySchool}
 {#if data.twoFactorRisk}<TwoFactorRisk />{/if}
 
 
@@ -195,6 +195,18 @@
 	{#if err.visitation}<p class="alert error" role="alert">{err.visitation}</p>{/if}
 	<form class="form-stack" onsubmit={(e) => { e.preventDefault(); const fd = new FormData(e.currentTarget as HTMLFormElement); run('visitation', () => call('PATCH', '/api/v1/settings/visitation', { staleDays: Number(fd.get('staleDays')) })); }}>
 		<div class="field narrow" style="max-width: 12rem"><label for="stale">Days without contact</label><input id="stale" name="staleDays" type="number" min="1" max="90" value={data.visitation.staleDays} aria-describedby="stale-h" /><span class="hint" id="stale-h">1 to 90</span></div>
+		<div><button class="btn primary" type="submit" disabled={busy}>Save</button></div>
+	</form>
+</Section>
+
+<Section title="Sunday school" subtitle="Promotion Sunday and when a student shows as missing" icon="book" tint="nv" id="sunday-school">
+	{#if msg.ss}<p class="alert ok" role="status">{msg.ss}</p>{/if}
+	{#if err.ss}<p class="alert error" role="alert">{err.ss}</p>{/if}
+	<form class="form-stack" onsubmit={(e) => { e.preventDefault(); const fd = new FormData(e.currentTarget as HTMLFormElement); run('ss', () => call('PATCH', '/api/v1/settings/sunday-school', { promotionDate: String(fd.get('promotionDate') ?? ''), absentWeeks: Number(fd.get('absentWeeks')) })); }}>
+		<div class="form-grid">
+			<div class="field mid"><label for="ss-promo">Promotion Sunday</label><input id="ss-promo" name="promotionDate" type="date" value={data.sundaySchool.promotionDate ?? ''} aria-describedby="ss-promo-h" /><span class="hint" id="ss-promo-h">Blank: the first Sunday of September</span></div>
+			<div class="field narrow"><label for="ss-absent">Missing after</label><input id="ss-absent" name="absentWeeks" type="number" min="1" max="12" value={data.sundaySchool.absentWeeks} aria-describedby="ss-absent-h" /><span class="hint" id="ss-absent-h">Sundays in a row (1 to 12)</span></div>
+		</div>
 		<div><button class="btn primary" type="submit" disabled={busy}>Save</button></div>
 	</form>
 </Section>

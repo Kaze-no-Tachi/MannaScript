@@ -1,6 +1,7 @@
 import { can, requireAny } from '#lib/server/actor';
 import { birthdaysAndAnniversaries, clerkReport, listSavedLists } from '#lib/server/services/reports';
 import { fundReport } from '#lib/server/services/giving';
+import { sundaySchoolReport } from '#lib/server/services/sundaySchool';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url }) => {
@@ -18,6 +19,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		clerk: people ? await clerkReport(a, year) : null,
 		lists: people ? await listSavedLists(a) : [],
 		funds: can(a, 'giving.view') ? await fundReport(a, givingYear) : null,
+		sundaySchool: can(a, 'ss.view') ? await sundaySchoolReport(a, null) : null,
 		canExport: can(a, 'people.view') || can(a, 'giving.view')
 	};
 };

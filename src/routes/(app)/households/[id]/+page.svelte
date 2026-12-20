@@ -93,7 +93,7 @@
 				{#each h.members as m}
 					<a class="rowcard" href="/members/{m.id}">
 						<Avatar photoKey={m.photoKey} first={m.preferredName ?? m.firstName} last={m.lastName} />
-						<div style="flex: 1; min-width: 0"><div class="nm">{m.preferredName ?? m.firstName} {m.lastName}</div><div class="small muted">{ROLE_LABEL[m.householdRole]}</div></div>
+						<div style="flex: 1; min-width: 0"><div class="nm">{m.preferredName ?? m.firstName} {m.lastName}</div><div class="small muted">{ROLE_LABEL[m.householdRole]}{data.classes[m.id] ? ` · Sunday school: ${data.classes[m.id]}` : ''}</div></div>
 						<StatusChip status={m.status} />
 					</a>
 				{:else}
