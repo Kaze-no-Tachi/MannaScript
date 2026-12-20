@@ -160,6 +160,10 @@ const ROUTES: Entry[] = [
 	{ method: 'GET', route: '/api/v1/reports/clerk', path: () => '/api/v1/reports/clerk?year=2026', any: peopleView },
 	{ method: 'GET', route: '/api/v1/reports/birthdays', path: () => '/api/v1/reports/birthdays?month=4', any: peopleView },
 	{ method: 'GET', route: '/api/v1/reports/funds', path: () => '/api/v1/reports/funds?year=2026', any: givingView },
+	// Standard reports: each report's own rule (tests/integration/standard-reports.test.ts covers them all).
+	{ method: 'GET', route: '/api/v1/reports/standard/[id]', path: () => '/api/v1/reports/standard/roll', any: peopleView },
+	{ method: 'GET', route: '/api/v1/reports/standard/[id]', path: () => '/api/v1/reports/standard/giving-by-fund?format=csv', any: givingView },
+	{ method: 'GET', route: '/api/v1/reports/standard/[id]', path: () => '/api/v1/reports/standard/missing-lately', any: ['ss.view'] },
 	{ method: 'GET', route: '/api/v1/lists', path: () => '/api/v1/lists', any: peopleView },
 	{ method: 'POST', route: '/api/v1/lists', path: () => '/api/v1/lists', any: peopleView, body: {} },
 	{ method: 'GET', route: '/api/v1/lists/[id]', path: (f) => `/api/v1/lists/${f.list}`, any: peopleView },
@@ -349,7 +353,10 @@ const PAGES: Page[] = [
 	{ route: '/roll', path: () => '/roll', any: peopleView },
 	{ route: '/spiritual', path: () => '/spiritual', any: ['spiritual.view'] },
 	{ route: '/directory', path: () => '/directory', any: ['people.view', 'people.class'] },
-	{ route: '/reports', path: () => '/reports', any: ['people.view', 'giving.view'] },
+	{ route: '/reports', path: () => '/reports', any: ['people.view', 'giving.view', 'attendance.view', 'ss.view'] },
+	{ route: '/reports/[id]', path: () => '/reports/missing-information', any: peopleView },
+	{ route: '/reports/[id]', path: () => '/reports/givers-to-check-on', any: givingView },
+	{ route: '/reports/visitor-funnel/[step]', path: () => '/reports/visitor-funnel/first_visit', any: peopleView },
 	// Counters have no giving history: /giving sends them to their offerings (303).
 	{ route: '/giving', path: () => '/giving', any: givingView, deniedAs: [403, 303] },
 	{ route: '/giving/[id]', path: (f) => `/giving/${f.unit}`, any: givingView },

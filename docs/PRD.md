@@ -137,6 +137,14 @@ The person is the center of the system. Membership, salvation and baptism are da
 - Pictorial directory as PDF, and the in-app directory with photos.
 - Birthdays and anniversaries for the bulletin.
 
+**The Reports page** is in sections: Church book, Outreach, Attendance, Giving, People, then My reports (custom reports). Each standard report opens on screen with a date range (This year, Last year, Last 12 months, a custom range), sorts by its headers, and saves as CSV and as a PDF in the church's branding. A report whose data someone can't see isn't listed for them and is refused by every route (page, JSON, CSV, PDF, MCP); columns they can't see are left out with a line saying so. Running a giving report is audited, and so is every export. Charts (inline SVG that prints, never pies) only where a trend matters.
+
+- **Church book** (people.view): the roll on the last day of the range, members and non-resident members, with totals; received and dismissed by month and method with net growth against the same months a year earlier and a trend line; the annual clerk's report as before.
+- **Outreach** (people.view; salvation and baptism counts need spiritual.view): salvations and baptisms here by month and year beside the same month a year earlier; the visitor funnel (of visitors whose first visit falls in the range: came back, saved, baptized, joined, with the median days from the first visit and from the step before, and each count opening the list of those people); visitation activity by worker and week (visits, outcomes, and each worker's follow-ups open and overdue today).
+- **Attendance:** the attendance report (attendance.view, as before); Sunday school by class and department over the range and Missing lately across every class (ss.view); the Sunday school report for one Sunday, as before.
+- **Giving** (giving.view only): each fund by month beside last year; giving units who gave, by month; faith promise pledged against given; first-time givers; "Givers to check on" (gave in the year before the last 90 days and nothing in the last 90 days), headed "For pastoral care, not collections."
+- **People** (people.view): birthdays and anniversaries; Missing information (members and attenders with no birth date, address, phone or email, and members with no baptism record), each gap linking to the person's Edit page.
+
 ## Visitors and visitation
 
 Members and visitors stay one people table, but get separate pages, so a visitor's path from first visit to joining keeps all of its history on one person.
