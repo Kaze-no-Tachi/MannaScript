@@ -121,7 +121,11 @@ describe('with MCP on', () => {
 	it('personal access tokens: at most 90 days, listed in Connected apps, and Disconnect ends them', async () => {
 		const c = await as('clerk');
 		expect((await c.post('/api/v1/apps', { name: 'Too long', scopes: ['mannascript:read'], days: 91 })).status).toBe(400);
+		let mark = await maxAuditId();
 		const pat = await personalToken('clerk');
+		let rows = await auditSince(mark);
+		expect(rows.map((r) => `${r.action} ${r.entity}`)).toEqual(['create app_token']);
+		expect(JSON.stringify(rows)).not.toContain(pat.token);
 		expect(pat.token).toMatch(/^mspat_/);
 		expect((await init(pat.token)).status).toBe(200);
 		const list = (await c.get('/api/v1/apps')).body.apps;
@@ -131,7 +135,10 @@ describe('with MCP on', () => {
 		expect((await (await as('pastor')).get(`/api/v1/apps?user=${userOf('clerk').id}`)).status).toBe(403);
 		expect((await (await as('pastor')).del(`/api/v1/apps/${pat.id}`)).status).toBe(404);
 		expect((await (await as('administrator')).get(`/api/v1/apps?user=${userOf('clerk').id}`)).body.apps.map((x: any) => x.id)).toContain(pat.id);
+		mark = await maxAuditId();
 		expect((await (await as('administrator')).del(`/api/v1/apps/${pat.id}`)).status).toBe(200);
+		rows = await auditSince(mark);
+		expect(rows.map((r) => `${r.action} ${r.entity} ${r.entity_id}`)).toEqual([`delete app_token ${pat.id}`]);
 		expect((await init(pat.token)).status).toBe(401);
 	});
 
