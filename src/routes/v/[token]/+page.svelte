@@ -82,7 +82,7 @@
 							<div class="field"><label for="note-{s.personId}">Note</label><textarea id="note-{s.personId}" name="note" rows="3"></textarea></div>
 							<div class="field"><label for="next-{s.personId}">Next step</label><input id="next-{s.personId}" name="nextStep" placeholder="for example Call before Sunday" /></div>
 							<div class="field"><label for="due-{s.personId}">By</label><input id="due-{s.personId}" name="nextStepDue" type="date" /></div>
-							<div class="acts"><button class="btn" type="button" onclick={() => (open = null)}>Cancel</button><button class="btn primary big" type="submit">Send report</button></div>
+							<div class="acts"><button class="btn" type="button" data-close onclick={() => (open = null)}>Cancel</button><button class="btn primary big" type="submit">Send report</button></div>
 						</form>
 					{:else}
 						<div class="acts"><button class="btn primary big" type="button" onclick={() => (open = s.personId)}>Report this visit</button></div>

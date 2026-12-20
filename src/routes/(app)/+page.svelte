@@ -35,18 +35,27 @@
 	<div><a class="btn primary" href="/members/new">Add a person</a></div>
 {/if}
 
+{#snippet countCard(key: string, label: string, href: string, count: number, people: { id: string; name: string }[], zero: string, note = '')}
+	<!-- Every count card: up to five names, each a link, then See all; a zero says what it means. -->
+	<div class="stat" data-count={count} data-card={key}>
+		<div class="lbl"><a href={href}>{label}</a></div>
+		<div class="v">{count}</div>
+		{#if note}<div class="small" style="color: var(--rk)">{note}</div>{/if}
+		{#if count}
+			<ul class="plain small">{#each people as p (p.id)}<li><a href="/members/{p.id}">{p.name}</a></li>{/each}</ul>
+			<a class="small" href={href}>See all {count}</a>
+		{:else}<p class="small muted">{zero}</p>{/if}
+	</div>
+{/snippet}
+
 {#if data.followUp}
 	{@const f = data.followUp}
 	<section aria-labelledby="fu-h">
 		<h2 id="fu-h" class="sr-only">Follow-up</h2>
 		<div class="grid2">
-			<a class="stat link" href="/visitors?filter=stale" data-count={f.stale} data-card="stale"><div class="lbl">Visitors not contacted in {f.staleDays} days</div><div class="v">{f.stale}</div></a>
-			<div class="stat" data-count={f.saved.count} data-card="saved">
-				<div class="lbl"><a href="/visitors?filter=saved">Saved but not yet baptized</a></div>
-				<div class="v">{f.saved.count}</div>
-				{#if f.saved.people.length}<ul class="plain small">{#each f.saved.people as p}<li><a href="/members/{p.id}">{p.name}</a></li>{/each}</ul>{/if}
-			</div>
-			{#if f.mine}<a class="stat link" href="/visitors?filter=mine" data-count={f.mine.count} data-card="mine"><div class="lbl">My follow-ups</div><div class="v">{f.mine.count}</div>{#if f.mine.overdue}<div class="small" style="color: var(--rk)">{f.mine.overdue} overdue</div>{/if}</a>{/if}
+			{@render countCard('stale', `Visitors not contacted in ${f.staleDays} days`, '/visitors?filter=stale', f.stale, f.stalePeople, 'Everyone has been contacted.')}
+			{@render countCard('saved', 'Saved but not yet baptized', '/visitors?filter=saved', f.saved.count, f.saved.people, 'No one is waiting for baptism.')}
+			{#if f.mine}{@render countCard('mine', 'My follow-ups', '/visits/mine', f.mine.count, f.mine.people, 'Nothing assigned to you.', f.mine.overdue ? `${f.mine.overdue} overdue` : '')}{/if}
 		</div>
 	</section>
 {/if}

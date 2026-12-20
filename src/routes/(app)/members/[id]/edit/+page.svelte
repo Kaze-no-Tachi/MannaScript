@@ -51,7 +51,7 @@
 	</div>
 </div>
 {#if error}<p class="alert error" role="alert">{error}</p>{/if}
-<form class="stack" onsubmit={submit}>
+<form class="stack" onsubmit={submit} data-guard>
 	<div class="cols">
 		<div class="main">
 			<PersonForm person={p} customFields={data.customFields} status={data.status} received={data.received} />

@@ -10,12 +10,19 @@ async function signIn(page: Page, email: string) {
 	await page.waitForLoadState('networkidle');
 }
 
-test('groups fold and stay folded, the current group stays open, and old addresses redirect', async ({ page }) => {
+test('only the current group is open; opened and closed groups are remembered; old addresses redirect', async ({ page }) => {
 	await signIn(page, 'clerk@example.org');
 	const nav = page.getByRole('navigation', { name: 'Main' });
-	const fold = nav.getByRole('button', { name: /Hide Church book pages/ });
-	await fold.focus();
+	// On the dashboard no group holds the current page, so every group starts closed.
+	await expect(nav.getByRole('link', { name: 'Spiritual records' })).toBeHidden();
+	const show = nav.getByRole('button', { name: /Show Church book pages/ });
+	await show.focus();
 	await page.keyboard.press('Enter');
+	await expect(nav.getByRole('link', { name: 'Spiritual records' })).toBeVisible();
+	await page.reload();
+	await page.waitForLoadState('networkidle');
+	await expect(nav.getByRole('link', { name: 'Spiritual records' })).toBeVisible();
+	await nav.getByRole('button', { name: /Hide Church book pages/ }).click();
 	await expect(nav.getByRole('link', { name: 'Spiritual records' })).toBeHidden();
 	await page.reload();
 	await page.waitForLoadState('networkidle');
@@ -25,9 +32,9 @@ test('groups fold and stay folded, the current group stays open, and old address
 	await page.waitForLoadState('networkidle');
 	await expect(nav.getByRole('link', { name: 'Spiritual records' })).toBeVisible();
 	await expect(nav.getByRole('link', { name: 'Church roll' })).toHaveAttribute('aria-current', 'page');
-	// Group labels open landing pages.
-	await nav.getByRole('link', { name: 'People', exact: true }).click();
-	await expect(page.getByRole('heading', { name: 'People', level: 1 })).toBeVisible();
+	// The People label goes to Members (short paths people type redirect too).
+	await nav.getByRole('link', { name: /^People/ }).click();
+	await expect(page.getByRole('heading', { name: 'Members', level: 1 })).toBeVisible();
 	await page.goto('/admin/church');
 	await expect(page).toHaveURL(/\/settings\/import$|\/settings\/church$|\/settings$/);
 	await page.goto('/import');

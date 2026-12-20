@@ -87,7 +87,7 @@
 
 	{#if mode === 'new'}
 		<p class="muted">Opens the add-person form with this household filled in.</p>
-		<div class="row foot"><button class="btn" type="button" onclick={() => (open = false)}>Cancel</button><button class="btn primary" type="button" onclick={() => goto(`/members/new?household=${householdId}`)}>Add someone new</button></div>
+		<div class="row foot"><button class="btn" type="button" data-close onclick={() => (open = false)}>Cancel</button><button class="btn primary" type="button" onclick={() => goto(`/members/new?household=${householdId}`)}>Add someone new</button></div>
 	{:else if !chosen}
 		<div class="field wide">
 			<label for="ath-q">Name</label>
@@ -129,7 +129,7 @@
 				</div>
 			</fieldset>
 		{/if}
-		<div class="row foot"><button class="btn" type="button" onclick={() => (open = false)}>Cancel</button><button class="btn primary" type="button" disabled={busy} onclick={move}>Move into this household</button></div>
+		<div class="row foot"><button class="btn" type="button" data-close onclick={() => (open = false)}>Cancel</button><button class="btn primary" type="button" disabled={busy} onclick={move}>Move into this household</button></div>
 	{/if}
 </Modal>
 

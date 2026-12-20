@@ -44,7 +44,8 @@ test('clerk adds a member received by letter, with a new household and a photo, 
 
 	await signIn(page, 'clerk@example.org');
 	await expect(page.getByRole('heading', { name: /Welcome/ })).toBeVisible();
-	await page.getByRole('link', { name: 'Members', exact: true }).first().click();
+	// Groups start closed; the People label goes to Members.
+	await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: /^People/ }).click();
 	await expect(page.getByRole('heading', { name: 'Members' })).toBeVisible();
 	await page.getByRole('link', { name: 'Add member' }).click();
 
@@ -104,7 +105,14 @@ test('clerk records a baptism at another church on the member page', async ({ pa
 
 test('treasurer imports giving history and sees fund totals', async ({ page }) => {
 	await signIn(page, 'treasurer@example.org');
-	await page.getByRole('link', { name: 'Import', exact: true }).first().click();
+	// Groups start closed: open Settings, then Import.
+	const nav = page.getByRole('navigation', { name: 'Main' });
+	await expect(async () => {
+		const show = nav.getByRole('button', { name: /Show Settings pages/ });
+		if (await show.isVisible()) await show.click();
+		await expect(nav.getByRole('link', { name: 'Import', exact: true })).toBeVisible({ timeout: 2000 });
+	}).toPass({ timeout: 30_000 });
+	await nav.getByRole('link', { name: 'Import', exact: true }).click();
 	await page.getByLabel('What is in the file').selectOption('giving');
 	await page.getByLabel('Where it came from').selectOption('servant-keeper-giving');
 	await page.getByLabel('CSV file').setInputFiles(path.join('tests', 'e2e', 'fixtures', 'giving-by-envelope-SAMPLE.csv'));
@@ -135,7 +143,14 @@ test('treasurer imports giving history and sees fund totals', async ({ page }) =
 
 test('clerk generates the pictorial directory PDF', async ({ page }) => {
 	await signIn(page, 'clerk@example.org');
-	await page.getByRole('link', { name: 'Directory' }).first().click();
+	// Groups start closed: open People, then Directory.
+	const nav = page.getByRole('navigation', { name: 'Main' });
+	await expect(async () => {
+		const show = nav.getByRole('button', { name: /Show People pages/ });
+		if (await show.isVisible()) await show.click();
+		await expect(nav.getByRole('link', { name: 'Directory' })).toBeVisible({ timeout: 2000 });
+	}).toPass({ timeout: 30_000 });
+	await nav.getByRole('link', { name: 'Directory' }).click();
 	await expect(page.getByRole('heading', { name: 'Directory' })).toBeVisible();
 	await expect(page.getByText(`Tobias ${lastName}`)).toBeVisible();
 	const link = page.getByRole('link', { name: 'Pictorial directory (PDF)' });
@@ -163,7 +178,8 @@ test('a deacon turns on two-factor sign-in from Settings', async ({ page }) => {
 
 test('a counter enters a batch from the keyboard, balances it and closes it', async ({ page }) => {
 	await signIn(page, 'counter@example.org');
-	await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Offerings' }).click();
+	// Groups start closed; the Giving label sends a counter to their offerings.
+	await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: /^Giving/ }).click();
 	await expect(page.getByRole('heading', { name: 'Offerings' })).toBeVisible();
 	await page.waitForLoadState('networkidle');
 	const dlg = await openDialog(page, 'Record an offering', 'Record an offering');
@@ -242,6 +258,6 @@ test('the clerk never sees giving, and a phone-sized screen still works', async 
 	await expect(page.getByRole('link', { name: 'Giving' })).toHaveCount(0);
 	const res = await page.request.get('/giving');
 	expect(res.status()).toBe(403);
-	await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Members', exact: true }).click();
+	await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: /^People/ }).click();
 	await expect(page.getByRole('heading', { name: 'Members' })).toBeVisible();
 });

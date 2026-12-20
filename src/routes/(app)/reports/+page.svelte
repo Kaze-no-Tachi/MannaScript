@@ -22,9 +22,9 @@
 </script>
 
 <svelte:head><title>Reports · MannaScript</title></svelte:head>
-<div class="spread page-head">
-	<div><h1>Reports</h1><p>For the bulletin, the business meeting and the treasurer.</p></div>
-	{#if data.canExport}<a class="btn" href="/api/v1/export">Export everything I can see (zip)</a>{/if}
+<div class="page-head">
+	<h1>Reports</h1><p>For the bulletin, the business meeting and the treasurer.</p>
+	{#if data.canExport}<p class="small">Want everything you can see, in files? <a href="/settings/account#data">Download my data</a> in Settings.</p>{/if}
 </div>
 
 {#if data.bulletin}
@@ -57,7 +57,7 @@
 			<a class="btn small" href="/api/v1/pdf/clerk-report?year={data.year}" target="_blank" rel="noopener">PDF</a>
 		{/snippet}
 		<div class="table-wrap">
-			<table class="t" style="max-width: 640px">
+			<table class="t report">
 				<tbody>
 					<tr><th scope="row">On the roll, January 1</th><td class="num">{c.rollAtStart}</td></tr>
 					{#each RECEIVED_TYPES as t}<tr><td>{EVENT_LABEL[t]}</td><td class="num">{c.received[t].length}</td></tr>{/each}
@@ -101,6 +101,8 @@
 {/if}
 
 <style>
+	/* A report table stays narrow, so each number sits next to its label. */
+	.t.report { width: 100%; max-width: 560px; }
 	.plain { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; }
 	.d { display: inline-block; width: 56px; color: var(--mu); font-variant-numeric: tabular-nums; }
 </style>

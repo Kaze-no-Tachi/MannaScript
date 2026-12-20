@@ -90,7 +90,7 @@
 </div>
 {#if error}<p class="alert error" role="alert">{error}</p>{/if}
 
-<form class="stack" onsubmit={submit} novalidate>
+<form class="stack" onsubmit={submit} novalidate data-guard>
 	<Section title="Name and contact" icon="person" tint="nv">
 		<div class="form-stack">
 			<div class="form-grid">

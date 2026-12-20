@@ -57,6 +57,6 @@
 			<p class="muted">Everyone tagged “{editing?.name}” gets the tag you keep, and “{editing?.name}” goes away.</p>
 			<div class="field"><label for="tg-into">Keep this tag</label><select id="tg-into" name="into" required>{#each data.tags.filter((t) => t.id !== editing?.id) as t}<option value={t.id}>{t.name}</option>{/each}</select></div>
 		{/if}
-		<div class="row foot"><button class="btn" type="button" onclick={() => (editing = null)}>Cancel</button><button class="btn primary" type="submit">{mode === 'rename' ? 'Rename' : 'Merge'}</button></div>
+		<div class="row foot"><button class="btn" type="button" data-close onclick={() => (editing = null)}>Cancel</button><button class="btn primary" type="submit">{mode === 'rename' ? 'Rename' : 'Merge'}</button></div>
 	</form>
 </Modal>

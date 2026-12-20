@@ -84,7 +84,7 @@
 			{#if turningOff}
 				<form method="POST" action="?/disableTwoFactor" class="stack" style="gap: 10px; max-width: 360px">
 					<div class="field"><label for="pw">Confirm your password</label><input id="pw" name="password" type="password" autocomplete="current-password" required /></div>
-					<div class="row"><button class="btn danger" type="submit">Turn off two-factor sign-in</button><button class="btn" type="button" onclick={() => (turningOff = false)}>Cancel</button></div>
+					<div class="row"><button class="btn danger" type="submit">Turn off two-factor sign-in</button><button class="btn" type="button" data-close onclick={() => (turningOff = false)}>Cancel</button></div>
 				</form>
 			{:else}
 				<div><button class="btn" type="button" onclick={() => (turningOff = true)}>Turn off</button></div>
@@ -134,9 +134,9 @@
 	</div>
 </Section>
 {#if canExport}
-	<Section title="Your church's data" subtitle="Everything you have access to, as CSV files and photos in a zip" icon="upload" tint="gy">
+	<Section title="Your church's data" subtitle="Everything you have access to, as CSV files and photos in a zip" icon="upload" tint="gy" id="data">
 		<p class="muted" style="margin-bottom: 1rem">The church can always leave with its data.</p>
-		<a class="btn" href="/api/v1/export">Download export</a>
+		<a class="btn" href="/api/v1/export">Download my data</a>
 	</Section>
 {/if}
 

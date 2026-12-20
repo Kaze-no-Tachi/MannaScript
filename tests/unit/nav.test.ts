@@ -25,7 +25,8 @@ describe('the menu per role', () => {
 		expect(all.map((e) => e.label)).not.toContain('Administration');
 		for (const e of all) {
 			const dir = e.href === '/' ? 'src/routes/(app)' : `src/routes/(app)${e.href}`;
-			expect(existsSync(`${dir}/+page.svelte`), e.href).toBe(true);
+			// A page, or a redirect (group labels such as /people go straight to their first list).
+		expect(existsSync(`${dir}/+page.svelte`) || existsSync(`${dir}/+page.server.ts`), e.href).toBe(true);
 		}
 	});
 

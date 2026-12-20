@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Section from '#lib/components/Section.svelte';
 	import { goto, invalidateAll } from '$app/navigation';
 	import Modal from '#lib/components/Modal.svelte';
 	import { fmtDateTime } from '#lib/format';
@@ -39,6 +40,11 @@
 
 <svelte:head><title>Backups · MannaScript</title></svelte:head>
 <p class="muted">A backup runs every night and is kept for {data.retentionDays} days{data.offsite ? ', with a copy in off-site storage' : ''}. Each backup has the whole database and every photo.</p>
+<Section title="Download my data" subtitle="Everything you can see, as CSV files and photos in a zip" icon="upload" tint="gy" id="download">
+	<p class="muted" style="margin-bottom: 1rem">A copy to keep or to move to other software. The church can always leave with its data.</p>
+	<a class="btn" href="/api/v1/export">Download my data</a>
+</Section>
+
 {#if data.offsiteStatus.configured}
 	{@const o = data.offsiteStatus}
 	{#if !o.recipientSet}

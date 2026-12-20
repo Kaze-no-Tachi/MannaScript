@@ -79,6 +79,6 @@
 		{#if error}<p class="alert error" role="alert">{error}</p>{/if}
 		<div class="field mid"><label for="dd">Deposit date</label><input id="dd" name="date" type="date" required value={todayIso()} /></div>
 		{#if data.accounts.length}<div class="field"><label for="da">Account</label><select id="da" name="account">{#each data.accounts as acc}<option value={acc}>{acc}</option>{/each}</select></div>{/if}
-		<div class="row foot"><button class="btn" type="button" onclick={() => (starting = false)}>Cancel</button><button class="btn primary" type="submit">Start</button></div>
+		<div class="row foot"><button class="btn" type="button" data-close onclick={() => (starting = false)}>Cancel</button><button class="btn primary" type="submit">Start</button></div>
 	</form>
 </Modal>

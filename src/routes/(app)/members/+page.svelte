@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { onDestroy } from 'svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import { goto, invalidateAll } from '$app/navigation';
 	import { page } from '$app/state';
@@ -21,6 +22,8 @@
 	] as const;
 	let q = $state(page.url.searchParams.get('q') ?? '');
 	let timer: ReturnType<typeof setTimeout>;
+	// A search typed just before leaving must not pull the user back here after they've gone.
+	onDestroy(() => clearTimeout(timer));
 	let saveOpen = $state(false);
 	let saveError = $state('');
 	let current = $derived((data.filters.status as string) ?? 'roll');
@@ -143,7 +146,7 @@
 	{/if}
 
 	<div class="table-wrap">
-		<table class="t" style="min-width: 860px">
+		<table class="t stack" style="min-width: 860px">
 			<thead>
 				<tr>
 {#if data.canEdit && data.scope === 'all'}<th scope="col" style="width: 2.5rem"><input type="checkbox" aria-label="Select all" checked={selected.length > 0 && selected.length === data.people.length} onchange={(e) => (selected = (e.target as HTMLInputElement).checked ? data.people.map((x) => x.id) : [])} /></th>{/if}
@@ -159,24 +162,24 @@
 				{#each data.people as p (p.id)}
 					{@const r = received(p)}
 					<tr>
-						{#if data.canEdit && data.scope === 'all'}<td><input type="checkbox" aria-label="Select {p.preferredName ?? p.firstName} {p.lastName}" bind:group={selected} value={p.id} /></td>{/if}
-						<th scope="row">
+						{#if data.canEdit && data.scope === 'all'}<td class="c-check"><input type="checkbox" aria-label="Select {p.preferredName ?? p.firstName} {p.lastName}" bind:group={selected} value={p.id} /></td>{/if}
+						<th scope="row" class="c-name">
 							<div class="row" style="gap:10px; flex-wrap:nowrap">
 								<Avatar photoKey={"photoKey" in p ? p.photoKey : null} first={p.preferredName ?? p.firstName} last={p.lastName} />
 								<div><a href="/members/{p.id}" class="name">{p.preferredName ?? p.firstName} {p.lastName}</a>{#if 'tags' in p && p.tags.length}<div class="tagpills">{#each p.tags as t (t.id)}<a class="chip info" href="?tags={encodeURIComponent(t.name)}">{t.name}</a>{/each}</div>{/if}</div>
 							</div>
 						</th>
-						<td>{#if 'householdName' in p && p.householdName}{#if data.scope === 'all' && p.householdId}<a href="/households/{p.householdId}">{householdShort(p.householdName)}</a>{:else}{householdShort(p.householdName)}{/if}{/if}</td>
-						{#if showStatus}<td>{#if 'status' in p}<StatusChip status={p.status} />{/if}</td>{/if}
-						<td><div class:muted={r.muted}>{r.main}</div>{#if r.sub}<div class="sub">{r.sub}</div>{/if}</td>
+						<td class="c-house">{#if 'householdName' in p && p.householdName}{#if data.scope === 'all' && p.householdId}<a href="/households/{p.householdId}">{householdShort(p.householdName)}</a>{:else}{householdShort(p.householdName)}{/if}{/if}</td>
+						{#if showStatus}<td class="c-status">{#if 'status' in p}<StatusChip status={p.status} />{/if}</td>{/if}
+						<td class="c-hide"><div class:muted={r.muted}>{r.main}</div>{#if r.sub}<div class="sub">{r.sub}</div>{/if}</td>
 						{#if data.canSpiritual}
-							<td>
+							<td class="c-hide">
 								{#if 'baptized' in p}
 									{#if p.baptized === 'yes'}Yes{:else if p.baptized === 'yes_elsewhere'}Yes (elsewhere){:else}<span class="muted">Not recorded</span>{/if}
 								{/if}
 							</td>
 						{/if}
-						<td>{#if 'mobilePhone' in p && (p.mobilePhone ?? p.homePhone)}{p.mobilePhone ?? p.homePhone}{/if}</td>
+						<td class="c-phone">{#if 'mobilePhone' in p && (p.mobilePhone ?? p.homePhone)}{p.mobilePhone ?? p.homePhone}{/if}</td>
 					</tr>
 				{:else}
 					<tr><td colspan="7" class="muted">Nobody matches. {#if data.canEdit}<a href="/members/new">Add someone</a>{#if !page.url.search}, or <a href="/settings/import?preset=servant-keeper-people">import from Servant Keeper</a>{/if}.{/if}</td></tr>

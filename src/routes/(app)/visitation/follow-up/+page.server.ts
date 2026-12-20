@@ -1,5 +1,5 @@
 import { can, requireAny } from '#lib/server/actor';
-import { listVisitors, staleDays } from '#lib/server/services/visits';
+import { listVisitors, staleDays, visitationWorkers } from '#lib/server/services/visits';
 import type { PageServerLoad } from './$types';
 
 /** Visits and follow-up: the follow-up lists from the Visitors page and the dashboard, in one place. */
@@ -10,6 +10,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 	return {
 		days,
 		canVisit: can(a, 'visitation.log'),
+		pickers: can(a, 'visitation.log') ? await visitationWorkers(a) : { workers: [], teams: [] },
 		mine,
 		overdue: await listVisitors(a, { filter: 'overdue' }),
 		stale: await listVisitors(a, { filter: 'stale', days }),

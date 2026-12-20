@@ -15,6 +15,22 @@
 	let { data } = $props();
 	let adding = $state(false);
 	let h = $derived(data.household);
+	/** Each group once, with this household's people in it: "Adult choir (sample): Caleb, Martha (leader)". */
+	let groupsOnce = $derived(
+		Object.values(
+			data.groups.reduce<Record<string, { id: string; name: string; who: string[] }>>((acc, gr) => {
+				const first = h.members.find((m) => m.id === gr.personId);
+				const who = `${first ? (first.preferredName ?? first.firstName) : ''}${gr.role !== 'member' ? ` (${gr.role})` : ''}`;
+				(acc[gr.id] ??= { id: gr.id, name: gr.name, who: [] }).who.push(who);
+				return acc;
+			}, {})
+		)
+	);
+	/** Opens Edit with the cursor in one field: the quiet Add links for empty values. */
+	function editAt(name: string) {
+		edit = true;
+		setTimeout(() => (document.querySelector<HTMLElement>(`dialog[open] [name="${name}"]`))?.focus(), 50);
+	}
 	let edit = $state(false);
 	let photo = $state(false);
 	let error = $state('');
@@ -65,16 +81,14 @@
 	</div>
 	{#if data.canEdit}
 		<div class="acts">
-			<button class="btn" type="button" onclick={() => (edit = true)}><Icon name="pencil" size={18} />Edit</button>
 			<button class="btn" type="button" onclick={() => (photo = true)}>{h.photoKey ? 'Change photo' : 'Add photo'}</button>
-			<button class="btn primary" type="button" onclick={() => (adding = true)}>Add a person</button>
 		</div>
 	{/if}
 </div>
 <div class="cols">
 	<div class="main">
 		<Section title="People" subtitle="{h.members.length} {h.members.length === 1 ? 'person' : 'people'}" icon="people" tint="nv">
-			{#snippet actions()}{#if data.canEdit}<button class="btn small" type="button" onclick={() => (adding = true)}>Add a person</button>{/if}{/snippet}
+			{#snippet actions()}{#if data.canEdit}<button class="btn small primary" type="button" onclick={() => (adding = true)}>Add a person</button>{/if}{/snippet}
 			<div class="stack" style="gap: .625rem">
 				{#each h.members as m}
 					<a class="rowcard" href="/members/{m.id}">
@@ -92,18 +106,17 @@
 	<div class="side">
 		<Section title="Address and phone" icon="pin" tint="nv">
 			{#snippet actions()}{#if data.canEdit}<button class="btn small" type="button" onclick={() => (edit = true)}><Icon name="pencil" size={18} />Edit</button>{/if}{/snippet}
-			<div class="kv"><div class="k">Address</div><div class="v">{[h.address1, h.address2].filter(Boolean).join(', ') || 'None'}{#if h.city || h.state || h.postalCode}<div>{[h.city, [h.state, h.postalCode].filter(Boolean).join(' ')].filter(Boolean).join(', ')}</div>{/if}</div></div>
-			<div class="kv"><div class="k">Home phone</div><div class="v">{h.homePhone || 'None'}</div></div>
+			<div class="kv"><div class="k">Address</div><div class="v">{#if h.address1 || h.city}{[h.address1, h.address2].filter(Boolean).join(', ')}{#if h.city || h.state || h.postalCode}<div>{[h.city, [h.state, h.postalCode].filter(Boolean).join(' ')].filter(Boolean).join(', ')}</div>{/if}{:else if data.canEdit}<button class="linkbtn quiet" type="button" onclick={() => editAt('address1')}>Add an address</button>{/if}</div></div>
+			<div class="kv"><div class="k">Home phone</div><div class="v">{#if h.homePhone}{h.homePhone}{:else if data.canEdit}<button class="linkbtn quiet" type="button" onclick={() => editAt('homePhone')}>Add a home phone</button>{/if}</div></div>
 		</Section>
 		<TagEditor kind="household" id={h.id} tags={data.tags} canEdit={data.canEdit} />
-		<Section title="Groups" subtitle="Who in this household belongs to which group" icon="usersRound" tint="nv">
-			{#each data.groups as gr (gr.id + gr.personId)}
-				<div class="kv"><div class="v"><a href="/groups/{gr.id}">{gr.name}</a></div><div class="k">{h.members.find((m) => m.id === gr.personId)?.firstName ?? ''}{gr.role !== 'member' ? `, ${gr.role}` : ''}</div></div>
+		<Section title="Groups" icon="usersRound" tint="nv">
+			{#each groupsOnce as gr (gr.id)}
+				<p class="grp"><a href="/groups/{gr.id}">{gr.name}</a>: {gr.who.join(', ')}</p>
 			{:else}<p class="muted">No one here is in a group.</p>{/each}
 		</Section>
 		<Section title="Notes" icon="doc" tint="gy">
-			{#snippet actions()}{#if data.canEdit}<button class="btn small" type="button" onclick={() => (edit = true)}><Icon name="pencil" size={18} />Edit</button>{/if}{/snippet}
-			{#if h.notes}<p style="white-space: pre-wrap">{h.notes}</p>{:else}<p class="muted">No notes.</p>{/if}
+			{#if h.notes}<p style="white-space: pre-wrap">{h.notes}</p>{:else if data.canEdit}<button class="linkbtn quiet" type="button" onclick={() => editAt('notes')}>Add notes</button>{:else}<p class="muted">No notes.</p>{/if}
 		</Section>
 	</div>
 </div>
@@ -122,3 +135,6 @@
 </Modal>
 {#if data.canEdit}<AddToHousehold bind:open={adding} householdId={h.id} householdName={h.name} onmoved={() => invalidateAll()} />{/if}
 
+<style>
+	.grp { margin: 0 0 .5rem; }
+</style>

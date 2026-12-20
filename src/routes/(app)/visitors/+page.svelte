@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { untrack } from 'svelte';
+	import { untrack, onDestroy } from 'svelte';
 	import { goto, invalidateAll } from '$app/navigation';
 	import { page } from '$app/state';
 	import Avatar from '#lib/components/Avatar.svelte';
@@ -12,7 +12,7 @@
 	let recording = $state<{ id: string; name: string } | null>(null);
 	import { fmtDate, householdShort } from '#lib/format';
 	import { call } from '#lib/api';
-	import { OUTCOME_LABEL, SOURCES, SOURCE_LABEL } from '#lib/visitation';
+	import { OUTCOME_LABEL, SOURCES, SOURCE_LABEL, dueText } from '#lib/visitation';
 
 	import AssigneeSelect from '#lib/components/AssigneeSelect.svelte';
 	import RowMenu from '#lib/components/RowMenu.svelte';
@@ -27,6 +27,8 @@
 		});
 	});
 	let timer: ReturnType<typeof setTimeout>;
+	// A search typed just before leaving must not pull the user back here after they've gone.
+	onDestroy(() => clearTimeout(timer));
 	let assigning = $state<{ id: string; name: string; assignee: string | null; nextStep: string | null; nextStepDue: string | null } | null>(null);
 	let error = $state('');
 	const statusPills = [
@@ -121,7 +123,7 @@
 	</div>
 {/if}
 <div class="table-wrap">
-	<table class="t" style="min-width: 1100px">
+	<table class="t stack" style="min-width: 1100px">
 		<thead>
 			<tr>
 				{#if data.canEdit && data.canTag}<th scope="col" style="width: 2.5rem"><input type="checkbox" aria-label="Select all" checked={selected.length > 0 && selected.length === data.people.length} onchange={(e) => (selected = (e.target as HTMLInputElement).checked ? data.people.map((x) => x.id) : [])} /></th>{/if}
@@ -138,8 +140,8 @@
 		<tbody>
 			{#each data.people as p (p.id)}
 				<tr>
-					{#if data.canEdit && data.canTag}<td><input type="checkbox" aria-label="Select {p.preferredName ?? p.firstName} {p.lastName}" bind:group={selected} value={p.id} /></td>{/if}
-					<th scope="row">
+					{#if data.canEdit && data.canTag}<td class="c-check"><input type="checkbox" aria-label="Select {p.preferredName ?? p.firstName} {p.lastName}" bind:group={selected} value={p.id} /></td>{/if}
+					<th scope="row" class="c-name">
 						<div class="row" style="gap: 10px; flex-wrap: nowrap">
 							<Avatar photoKey={p.photoKey} first={p.preferredName ?? p.firstName} last={p.lastName} />
 							<div>
@@ -149,13 +151,13 @@
 							</div>
 						</div>
 					</th>
-					<td><StatusChip status={p.status} />{#if p.savedNotBaptized}{' '}<span class="chip warn">Saved, not baptized</span>{/if}</td>
-					<td>{fmtDate(p.firstVisitDate)}</td>
-					<td class="num">{p.timesVisited}</td>
-					<td>{#if p.lastContactDate}{fmtDate(p.lastContactDate)}<div class="sub">{outcomes(p.lastContactOutcomes)}</div>{:else}<span class="chip warn">Not contacted</span>{/if}</td>
-					<td>{p.assignedToName ?? ''}</td>
-					<td>{p.nextStep ?? ''}{#if p.nextStepDue}<div class="sub" class:late={p.overdue}>{p.overdue ? 'Overdue, ' : 'Due '}{fmtDate(p.nextStepDue)}</div>{/if}</td>
-					<td>
+					<td class="c-status"><StatusChip status={p.status} />{#if p.savedNotBaptized}{' '}<span class="chip warn">Saved, not baptized</span>{/if}</td>
+					<td class="c-hide">{fmtDate(p.firstVisitDate)}</td>
+					<td class="num c-hide">{p.timesVisited}</td>
+					<td class="c-phone">{#if p.lastContactDate}{fmtDate(p.lastContactDate)}<div class="sub">{outcomes(p.lastContactOutcomes)}</div>{:else}<span class="chip warn">Not contacted</span>{/if}</td>
+					<td class="c-hide">{p.assignedToName ?? ''}</td>
+					<td class="c-house">{p.nextStep ?? ''}{#if p.nextStepDue}<div class="sub" class:late={p.overdue} title={fmtDate(p.nextStepDue)}>{dueText(p.nextStepDue)}</div>{/if}</td>
+					<td class="c-act">
 						<div class="actions">
 							{#if data.canVisit}<a class="btn small" href="/visits/new?person={p.id}&back=/visitors">Record a visit</a>{/if}
 							{#if data.canVisit || data.canRecord || data.canEdit}

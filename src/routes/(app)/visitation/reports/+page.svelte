@@ -86,7 +86,7 @@
 				<div class="field wide"><label for="er-note">Note</label><textarea id="er-note" name="note" rows="3">{editing.report.note ?? ''}</textarea></div>
 				<div class="field"><label for="er-next">Next step</label><input id="er-next" name="nextStep" value={editing.report.nextStep ?? ''} /></div>
 				<div class="field"><label for="er-due">By</label><input id="er-due" name="nextStepDue" type="date" value={editing.report.nextStepDue ?? ''} /></div>
-				<div class="row foot"><button class="btn" type="button" onclick={() => (editing = null)}>Cancel</button><button class="btn primary" type="submit">Approve</button></div>
+				<div class="row foot"><button class="btn" type="button" data-close onclick={() => (editing = null)}>Cancel</button><button class="btn primary" type="submit">Approve</button></div>
 			</form>
 		{/key}
 	{/if}

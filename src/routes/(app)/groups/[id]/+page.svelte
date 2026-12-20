@@ -188,7 +188,7 @@
 		</div>
 		<label class="checkbox"><input type="checkbox" name="att" checked={g.takesAttendance} /> Take attendance at each meeting</label>
 		<label class="checkbox"><input type="checkbox" name="active" checked={g.active} /> Active</label>
-		<div class="row foot"><button class="btn" type="button" onclick={() => (open = '')}>Cancel</button><button class="btn primary" type="submit">Save</button></div>
+		<div class="row foot"><button class="btn" type="button" data-close onclick={() => (open = '')}>Cancel</button><button class="btn primary" type="submit">Save</button></div>
 	</form>
 </Modal>
 
@@ -205,7 +205,7 @@
 	<form onsubmit={leave}>
 		<p class="muted">They stay in the group's history with the date they left.</p>
 		<div class="field mid"><label for="l-date">Left on</label><input id="l-date" name="leftOn" type="date" required value={todayIso()} /></div>
-		<div class="row foot"><button class="btn" type="button" onclick={() => (leaving = null)}>Cancel</button><button class="btn danger" type="submit">Remove</button></div>
+		<div class="row foot"><button class="btn" type="button" data-close onclick={() => (leaving = null)}>Cancel</button><button class="btn danger" type="submit">Remove</button></div>
 	</form>
 </Modal>
 

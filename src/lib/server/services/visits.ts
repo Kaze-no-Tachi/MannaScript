@@ -416,11 +416,13 @@ export async function followUpSummary(actor: Actor | null) {
 	const stale = await listVisitors(a, { filter: 'stale', days });
 	const saved = await listVisitors(a, { filter: 'saved' });
 	const mine = a.perms.has('visitation.log') ? await listVisitors(a, { filter: 'mine' }) : null;
+	const five = (rows: VisitorRow[]) => rows.slice(0, 5).map((p) => ({ id: p.id, name: `${p.preferredName ?? p.firstName} ${p.lastName}` }));
 	return {
 		staleDays: days,
 		stale: stale.length,
-		saved: { count: saved.length, people: saved.slice(0, 6).map((p) => ({ id: p.id, name: `${p.preferredName ?? p.firstName} ${p.lastName}` })) },
-		mine: mine ? { count: mine.length, overdue: mine.filter((p) => p.overdue).length } : null
+		stalePeople: five(stale),
+		saved: { count: saved.length, people: five(saved) },
+		mine: mine ? { count: mine.length, overdue: mine.filter((p) => p.overdue).length, people: five(mine) } : null
 	};
 }
 

@@ -157,7 +157,7 @@
 			{/if}
 		</p>
 		<p class="small muted">Deleting can't be undone. Disabling can: use Disable instead if they might come back.</p>
-		<div class="row foot"><button class="btn" type="button" onclick={() => (del = null)}>Cancel</button><button class="btn danger" type="button" onclick={confirmDelete}>Delete {del.name}</button></div>
+		<div class="row foot"><button class="btn" type="button" data-close onclick={() => (del = null)}>Cancel</button><button class="btn danger" type="button" onclick={confirmDelete}>Delete {del.name}</button></div>
 	{/if}
 </Modal>
 

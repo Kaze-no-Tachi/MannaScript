@@ -14,3 +14,6 @@ Things that still need Jeremy, or that were worked around.
 - [ ] **Quid pro quo thresholds for 2026.** The low-cost article figure ($13.90) is confirmed (RSM's summary of Rev. Proc. 2025-32). Still confirm the minimum payment ($69.50) and the benefit cap ($139.00) against the IRS text of Rev. Proc. 2025-32 (the revised version posted October 17, 2025), and add each new year's figures to `src/lib/givingRules.ts` when the Rev. Proc. comes out.
 
 - **Deployment (2026-12-18):** DEPLOY.md has not been walked through on a real VPS yet, and the Cloudflare, Google Cloud, email-provider and uptime-monitor steps are console work for a person (listed in PROGRESS.md under "Deployment: what was run"). The cloudflared pin (2026.6.1) was the newest release that could be confirmed; check https://github.com/cloudflare/cloudflared/releases when deploying.
+
+- **/giving redirect (polish-pass-2 item 12), left out.** The prompt asks /giving to redirect to /giving/offerings, but /giving is the Giving units list, which polish-pass item 7 made the first link in the Giving menu. Redirecting it would leave no way to reach Giving units. Decide whether Giving units should move to its own address (for example /giving/units) so /giving can redirect.
+

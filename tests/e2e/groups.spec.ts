@@ -12,7 +12,14 @@ async function signIn(page: Page, email: string) {
 
 test('the teacher takes attendance for their class', async ({ page }) => {
 	await signIn(page, 'teacher@example.org');
-	await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Groups' }).click();
+	// Groups start closed: open People, then Groups.
+	const nav = page.getByRole('navigation', { name: 'Main' });
+	await expect(async () => {
+		const show = nav.getByRole('button', { name: /Show People pages/ });
+		if (await show.isVisible()) await show.click();
+		await expect(nav.getByRole('link', { name: 'Groups' })).toBeVisible({ timeout: 2000 });
+	}).toPass({ timeout: 30_000 });
+	await nav.getByRole('link', { name: 'Groups' }).click();
 	await expect(page.getByRole('row')).toHaveCount(2); // header and their one class
 	await page.getByRole('link', { name: 'Junior boys and girls (sample)' }).click();
 	await page.waitForLoadState('networkidle');

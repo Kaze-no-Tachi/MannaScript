@@ -98,7 +98,7 @@
 
 
 
-<form class="stack" onsubmit={saveChurch} aria-label="Church details">
+<form class="stack" onsubmit={saveChurch} aria-label="Church details" data-guard>
 	{#if msg.church}<p class="alert ok" role="status">{msg.church}</p>{/if}
 	{#if err.church}<p class="alert error" role="alert">{err.church}</p>{/if}
 	<div class="cols">
@@ -133,7 +133,7 @@
 	</div>
 </form>
 
-<form onsubmit={saveBranding} aria-label="Branding">
+<form onsubmit={saveBranding} aria-label="Branding" data-guard>
 	<Section title="Branding" subtitle="The church's logo, short name, tagline and colors on printed pieces. Screens keep MannaScript's colors." icon="palette" tint="gd" data-branding="">
 		{#if msg.branding}<p class="alert ok" role="status">{msg.branding}</p>{/if}
 		{#if err.branding}<p class="alert error" role="alert">{err.branding}</p>{/if}

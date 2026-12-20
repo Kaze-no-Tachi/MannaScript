@@ -36,7 +36,7 @@
 <a class="back" href="/members/{p.id}">Back to {p.preferredName ?? p.firstName} {p.lastName}</a>
 <div class="page-head"><h1>Receive {p.preferredName ?? p.firstName} {p.lastName} into membership</h1><p>Everything already recorded about them stays: their visits, salvation and household.</p></div>
 {#if error}<p class="alert error" role="alert">{error}</p>{/if}
-<form class="stack card" onsubmit={submit} novalidate>
+<form class="stack card" onsubmit={submit} novalidate data-guard>
 	<div class="field" style="max-width: 420px">
 		<label for="joining">How are they being received?</label>
 		<select id="joining" bind:value={joining}>

@@ -45,6 +45,11 @@ test('a visitation worker records a Saved visit on a phone; the clerk baptizes a
 	await phone.getByRole('button', { name: 'Menu' }).click();
 	const nav = phone.getByRole('navigation', { name: 'Main' });
 	await expect(nav.getByRole('link', { name: 'Giving' })).toHaveCount(0);
+	await expect(async () => {
+		const show = nav.getByRole('button', { name: /Show People pages/ });
+		if (await show.isVisible()) await show.click();
+		await expect(nav.getByRole('link', { name: /^Visitors/ })).toBeVisible({ timeout: 2000 });
+	}).toPass({ timeout: 30_000 });
 	await nav.getByRole('link', { name: /^Visitors/ }).click();
 	await expect(phone.getByRole('heading', { name: 'Visitors' })).toBeVisible();
 	await phone.getByLabel('Search visitors').fill(last);

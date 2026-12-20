@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { untrack } from 'svelte';
+	import { untrack, onDestroy } from 'svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import { goto } from '$app/navigation';
 	import Modal from '#lib/components/Modal.svelte';
@@ -14,6 +14,8 @@
 	let showKind = $derived(new Set(data.units.map((u) => u.kind)).size > 1);
 	/** Searches as you type (after a short pause); Enter searches at once. */
 	let timer: ReturnType<typeof setTimeout> | undefined;
+	// A search typed just before leaving must not pull the user back here after they've gone.
+	onDestroy(() => clearTimeout(timer));
 	function search() {
 		goto(`/giving?year=${data.year}${q ? '&q=' + encodeURIComponent(q) : ''}`, { reset: false, replace: true });
 	}

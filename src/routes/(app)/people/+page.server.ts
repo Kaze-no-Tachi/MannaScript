@@ -1,12 +1,11 @@
-import { error } from '@sveltejs/kit';
+import { error, redirect } from '@sveltejs/kit';
 import { requireAny } from '#lib/server/actor';
 import { visibleGroup } from '#lib/nav';
 import type { PageServerLoad } from './$types';
 
-/** The landing page for the /people menu group. */
+/** /people (the People menu label, and a short path people type) goes to Members. */
 export const load: PageServerLoad = async ({ locals }) => {
 	const a = requireAny(locals.actor);
-	const group = visibleGroup([...a.perms], '/people');
-	if (!group) error(403, 'You do not have access to this.');
-	return { group };
+	if (!visibleGroup([...a.perms], '/people')) error(403, 'You do not have access to this.');
+	redirect(303, '/members');
 };

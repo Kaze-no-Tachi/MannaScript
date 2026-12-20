@@ -59,9 +59,10 @@
     text(size: 12pt, fill: ink)[#h.name]
     linebreak()
     text(size: 9pt)[#h.people.join(", ")]
-    for l in h.address {
+    // The street may wrap; "City, ST ZIP" (the last line) stays together.
+    for (i, l) in h.address.enumerate() {
       linebreak()
-      text(size: 8.5pt, fill: muted)[#l]
+      if i == h.address.len() - 1 { box(text(size: 8.5pt, fill: muted)[#l]) } else { text(size: 8.5pt, fill: muted)[#l] }
     }
     if h.phone != none {
       linebreak()

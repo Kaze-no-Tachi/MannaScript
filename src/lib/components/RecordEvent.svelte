@@ -128,7 +128,7 @@
 					<div class="field"><label for="re-bby">Baptized by</label><input id="re-bby" name="byWhom" value={edit.byWhom ?? ''} /></div>
 				{/if}
 				<div class="field wide"><label for="re-notes">Notes</label><input id="re-notes" name="notes" value={edit.notes ?? ''} aria-describedby="re-notes-h" /><span class="hint" id="re-notes-h">Optional</span></div>
-				<div class="row foot"><button class="btn" type="button" onclick={() => (open = false)}>Cancel</button><button class="btn primary" type="submit" disabled={busy}>Save</button></div>
+				<div class="row foot"><button class="btn" type="button" data-close onclick={() => (open = false)}>Cancel</button><button class="btn primary" type="submit" disabled={busy}>Save</button></div>
 			</form>
 		{/key}
 	{:else if !ctx}
@@ -226,7 +226,7 @@
 			{/if}
 
 			{#if kind}<div class="field wide"><label for="re-notes">Notes</label><input id="re-notes" name="notes" aria-describedby="re-notes-h" /><span class="hint" id="re-notes-h">Optional</span></div>{/if}
-			<div class="row foot"><button class="btn" type="button" onclick={() => (open = false)}>Cancel</button><button class="btn primary" type="submit" disabled={busy || !kind}>Save</button></div>
+			<div class="row foot"><button class="btn" type="button" data-close onclick={() => (open = false)}>Cancel</button><button class="btn primary" type="submit" disabled={busy || !kind}>Save</button></div>
 		</form>
 	{/if}
 </Modal>

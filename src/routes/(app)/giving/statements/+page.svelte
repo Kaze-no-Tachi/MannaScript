@@ -4,6 +4,8 @@
 	import { fmtDate, fmtDateTime, fmtMoney } from '#lib/format';
 	import { call } from '#lib/api';
 	let { data } = $props();
+	/** Enough rows for the wording already there (about 70 characters a line), so none of it hides behind a scroll bar. */
+	const rowsFor = (t: string | null | undefined) => Math.max(3, (t ?? '').split('\n').reduce((n, l) => n + Math.max(1, Math.ceil(l.length / 70)), 0) + 1);
 	let o = $derived(data.overview);
 	let period = $state('year');
 	let busy = $state(false);
@@ -100,10 +102,10 @@
 		<form class="stack" style="gap: 12px" onsubmit={saveSettings}>
 			{#if settingsError}<p class="alert error" role="alert">{settingsError}</p>{/if}
 			{#if saved}<p class="alert ok" role="status">{saved}</p>{/if}
-			<div class="field"><label for="msg">Message at the top</label><textarea id="msg" name="message">{data.settings.message}</textarea></div>
+			<div class="field"><label for="msg">Message at the top</label><textarea id="msg" name="message" rows={rowsFor(data.settings.message)}>{data.settings.message}</textarea></div>
 			<div class="field">
 				<label for="ack">Acknowledgment</label>
-				<textarea id="ack" name="ack" required minlength="20" aria-describedby="ack-help">{data.settings.acknowledgment}</textarea>
+				<textarea id="ack" name="ack" rows={rowsFor(data.settings.acknowledgment)} required minlength="20" aria-describedby="ack-help">{data.settings.acknowledgment}</textarea>
 				<span id="ack-help" class="small muted">Required by IRC 170(f)(8) and IRS Publication 1771. The default: “{data.settings.defaultAcknowledgment}” Payments that bought something are listed with their value, and the statement says so.</span>
 			</div>
 			<div class="form-grid">

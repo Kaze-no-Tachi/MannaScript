@@ -3,31 +3,46 @@
 	import { page } from '$app/state';
 	import Wordmark from '#lib/components/Wordmark.svelte';
 	import ThemeSwitch from '#lib/components/ThemeSwitch.svelte';
+	import LeaveGuard from '#lib/components/LeaveGuard.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import { visibleNav, currentHref, isGroup, type NavLink, type NavGroup } from '#lib/nav';
 	let { data, children } = $props();
 	let nav = $derived(visibleNav(data.me.perms));
 	let current = $derived(currentHref(nav, page.url.pathname));
 	let menuOpen = $state(false);
-	/** Groups folded by the user (remembered on this device). The group holding the current page is always open. */
-	let folded = $state<Record<string, boolean>>({});
-	const KEY = 'ms.nav.folded';
+	/**
+	 * Only the group holding the current page is open, plus any group the user opened; a group the user
+	 * closed stays closed. Choices are remembered on this device (true = opened, false = closed).
+	 */
+	let chosen = $state<Record<string, boolean>>({});
+	const KEY = 'ms.nav.open';
 	onMount(() => {
 		try {
-			folded = JSON.parse(localStorage.getItem(KEY) ?? '{}') ?? {};
+			chosen = JSON.parse(localStorage.getItem(KEY) ?? '{}') ?? {};
 		} catch {
-			folded = {};
+			chosen = {};
 		}
 	});
 	const holdsCurrent = (g: NavGroup) => current === g.href || g.links.some((l) => l.href === current);
-	const isOpen = (g: NavGroup) => holdsCurrent(g) || !folded[g.href];
+	const isOpen = (g: NavGroup) => holdsCurrent(g) || chosen[g.href] === true;
 	function toggle(g: NavGroup) {
-		folded = { ...folded, [g.href]: isOpen(g) };
+		chosen = { ...chosen, [g.href]: !isOpen(g) };
 		try {
-			localStorage.setItem(KEY, JSON.stringify(folded));
+			localStorage.setItem(KEY, JSON.stringify(chosen));
 		} catch {
-			/* private mode: folding still works for this page */
+			/* private mode: opening and closing still work on this page */
 		}
+	}
+	/** "/" puts the cursor in the page's own search box, when not already typing somewhere. */
+	function slash(e: KeyboardEvent) {
+		if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
+		const t = e.target as HTMLElement | null;
+		if (t && (t.closest('input, textarea, select, [contenteditable="true"]') || t.isContentEditable)) return;
+		const box = document.querySelector<HTMLInputElement>('main input[type="search"]');
+		if (!box) return;
+		e.preventDefault();
+		box.focus();
+		box.select();
 	}
 	const initials = (n: string) => n.split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
 	const countOf = (l: NavLink) => (l.count ? data.counts[l.count] : undefined);
@@ -43,6 +58,7 @@
 	}
 </script>
 
+<svelte:window onkeydown={slash} />
 <a class="skip" href="#main">Skip to content</a>
 <div class="shell">
 	<aside class:open={menuOpen}>
@@ -110,6 +126,7 @@
 	</aside>
 	<main id="main" tabindex="-1">
 		{@render children()}
+		<LeaveGuard />
 	</main>
 </div>
 
@@ -118,7 +135,7 @@
 	.skip:focus { left: 8px; }
 	.shell { min-height: 100vh; display: flex; }
 	aside { flex: 0 0 18rem; padding: 1rem; position: sticky; top: 0; height: 100vh; display: flex; }
-	.card-nav { flex: 1; min-width: 0; background: var(--sd); border-radius: 1.375rem; padding: 1.375rem .5rem; display: flex; flex-direction: column; gap: 1.125rem; box-shadow: var(--spop); overflow-y: auto; }
+	.card-nav { flex: 1; min-width: 0; background: var(--sd); border-radius: 1.375rem; padding: 1rem .5rem; display: flex; flex-direction: column; gap: .75rem; box-shadow: var(--spop); overflow-y: auto; }
 	.top { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 0 .5rem; }
 	.home { text-decoration: none; min-width: 0; }
 	.menu { display: none; align-items: center; gap: 8px; min-height: 2.75rem; padding: 0 14px; border-radius: 12px; border: 1px solid var(--sline); background: var(--sfill); color: var(--sbrand); font: 700 1rem var(--font); cursor: pointer; }
@@ -129,8 +146,8 @@
 	.grp-row > a { flex: 1; min-width: 0; padding-right: .5rem; gap: .5rem; }
 	/* A folded group's badge sits beside its label on one line, at the normal width and at large print. */
 	.grp-row .badge { min-width: 1.375rem; height: 1.25rem; padding: 0 .3125rem; font-size: .8125rem; }
-	nav a { display: flex; align-items: center; gap: .625rem; padding: .625rem .75rem; border-radius: 12px; color: var(--stx); text-decoration: none; font-weight: 600; font-size: 1.0625rem; }
-	.sub a { font-size: 1rem; padding: .5rem .625rem; }
+	nav a { display: flex; align-items: center; gap: .625rem; padding: .5rem .75rem; border-radius: 12px; color: var(--stx); text-decoration: none; font-weight: 600; font-size: 1.0625rem; }
+	.sub a { font-size: 1rem; padding: .375rem .625rem; }
 	.nl { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 	/* Group names and top links stay on one line (sub-links may wrap rather than be cut off). */
 	.grp-row .nl, .top-link .nl { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

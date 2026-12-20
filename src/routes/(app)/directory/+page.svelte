@@ -9,7 +9,8 @@
 <div class="spread page-head">
 	<div><h1>Directory</h1><p>Members, non-resident members and attenders, by household.</p></div>
 	<div class="row">
-		<a class="btn" href={data.visitors ? '/directory' : '/directory?visitors=1'}>{data.visitors ? 'Hide visitors' : 'Include visitors'}</a>
+		<!-- A toggle that shows its state, like the filter chips on Groups. -->
+		<a class="pill" href={data.visitors ? '/directory' : '/directory?visitors=1'} role="switch" aria-checked={data.visitors ? 'true' : 'false'} data-testid="include-visitors">Include visitors</a>
 		{#if data.canPdf}<a class="btn primary" href="/api/v1/pdf/directory" target="_blank" rel="noopener">Pictorial directory (PDF)</a>{/if}
 	</div>
 </div>
@@ -26,12 +27,14 @@
 				{/each}
 			</div>
 			{#if h.tags?.length}<div class="row" style="gap: .25rem; margin-top: .5rem">{#each h.tags as t}<span class="chip info" style="font-size: .8125rem">{t}</span>{/each}</div>{/if}
-			<div class="small muted" style="margin-top: 10px">{h.address.join(', ')}{#if h.homePhone}<br />{h.homePhone}{/if}</div>
+			<!-- The street may wrap; "City, ST ZIP" (the last line) stays together. -->
+			<div class="small muted addr" style="margin-top: 10px">{#each h.address as line, i (i)}<span class:keep={i === h.address.length - 1}>{line}</span>{#if i < h.address.length - 1}<br />{/if}{/each}{#if h.homePhone}<br />{h.homePhone}{/if}</div>
 		</article>
 	{/each}
 </div>
 
 <style>
 	.dir { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
+	.addr .keep { white-space: nowrap; }
 	.hp { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 8px; margin-bottom: 10px; }
 </style>

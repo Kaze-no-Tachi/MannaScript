@@ -187,10 +187,13 @@ details[open] > summary > .cv { transform: rotate(90deg); }
 .linkbtn { background: none; border: 0; padding: 0; color: var(--lk); font: 700 1rem var(--font); cursor: pointer; text-decoration: none; }
 .linkbtn.small { font-size: .9375rem; }
 .linkbtn:hover { text-decoration: underline; }
+/* A quiet Add link where a value is missing ("Add a home phone"), instead of "None". */
+.linkbtn.quiet { font-weight: 600; font-size: .9375rem; color: var(--lk); opacity: .85; }
+.linkbtn.quiet:hover { opacity: 1; }
 
 /* Filter pills and tabs */
 .pill { padding: .5rem 1rem; border-radius: 999px; border: none; background: var(--sf); box-shadow: var(--sh); font: 600 .9375rem var(--font); color: var(--t2); cursor: pointer; min-height: 2.5rem; text-decoration: none; display: inline-flex; align-items: center; }
-.pill[aria-pressed='true'], .pill[aria-current='true'] { background: var(--pr); color: var(--onp); }
+.pill[aria-pressed='true'], .pill[aria-current='true'], .pill[aria-checked='true'] { background: var(--pr); color: var(--onp); }
 
 /* Status pills */
 .chip { display: inline-block; padding: .3rem .75rem; border-radius: 999px; font-size: .9375rem; font-weight: 700; white-space: nowrap; background: var(--sf2); color: var(--t2); }
@@ -213,7 +216,8 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--p
 input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid var(--pr); outline-offset: 1px; }
 input[aria-invalid='true'], select[aria-invalid='true'], textarea[aria-invalid='true'] { border-color: var(--rk); }
 ::placeholder { color: var(--mu); opacity: .8; font-style: italic; }
-textarea { min-height: 6rem; resize: vertical; line-height: 1.4; }
+/* Textareas start tall enough for what is in them (field-sizing where the browser has it; rows elsewhere). */
+textarea { min-height: 6rem; max-height: 70vh; resize: vertical; line-height: 1.4; field-sizing: content; }
 input:disabled, select:disabled, textarea:disabled { opacity: .7; }
 input[type='checkbox'], input[type='radio'] { width: 1.25rem; height: 1.25rem; margin: 0; accent-color: var(--pr); flex: none; }
 .checkbox { display: inline-flex; gap: .625rem; align-items: center; font-size: 1.0625rem; }
@@ -301,3 +305,24 @@ dialog::backdrop { background: var(--scrim); }
 	.card, .sec, .stat, .tile, .table-wrap, .head-card, .form-foot { box-shadow: none !important; }
 	.sec { break-inside: avoid; }
 }
+
+/*
+ * People lists on a phone (below 640px): each row stacks. Name and status on the first line, household
+ * and phone under it, the row's action on the right. Cells say what they are with c-* classes; c-hide
+ * cells are left out at that width.
+ */
+@media (max-width: 640px) {
+	.t.stack { min-width: 0 !important; display: block; }
+	.t.stack thead { display: none; }
+	.t.stack tbody { display: block; }
+	.t.stack tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'name status' 'house act' 'phone act'; gap: .125rem .75rem; padding: .75rem .25rem; border-bottom: 1px solid var(--ln); }
+	.t.stack tr > * { display: block; padding: 0; border: 0; min-width: 0; }
+	.t.stack .c-name { grid-area: name; }
+	.t.stack .c-status { grid-area: status; justify-self: end; }
+	.t.stack .c-house { grid-area: house; font-size: .9375rem; }
+	.t.stack .c-phone { grid-area: phone; font-size: .9375rem; color: var(--mu); }
+	.t.stack .c-act { grid-area: act; justify-self: end; align-self: center; }
+	.t.stack .c-hide, .t.stack .c-check { display: none; }
+	.t.stack td[colspan] { grid-column: 1 / -1; }
+}
+

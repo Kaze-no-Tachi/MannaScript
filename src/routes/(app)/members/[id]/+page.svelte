@@ -154,13 +154,15 @@
 	<div class="side">
 		<Section title="Contact" icon="mail" tint="nv">
 			{#snippet actions()}{#if data.can.edit}<a class="btn small" href="/members/{p.id}/edit#contact"><Icon name="pencil" size={18} />Edit contact</a>{/if}{/snippet}
-			<div class="kv"><div class="k">Mobile</div><div class="v">{p.mobilePhone || 'None'}</div></div>
+			{#if p.mobilePhone || data.can.edit}<div class="kv"><div class="k">Mobile</div><div class="v">{#if p.mobilePhone}{p.mobilePhone}{:else}<a class="linkbtn quiet" href="/members/{p.id}/edit?focus=mobilePhone#contact">Add a mobile phone</a>{/if}</div></div>{/if}
 			{#if data.household?.homePhone}<div class="kv"><div class="k">Home</div><div class="v">{data.household.homePhone}</div></div>{/if}
-			<div class="kv"><div class="k">Email</div><div class="v">{#if p.email}<a href="mailto:{p.email}">{p.email}</a>{:else}None{/if}</div></div>
-			<div class="kv">
-				<div class="k">Address</div>
-				<div class="v">{#if address}{address.lines.filter(Boolean).join(', ')}{#if address.from}<div class="small muted">From the household</div>{/if}{:else}None{/if}</div>
-			</div>
+			{#if p.email || data.can.edit}<div class="kv"><div class="k">Email</div><div class="v">{#if p.email}<a href="mailto:{p.email}">{p.email}</a>{:else}<a class="linkbtn quiet" href="/members/{p.id}/edit?focus=email#contact">Add an email</a>{/if}</div></div>{/if}
+			{#if address || data.can.edit}
+				<div class="kv">
+					<div class="k">Address</div>
+					<div class="v">{#if address}{address.lines.filter(Boolean).join(', ')}{#if address.from}<div class="small muted">From the household</div>{/if}{:else if data.household}<a class="linkbtn quiet" href="/households/{data.household.id}">Add the household's address</a>{:else}<a class="linkbtn quiet" href="/members/{p.id}/edit?focus=address1#address">Add an address</a>{/if}</div>
+				</div>
+			{/if}
 			{#if p.birthDate}<div class="kv"><div class="k">Birthday</div><div class="v">{fmtDate(p.birthDate)}</div></div>{/if}
 			{#each data.customFields as f}
 				{#if (p.custom as Record<string, unknown>)?.[f.key] !== undefined && (p.custom as Record<string, unknown>)[f.key] !== null}
@@ -216,7 +218,7 @@
 
 		{#if data.tags}<TagEditor kind="person" id={p.id} tags={data.tags} canEdit={data.can.edit} />{/if}
 
-		<Section title="Groups" subtitle={data.groups.length ? `${data.groups.length} now` : 'None'} icon="usersRound" tint="nv">
+		<Section title="Groups" subtitle={data.groups.length ? `${data.groups.length} now` : undefined} icon="usersRound" tint="nv">
 			{#each data.groups as gr (gr.id)}
 				<a class="rowcard" href="/groups/{gr.id}" style="margin-bottom: .5rem"><span class="nm">{gr.name}</span><span class="small muted">{gr.role === 'member' ? '' : gr.role === 'leader' ? 'Leader' : 'Assistant'}</span></a>
 			{:else}<p class="muted">Not in any group.</p>{/each}

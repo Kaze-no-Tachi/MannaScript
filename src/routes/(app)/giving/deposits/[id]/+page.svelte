@@ -103,6 +103,6 @@
 		<p>{fmtMoney(data.totals.totalCents)}: {fmtMoney(data.totals.cashCents)} cash and {data.totals.checkCount} {data.totals.checkCount === 1 ? 'check' : 'checks'}.</p>
 		<div class="field mid"><label for="md">Date deposited</label><input id="md" name="date" type="date" required value={todayIso()} /></div>
 		<div class="field"><label for="mr">Bank reference</label><input id="mr" name="ref" aria-describedby="mr-h" /><span class="hint" id="mr-h">Optional, from the bank receipt</span></div>
-		<div class="row foot"><button class="btn" type="button" onclick={() => (marking = false)}>Cancel</button><button class="btn primary" type="submit">Mark deposited</button></div>
+		<div class="row foot"><button class="btn" type="button" data-close onclick={() => (marking = false)}>Cancel</button><button class="btn primary" type="submit">Mark deposited</button></div>
 	</form>
 </Modal>

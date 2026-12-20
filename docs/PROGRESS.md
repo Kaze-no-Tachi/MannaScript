@@ -217,3 +217,28 @@ Before and after screenshots: `docs/screenshots/polish/` (`before-*` from the co
 
 **Polish pass: left out.** Nothing moved to OPEN-ITEMS: every item was fixed. Item 18 needed no change (the cards already linked).
 
+## Polish pass 2 (prompts/polish-pass-2.md)
+
+Checks: `tests/e2e/polish-two.spec.ts` (desktop, and 400px where it is about layout). Screenshots: `docs/screenshots/polish-2/`.
+
+| # | Item | Status |
+| --- | --- | --- |
+| 1 | Household page: "Add a person" only in the People card, "Edit" only in Address and phone; the header keeps Add photo | Done |
+| 2 | Household Groups card: each group once with the household's people after it ("Adult choir (sample): Caleb, Martha") | Done |
+| 3 | Visits and follow-up: one "Print visit sheets" at the top, for everyone on the page | Done |
+| 4 | No "None" as a value: missing values are quiet Add links that open the right field ("Add a home phone", "Add an email"); card subtitles no longer repeat the empty state (Tags, Groups) | Done |
+| 5 | Dashboard follow-up cards each list up to 5 linked names and "See all N"; a zero card says what zero means ("Nothing assigned to you.") | Done |
+| 6 | "Assigned to: Nobody" is an Assign link that opens the worker and team picker in place | Done |
+| 7 | Tall dialogs keep a sticky footer with the primary button; Record a gift and Record an offering show "Total $0.00" beside Save; Record an event too | Done |
+| 8 | Closing a dialog after typing (Escape, Close, Cancel) or leaving a full-page form (person, visit, join, Church details) asks "Discard your changes?", Keep editing the default | Done |
+| 9 | Enter submits single-line forms (native, checked); Escape closes a dialog through the discard check; "/" puts the cursor in the page's search box when not typing | Done |
+| 10 | Textareas start tall enough for their text (`field-sizing: content`, and rows on the statement wording for browsers without it) | Done |
+| 11 | Sidebar: only the group with the current page opens; groups the user opens or closes are remembered (localStorage, wrapped in try/catch); tighter spacing so every group fits at 768px tall | Done |
+| 12 | 404s render inside the layout ("That page doesn't exist.", a search box, a link to the dashboard); /visits and /visitation go to /visitation/follow-up (My visits for someone with only visitation.log), /people to /members. Not done: /giving to /giving/offerings (see OPEN-ITEMS) | Done, one redirect left out |
+| 13 | Directory: "City, ST ZIP" stays together on screen and in the pictorial directory PDF; the street wraps | Done |
+| 14 | Directory "Include visitors" is a switch that shows on or off, like the Groups chips | Done |
+| 15 | Report tables are capped at 560px so each number sits by its label | Done |
+| 16 | "Export everything I can see" is now "Download my data" in Settings (Backups for administrators, My account for everyone who may export); Reports keeps a one-line link | Done |
+| 17 | Below 640px, Members, Visitors, Households and Visits and follow-up stack each row: name and status, then household and phone, the action on the right | Done |
+| 18 | Due dates: "Due today", "Due tomorrow", "2 days late", or "Due Dec 24"; a chip only when overdue | Done |
+

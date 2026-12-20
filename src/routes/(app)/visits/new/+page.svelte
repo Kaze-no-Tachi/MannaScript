@@ -99,7 +99,7 @@
 		{#each results as r}<li><button type="button" class="pick" onclick={() => choose(r.id)}>{r.preferredName ?? r.firstName} {r.lastName}{#if r.householdName}<span class="small muted">{r.householdName}</span>{/if}</button></li>{/each}
 	</ul>
 {:else}
-	<form class="stack" onsubmit={submit} novalidate>
+	<form class="stack" onsubmit={submit} novalidate data-guard>
 		<div class="card who">
 			<div><strong>{person.name}</strong>{#if person.householdName}<div class="small muted">{person.householdName}</div>{/if}</div>
 			{#if !data.person || data.person.id !== person.id}<button class="linkbtn" type="button" onclick={() => (person = null)}>Change</button>{/if}

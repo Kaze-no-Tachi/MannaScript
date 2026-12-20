@@ -58,7 +58,7 @@
 			<p class="alert warn" data-testid="delete-link">The church book shows them received by experience and baptism on {fmtDate(r.eventDate)}. That entry stays; only this baptism record is deleted, and they will show as "Baptism not recorded".</p>
 		{/each}
 		<p class="small muted">The deleted record is kept in the history.</p>
-		<div class="row foot"><button class="btn" type="button" onclick={() => (id = null)}>Cancel</button><button class="btn danger" type="button" disabled={busy} onclick={remove}>Delete {what}</button></div>
+		<div class="row foot"><button class="btn" type="button" data-close onclick={() => (id = null)}>Cancel</button><button class="btn danger" type="button" disabled={busy} onclick={remove}>Delete {what}</button></div>
 	{:else if !error}
 		<p class="muted">Loading…</p>
 	{/if}

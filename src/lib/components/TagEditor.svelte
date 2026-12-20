@@ -39,7 +39,7 @@
 	}
 </script>
 
-<Section title="Tags" subtitle={tags.length ? `${tags.length}` : 'None'} icon="tag" tint="nv">
+<Section title="Tags" subtitle={tags.length ? `${tags.length}` : undefined} icon="tag" tint="nv">
 	<ul class="tags" aria-label="Tags">
 		{#each tags as t (t.id)}
 			<li class="chip info"><a href="/{kind === 'person' ? 'members' : 'households'}?tags={encodeURIComponent(t.name)}">{t.name}</a>{#if canEdit}<button type="button" class="x" aria-label="Remove tag {t.name}" onclick={() => remove(t.id)}>×</button>{/if}</li>

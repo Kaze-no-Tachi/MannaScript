@@ -114,7 +114,7 @@ describe('visit sheets', () => {
 		const text = await pdfText(await r.arrayBuffer());
 		expect(text).toContain('Carla Sheetwell');
 		expect(text).toContain('Scan to open your visits');
-		const bad = await v.fetch('/api/v1/visit-sheets', { method: 'POST', headers: { 'content-type': 'application/json', origin: v.base }, body: JSON.stringify({ linkId: link.id, url: link.url.replace(/.$/, 'A') }) });
+		const bad = await v.fetch('/api/v1/visit-sheets', { method: 'POST', headers: { 'content-type': 'application/json', origin: v.base }, body: JSON.stringify({ linkId: link.id, url: link.url.replace(/.$/, (c: string) => (c === 'A' ? 'B' : 'A')) }) });
 		expect(bad.status).toBe(400);
 	});
 

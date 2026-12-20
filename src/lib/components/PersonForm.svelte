@@ -5,6 +5,8 @@
 	 * attender, visitor or prospect.
 	 */
 	import Section from './Section.svelte';
+	import { onMount } from 'svelte';
+	import { page } from '$app/state';
 	import { fmtDate } from '#lib/format';
 	import { STATUS_LABEL } from '#lib/churchbook';
 	type CustomField = { key: string; label: string; type: string; choices: string[] };
@@ -27,6 +29,12 @@
 	const id = (k: string) => `${idPrefix}-${k}`;
 	let onRoll = $derived(status === 'member' || status === 'non_resident_member');
 	let hasOwnAddress = $derived(Boolean(person.address1 || person.city));
+	/** ?focus=<field> (from an "Add an email" link on the person's page): open its section and put the cursor there. */
+	let focusAddress = $derived(page.url.searchParams.get('focus') === 'address1');
+	onMount(() => {
+		const f = page.url.searchParams.get('focus');
+		if (f && /^[a-zA-Z0-9]+$/.test(f)) setTimeout(() => document.querySelector<HTMLElement>(`[name="${f}"]`)?.focus(), 0);
+	});
 </script>
 
 <Section title="Name" icon="person" tint="nv">
@@ -94,7 +102,7 @@
 	</div>
 </Section>
 
-<Section title="Lives at a different address" subtitle="Only if different from the household" icon="pin" tint="nv" open={hasOwnAddress}>
+<Section title="Lives at a different address" subtitle="Only if different from the household" icon="pin" tint="nv" open={hasOwnAddress || focusAddress} id="address">
 	<div class="form-stack">
 		<div class="field wide"><label for={id('a1')}>Street</label><input id={id('a1')} name="address1" value={v('address1')} /></div>
 		<div class="field wide"><label for={id('a2')}>Apartment, unit</label><input id={id('a2')} name="address2" value={v('address2')} /></div>

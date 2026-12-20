@@ -180,8 +180,9 @@
 			</div>
 		</details>
 		<div class="row foot">
-			{#if saved}<button class="btn" type="button" onclick={() => (open = false)}>Done</button>{:else}<button class="btn" type="button" onclick={() => (open = false)}>Cancel</button>{/if}
-			<button class="btn primary" type="submit" disabled={busy}>Save gift{total ? ` of ${fmtMoney(total)}` : ''}</button>
+			{#if saved}<button class="btn" type="button" onclick={() => (open = false)}>Done</button>{:else}<button class="btn" type="button" data-close onclick={() => (open = false)}>Cancel</button>{/if}
+			<span class="sum" aria-live="polite">Total {fmtMoney(total)}</span>
+			<button class="btn primary" type="submit" disabled={busy}>Save gift</button>
 		</div>
 	</form>
 </Modal>

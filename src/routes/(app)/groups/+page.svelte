@@ -61,7 +61,7 @@
 			<div class="field mid"><label for="g-day">Meets on</label><input id="g-day" name="day" placeholder="for example Sunday" /></div>
 			<div class="field mid"><label for="g-time">At</label><input id="g-time" name="time" placeholder="for example 10:00 a.m." /></div>
 		</div>
-		<div class="row foot"><button class="btn" type="button" onclick={() => (adding = false)}>Cancel</button><button class="btn primary" type="submit">Add group</button></div>
+		<div class="row foot"><button class="btn" type="button" data-close onclick={() => (adding = false)}>Cancel</button><button class="btn primary" type="submit">Add group</button></div>
 	</form>
 </Modal>
 
