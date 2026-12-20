@@ -25,18 +25,18 @@ test('build a People report, save it, share it with the deacons, and export it a
 	await expect(page.getByRole('radio', { name: /People/ })).toBeChecked();
 	await expect(page.getByRole('radio', { name: /Gifts/ })).toHaveCount(0);
 
-	await page.getByLabel('Status').selectOption('members');
-	await page.getByLabel('No birth date').check();
-	await page.getByLabel('Add a column').selectOption('birthDate');
+	await page.getByLabel('Status', { exact: true }).selectOption('members');
+	await page.getByLabel('No birth date', { exact: true }).check();
+	await page.getByLabel('Add a column', { exact: true }).selectOption('birthDate');
 	const cols = page.getByTestId('rb-column');
 	await expect(cols.last()).toContainText('Birth date');
 	await page.getByRole('button', { name: 'Move Birth date up' }).click();
 	// name, status, household, mobile phone, email, birth date: up one puts it before Email.
 	await expect(cols.nth(4)).toContainText('Birth date');
 	await page.getByRole('button', { name: 'Remove Email' }).click();
-	await page.getByLabel('Group by').selectOption('household');
-	await page.getByLabel('Report name').fill(name);
-	await page.getByLabel('Deacon (read-only)').check();
+	await page.getByLabel('Group by', { exact: true }).selectOption('household');
+	await page.getByLabel('Report name', { exact: true }).fill(name);
+	await page.getByLabel('Deacon (read-only)', { exact: true }).check();
 	await expect(page.getByTestId('rb-preview-count')).toBeVisible();
 	await page.waitForLoadState('networkidle');
 	await page.screenshot({ path: 'docs/screenshots/reports/builder.png', fullPage: true });
@@ -74,6 +74,6 @@ test('build a People report, save it, share it with the deacons, and export it a
 	expect(labels.headers()['content-type']).toBe('application/pdf');
 	expect((await labels.body()).subarray(0, 5).toString()).toBe('%PDF-');
 	const csv = await deacon.request.get((await deacon.getByRole('link', { name: 'CSV' }).getAttribute('href'))!);
-	expect((await csv.text()).split('\r\n')[0]).toBe('"Name","Status","Household","Birth date","Mobile phone"');
+	expect((await csv.text()).split('\r\n')[0]).toBe('"Name","Status","Household","Mobile phone","Birth date"');
 	await ctx.close();
 });
