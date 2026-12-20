@@ -6,7 +6,7 @@ import { addEvent, makePerson } from '../helpers/fixtures';
 
 const badges = (html: string) => {
 	const out: Record<string, string> = {};
-	for (const m of html.matchAll(/<span class="nl[^"]*">([^<]+)<\/span>\s*(?:<!--[^>]*-->)?\s*<span class="badge[^"]*"><span aria-hidden="true">([^<]+)<\/span>/g)) out[m[1]] = m[2];
+	for (const m of html.matchAll(/<span class="nl[^"]*">([^<]+)<\/span>\s*(?:<!--[^>]*-->\s*)*<span class="badge[^"]*"><span aria-hidden="true">([^<]+)<\/span>/g)) out[m[1]] = m[2];
 	return out;
 };
 

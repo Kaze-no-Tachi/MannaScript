@@ -20,7 +20,8 @@ describe('no stale "phase" or "coming soon" wording', () => {
 		if (unit) pages.push(['treasurer', `/giving/${unit.id}`]);
 		for (const [role, path] of pages) {
 			const html = await (await (await as(role)).fetch(path, { headers: { accept: 'text/html' } })).text();
-			expect(html, `${role} ${path}`).not.toMatch(/phase \d|coming soon/i);
+			// Planned features in the menu are marked "Soon" on purpose (coming-soon.md); the pages themselves must not be.
+			expect(html.replace(/<nav[\s\S]*?<\/nav>/g, ''), `${role} ${path}`).not.toMatch(/phase \d|coming soon/i);
 		}
 		void one;
 	});

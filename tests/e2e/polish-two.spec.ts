@@ -181,7 +181,7 @@ test('a 404 inside the layout, and short paths redirect', async ({ page }) => {
 	await settle(page, '/no-such-page-here');
 	await expect(page.getByRole('heading', { name: "That page doesn't exist." })).toBeVisible();
 	await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible();
-	await expect(page.getByLabel('Search people')).toBeVisible();
+	await expect(page.getByLabel('Search people', { exact: true })).toBeVisible();
 	await expect(page.getByRole('link', { name: 'Back to the dashboard' })).toBeVisible();
 	await page.screenshot({ path: `${SHOTS}/not-found.png` });
 	for (const [from, to] of [['/visits', '/visitation/follow-up'], ['/visitation', '/visitation/follow-up'], ['/people', '/members']]) {

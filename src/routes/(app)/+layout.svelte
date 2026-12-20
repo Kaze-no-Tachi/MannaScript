@@ -212,6 +212,15 @@
 	.gs-field:focus-visible { outline-color: var(--sbrand); }
 	.gs-phone { padding: 0 .75rem; margin-left: auto; }
 	@media (max-width: 900px) { .gs-field { display: none; } }
+	/* Laptop height (768px and less): tighter spacing so every group, the search field and the account card fit. */
+	@media (min-width: 901px) and (max-height: 820px) {
+		aside { padding: .625rem; }
+		.card-nav { padding: .625rem .5rem; gap: .5rem; }
+		.gs-field { min-height: 2.25rem; padding: .3125rem .75rem; }
+		nav a { padding: .375rem .75rem; }
+		.fold { width: 2rem; height: 2rem; }
+		.me { padding: 8px 10px; }
+	}
 	.church-id { display: flex; align-items: center; gap: 8px; margin: 6px 0 0 4px; color: var(--stx); font-size: .875rem; }
 	.church-id img { width: 28px; height: 28px; object-fit: contain; background: #ffffff; border-radius: 6px; padding: 2px; }
 </style>
