@@ -87,7 +87,7 @@ describe('a statement for one giver', () => {
 		const r = (await t.post(`/api/v1/giving-units/${unit}/statements`, { from: `${YEAR}-01-01`, to: `${YEAR}-03-31` })).body;
 		expect((await t.post(`/api/v1/statements/${r.statementId}/email`)).status).toBe(409);
 		await (await as('administrator')).patch('/api/v1/settings/email', { host: 'smtp.single.test', from: 'office@example.org' });
-		await rm('/tmp/ms-mail', { recursive: true, force: true });
+		await rm(process.env.MAIL_CAPTURE_DIR ?? '/tmp/ms-mail', { recursive: true, force: true });
 		expect((await (await as('pastor')).post(`/api/v1/statements/${r.statementId}/email`)).status).toBe(403);
 		const mark = await maxAuditId();
 		const sent = await t.post(`/api/v1/statements/${r.statementId}/email`);
@@ -96,8 +96,8 @@ describe('a statement for one giver', () => {
 		const rows = await auditSince(mark);
 		expect(rows).toHaveLength(1);
 		expect(rows[0]).toMatchObject({ action: 'email', entity: 'statement', entity_id: r.statementId });
-		const files = await readdir('/tmp/ms-mail');
-		const msg = JSON.parse(await readFile(`/tmp/ms-mail/${files[0]}`, 'utf8'));
+		const files = await readdir(process.env.MAIL_CAPTURE_DIR ?? '/tmp/ms-mail');
+		const msg = JSON.parse(await readFile(`${process.env.MAIL_CAPTURE_DIR ?? '/tmp/ms-mail'}/${files[0]}`, 'utf8'));
 		expect(msg.to).toBe('single-statement@example.org');
 		expect(msg.attachments[0].pdf).toBe(true);
 		// No address on file: download or print instead.

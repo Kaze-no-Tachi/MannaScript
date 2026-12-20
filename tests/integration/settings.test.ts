@@ -10,7 +10,7 @@ beforeAll(async () => {
 	const email = 'secure-admin@test.example';
 	const password = 'secure-admin-password';
 	await (await as('administrator')).post('/api/v1/users', { name: 'Secure Admin', email, password, roleKeys: ['administrator'] });
-	const secret = await enrollTotp(email, password);
+	const secret = await enrollTotp(base(), email, password);
 	secureAdmin = new Client(base());
 	if (!(await secureAdmin.signIn(email, password, secret)).ok) throw new Error('secure admin sign-in failed');
 });
@@ -50,7 +50,7 @@ describe('church-wide two-factor policy', () => {
 
 	it('does not let someone turn two-factor off while the policy requires it', async () => {
 		await (await as('administrator')).post('/api/v1/users', { name: 'Policy Deacon', email: 'policy-deacon@test.example', password: 'policy-password-1', roleKeys: ['deacon'] });
-		const secret = await enrollTotp('policy-deacon@test.example', 'policy-password-1');
+		const secret = await enrollTotp(base(), 'policy-deacon@test.example', 'policy-password-1');
 		await policy('everyone');
 		const c = new Client(base());
 		expect((await c.signIn('policy-deacon@test.example', 'policy-password-1', secret)).ok).toBe(true);

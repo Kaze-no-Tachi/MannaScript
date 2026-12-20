@@ -34,7 +34,8 @@ export default defineConfig({
 	// #lib is a subpath import (package.json "imports"; tsconfig "paths" for the type checker). Vite's own
 	// resolver is told too, so client, server and test builds all find it the same way.
 	resolve: { alias: [{ find: /^#lib(?=\/|$)/, replacement: fileURLToPath(new URL('./src/lib', import.meta.url)) }] },
-	server: { fs: { allow: ['fonts', 'templates', 'brand'] } },
+	// The integration test servers (MS_TEST_SERVER) neither watch files nor push reloads.
+	server: { fs: { allow: ['fonts', 'templates', 'brand'] }, ...(process.env.MS_TEST_SERVER ? { hmr: false, watch: null } : {}) },
 	// The test runner starts two dev servers at once (integration and end to end); each keeps its own cache.
 	cacheDir: process.env.VITE_CACHE_DIR ?? 'node_modules/.vite',
 	test: {
@@ -54,7 +55,10 @@ export default defineConfig({
 					include: ['tests/integration/**/*.test.ts'],
 					environment: 'node',
 					globalSetup: ['tests/setup/global.ts'],
-					fileParallelism: false,
+					setupFiles: ['tests/setup/worker.ts'],
+					// One worker per test database and server (tests/setup/global.ts).
+					fileParallelism: true,
+					maxWorkers: Math.max(1, Math.min(8, Number(process.env.INTEGRATION_WORKERS ?? 4) || 4)),
 					testTimeout: 60_000,
 					hookTimeout: 120_000
 				}

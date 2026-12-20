@@ -61,7 +61,7 @@ describe('two-factor sign-in, chosen per account', () => {
 		expect(page.status).toBe(303);
 		expect(page.headers.get('location')).toBe('/setup-2fa');
 
-		const secret = await enrollTotp(email, password);
+		const secret = await enrollTotp(base(), email, password);
 		const c2 = new Client(base());
 		const noCode = await c2.signIn(email, password);
 		expect(noCode.ok).toBe(false);
@@ -92,7 +92,7 @@ describe('two-factor sign-in, chosen per account', () => {
 		const email = 'toggle-2fa@test.example';
 		const password = 'toggle-2fa-password';
 		await admin.post('/api/v1/users', { name: 'Toggle Twofactor', email, password, roleKeys: ['deacon'] });
-		const secret = await enrollTotp(email, password);
+		const secret = await enrollTotp(base(), email, password);
 		const c = new Client(base());
 		expect((await c.signIn(email, password, secret)).ok).toBe(true);
 		expect((await c.form('/settings/account?/disableTwoFactor', { password: 'wrong-password' })).status).toBe(400);

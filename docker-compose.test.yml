@@ -27,6 +27,10 @@ services:
         condition: service_healthy
     environment:
       CI: "1"
+      # Set by scripts/test.sh --build (and in GitHub Actions): also run the full Vite build check.
+      BUILD_CHECK: "${BUILD_CHECK:-0}"
+      # Integration test workers, each with its own database and dev server.
+      INTEGRATION_WORKERS: "${INTEGRATION_WORKERS:-4}"
       NODE_ENV: test
       # Tests run the app as its limited role, exactly as in production.
       DATABASE_URL: postgres://ms_app:ms_app@db:5432/mannascript_test

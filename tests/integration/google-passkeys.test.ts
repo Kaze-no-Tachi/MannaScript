@@ -4,15 +4,15 @@ import { randomUUID } from 'node:crypto';
 import { Client, totp } from '../helpers/client';
 import { as, base, userOf } from '../helpers/session';
 import { q, maxAuditId, auditSince } from '../helpers/db';
-import { MOCK_GOOGLE } from '../setup/mockGoogle';
+import { mockGoogle } from '../setup/mockGoogle';
 
 async function googleAs(email: string, opts: { verified?: boolean; sub?: string; client?: Client; next?: string } = {}) {
-	await fetch(`${MOCK_GOOGLE}/next`, { method: 'POST', body: JSON.stringify({ email, verified: opts.verified ?? true, sub: opts.sub }) });
+	await fetch(`${mockGoogle()}/next`, { method: 'POST', body: JSON.stringify({ email, verified: opts.verified ?? true, sub: opts.sub }) });
 	const c = opts.client ?? new Client(base());
 	const start = await c.fetch(`/auth/google${opts.next ? `?next=${encodeURIComponent(opts.next)}` : ''}`);
 	expect(start.status).toBe(303);
 	const toGoogle = start.headers.get('location')!;
-	expect(toGoogle.startsWith(`${MOCK_GOOGLE}/authorize?`)).toBe(true);
+	expect(toGoogle.startsWith(`${mockGoogle()}/authorize?`)).toBe(true);
 	expect(new URL(toGoogle).searchParams.get('code_challenge_method')).toBe('S256');
 	const back = await fetch(toGoogle, { redirect: 'manual' });
 	const cb = new URL(back.headers.get('location')!);

@@ -13,7 +13,7 @@ let benevolence: string;
 let unitA: string;
 let unitB: string;
 const env = 'ST' + Date.now().toString().slice(-6);
-const MAIL = '/tmp/ms-mail';
+const MAIL = process.env.MAIL_CAPTURE_DIR ?? '/tmp/ms-mail';
 
 beforeAll(async () => {
 	const t = await as('treasurer');

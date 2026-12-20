@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Runs inside the test container (see docker-compose.test.yml).
-#   all: two phases, each in parallel. 1) type check, build check, unit tests (no servers).
+#   all: two phases, each in parallel. 1) type check, unit tests, and the build check when BUILD_CHECK=1
+#        (scripts/test.sh --build, or CI).
 #        2) integration and end to end together: separate databases (mannascript_test and
 #        mannascript_e2e), ports (5199 and 4173), data folders and Vite caches.
 #   Output of each job goes to its own log, printed in order when the phase ends.
@@ -55,7 +56,7 @@ case "$group" in
 	e2e) run_e2e "$@" ;;
 	check)
 		pnpm run check
-		pnpm run build:check
+		if [[ "${BUILD_CHECK:-0}" == 1 ]]; then pnpm run build:check; else echo "Build check skipped (scripts/test.sh --build runs it)."; fi
 		;;
 	all)
 		rm -rf "$LOGS"
@@ -65,7 +66,7 @@ case "$group" in
 		STATUS=()
 		start=$SECONDS
 		job check pnpm exec svelte-check --tsconfig ./tsconfig.json --fail-on-warnings
-		job build pnpm run build:check
+		if [[ "${BUILD_CHECK:-0}" == 1 ]]; then job build pnpm run build:check; else echo "Build check skipped (scripts/test.sh --build runs it)."; fi
 		job unit pnpm exec vitest run --project unit
 		phase
 		echo "Phase 1 took $((SECONDS - start))s."

@@ -6,10 +6,13 @@
 import http from 'node:http';
 import { randomUUID } from 'node:crypto';
 
-export const MOCK_GOOGLE_PORT = 5198;
-export const MOCK_GOOGLE = `http://127.0.0.1:${MOCK_GOOGLE_PORT}`;
+/** Each integration worker has its own stand-in; tests reach theirs through this (set by tests/setup/worker.ts). */
+export function mockGoogle() {
+	return process.env.MOCK_GOOGLE_URL ?? 'http://127.0.0.1:5198';
+}
 
-export function startMockGoogle() {
+export function startMockGoogle(port = 5198) {
+	const MOCK_GOOGLE = `http://127.0.0.1:${port}`;
 	const queue: { email: string; verified: boolean; sub: string }[] = [];
 	const issued = new Map<string, { email: string; verified: boolean; sub: string }>();
 	const server = http.createServer(async (req, res) => {
@@ -51,5 +54,5 @@ export function startMockGoogle() {
 		}
 		send(404, { error: 'not found' });
 	});
-	return new Promise<http.Server>((resolve) => server.listen(MOCK_GOOGLE_PORT, '127.0.0.1', () => resolve(server)));
+	return new Promise<http.Server>((resolve) => server.listen(port, '127.0.0.1', () => resolve(server)));
 }

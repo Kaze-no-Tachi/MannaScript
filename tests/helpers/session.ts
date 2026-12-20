@@ -6,8 +6,9 @@ export const ROLES: RoleKey[] = ['administrator', 'pastor', 'clerk', 'treasurer'
 
 const cache = new Map<string, Client>();
 
+/** This test file's server: its worker's own (tests/setup/worker.ts). */
 export function base() {
-	return inject('baseUrl');
+	return process.env.MS_TEST_BASE_URL ?? inject('baseUrl');
 }
 
 export function anon() {

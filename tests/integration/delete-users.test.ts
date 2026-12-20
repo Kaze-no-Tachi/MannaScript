@@ -8,7 +8,7 @@ import { as, base, ROLES, userOf } from '../helpers/session';
 import { auditSince, maxAuditId, one, q } from '../helpers/db';
 import { fake, makePerson } from '../helpers/fixtures';
 import { builtinPermissions } from '../../src/lib/permissions';
-import { MOCK_GOOGLE } from '../setup/mockGoogle';
+import { mockGoogle } from '../setup/mockGoogle';
 
 const PASSWORD = 'delete-user-password-1';
 
@@ -22,7 +22,7 @@ async function signIn(email: string) {
 	return (await new Client(base()).signIn(email, PASSWORD)).ok;
 }
 async function googleSignIn(email: string) {
-	await fetch(`${MOCK_GOOGLE}/next`, { method: 'POST', body: JSON.stringify({ email, verified: true }) });
+	await fetch(`${mockGoogle()}/next`, { method: 'POST', body: JSON.stringify({ email, verified: true }) });
 	const c = new Client(base());
 	const start = await c.fetch('/auth/google');
 	const back = await fetch(start.headers.get('location')!, { redirect: 'manual' });
