@@ -35,6 +35,8 @@ export default defineConfig({
 	// resolver is told too, so client, server and test builds all find it the same way.
 	resolve: { alias: [{ find: /^#lib(?=\/|$)/, replacement: fileURLToPath(new URL('./src/lib', import.meta.url)) }] },
 	server: { fs: { allow: ['fonts', 'templates', 'brand'] } },
+	// The test runner starts two dev servers at once (integration and end to end); each keeps its own cache.
+	cacheDir: process.env.VITE_CACHE_DIR ?? 'node_modules/.vite',
 	test: {
 		projects: [
 			{
