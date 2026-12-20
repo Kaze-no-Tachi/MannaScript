@@ -1,5 +1,6 @@
 <script lang="ts">
 	import TagBar from '$lib/components/TagBar.svelte';
+	import { householdShort } from '$lib/format';
 	let selected = $state<string[]>([]);
 	import { goto } from '$app/navigation';
 	import Modal from '$lib/components/Modal.svelte';
@@ -39,7 +40,7 @@
 			{#each data.households as h (h.id)}
 				<tr>
 					{#if data.canEdit}<td><input type="checkbox" aria-label="Select {h.name}" bind:group={selected} value={h.id} /></td>{/if}
-					<th scope="row"><a href="/households/{h.id}" style="text-decoration: none">{h.name}</a>{#if h.tags.length}<div class="tagpills">{#each h.tags as t (t.id)}<a class="chip info" href="?tags={encodeURIComponent(t.name)}">{t.name}</a>{/each}</div>{/if}</th>
+					<th scope="row"><a href="/households/{h.id}" style="text-decoration: none">{householdShort(h.name)}</a>{#if h.tags.length}<div class="tagpills">{#each h.tags as t (t.id)}<a class="chip info" href="?tags={encodeURIComponent(t.name)}">{t.name}</a>{/each}</div>{/if}</th>
 					<td>{#each h.people as p, i}<a href="/members/{p.id}">{p.name}</a>{i < h.people.length - 1 ? ', ' : ''}{/each}</td>
 					<td>{[h.address1, h.city].filter(Boolean).join(', ')}</td>
 					<td>{h.homePhone ?? ''}</td>

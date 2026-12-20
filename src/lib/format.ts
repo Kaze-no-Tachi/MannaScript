@@ -54,3 +54,10 @@ export function todayIso(): string {
 	const d = new Date();
 	return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
+
+/** "Demoford household" becomes "Demoford" in list columns; the household's own page keeps the full name. */
+export function householdShort(name: string | null | undefined): string {
+	if (!name) return '';
+	const short = name.replace(/\s+household$/i, '').trim();
+	return short || name;
+}

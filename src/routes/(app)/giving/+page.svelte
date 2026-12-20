@@ -9,6 +9,13 @@
 	import { fmtMoney } from '$lib/format';
 	import { call } from '$lib/api';
 	let { data } = $props();
+	/** Kind is shown only when the list mixes households and individuals. */
+	let showKind = $derived(new Set(data.units.map((u) => u.kind)).size > 1);
+	/** Searches as you type (after a short pause); Enter searches at once. */
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	function search() {
+		goto(`/giving?year=${data.year}${q ? '&q=' + encodeURIComponent(q) : ''}`, { reset: false, replace: true });
+	}
 	let q = $state(data.q);
 	let open = $state(false);
 	let recording = $state(false);
@@ -51,22 +58,21 @@
 		{#if data.canRecord}<button class="btn" type="button" onclick={() => (recording = true)}>Record an offering</button>{/if}
 	</div>
 </div>
-<form class="row" onsubmit={(e) => { e.preventDefault(); goto(`/giving?year=${data.year}${q ? '&q=' + encodeURIComponent(q) : ''}`); }}>
+<form class="row" onsubmit={(e) => { e.preventDefault(); clearTimeout(timer); search(); }}>
 	<label for="gq" class="sr-only">Search giving units</label>
-	<input id="gq" type="search" placeholder="Name or envelope number" bind:value={q} style="max-width: 320px" />
-	<button class="btn" type="submit">Search</button>
+	<input id="gq" type="search" placeholder="Name or envelope number" bind:value={q} style="max-width: 320px" oninput={() => { clearTimeout(timer); timer = setTimeout(search, 250); }} />
 	<label for="gy" class="sr-only">Year</label>
 	<select id="gy" style="max-width: 120px" value={String(data.year)} onchange={(e) => goto(`/giving?year=${(e.target as HTMLSelectElement).value}`)}>{#each years as y}<option value={String(y)}>{y}</option>{/each}</select>
 </form>
 <div class="table-wrap">
 	<table class="t">
-		<thead><tr><th scope="col">Envelope</th><th scope="col">Giving unit</th><th scope="col">Kind</th><th scope="col" class="num">Gifts in {data.year}</th><th scope="col" class="num">Total {data.year}</th></tr></thead>
+		<thead><tr><th scope="col">Envelope</th><th scope="col">Giving unit</th>{#if showKind}<th scope="col">Kind</th>{/if}<th scope="col" class="num">Gifts in {data.year}</th><th scope="col" class="num">Total {data.year}</th></tr></thead>
 		<tbody>
 			{#each data.units as u (u.id)}
 				<tr>
 					<td>{#if u.envelopeNumber}<strong>#{u.envelopeNumber}</strong>{/if}</td>
 					<th scope="row"><a href="/giving/{u.id}?year={data.year}" style="text-decoration: none">{u.name}</a>{#if !u.active} <span class="chip neutral">Inactive</span>{/if}</th>
-					<td>{u.kind === 'household' ? 'Household' : 'Individual'}</td>
+					{#if showKind}<td>{u.kind === 'household' ? 'Household' : 'Individual'}</td>{/if}
 					<td class="num">{u.gifts}</td>
 					<td class="num">{fmtMoney(u.yearTotalCents)}</td>
 				</tr>

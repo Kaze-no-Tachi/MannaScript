@@ -6,12 +6,14 @@
 	import StatusChip from '$lib/components/StatusChip.svelte';
 	import Modal from '$lib/components/Modal.svelte';
 	import { EVENT_SHORT } from '$lib/churchbook';
-	import { fmtDate, monthName } from '$lib/format';
+	import { fmtDate, householdShort, monthName } from '$lib/format';
 	import { call } from '$lib/api';
 	import TagBar from '$lib/components/TagBar.svelte';
 	let selected = $state<string[]>([]);
 
 	let { data } = $props();
+	/** A column whose value is the same on every row says nothing: Status is hidden then (the church roll is all members). */
+	let showStatus = $derived(new Set(data.people.map((p) => ('status' in p ? p.status : ''))).size > 1);
 	const pills = [
 		['roll', 'Church roll'],
 		['non_resident', 'Non-resident'],
@@ -147,7 +149,7 @@
 {#if data.canEdit && data.scope === 'all'}<th scope="col" style="width: 2.5rem"><input type="checkbox" aria-label="Select all" checked={selected.length > 0 && selected.length === data.people.length} onchange={(e) => (selected = (e.target as HTMLInputElement).checked ? data.people.map((x) => x.id) : [])} /></th>{/if}
 					<th scope="col" style="width: 24%">Name</th>
 					<th scope="col" style="width: 16%">Household</th>
-					<th scope="col" style="width: 13%">Status</th>
+					{#if showStatus}<th scope="col" style="width: 13%">Status</th>{/if}
 					<th scope="col" style="width: 22%">Received</th>
 					{#if data.canSpiritual}<th scope="col" style="width: 12%">Baptized</th>{/if}
 					<th scope="col" style="width: 13%">Phone</th>
@@ -164,8 +166,8 @@
 								<div><a href="/members/{p.id}" class="name">{p.preferredName ?? p.firstName} {p.lastName}</a>{#if 'tags' in p && p.tags.length}<div class="tagpills">{#each p.tags as t (t.id)}<a class="chip info" href="?tags={encodeURIComponent(t.name)}">{t.name}</a>{/each}</div>{/if}</div>
 							</div>
 						</th>
-						<td>{#if 'householdName' in p && p.householdName}{#if data.scope === 'all' && p.householdId}<a href="/households/{p.householdId}">{p.householdName}</a>{:else}{p.householdName}{/if}{/if}</td>
-						<td>{#if 'status' in p}<StatusChip status={p.status} />{/if}</td>
+						<td>{#if 'householdName' in p && p.householdName}{#if data.scope === 'all' && p.householdId}<a href="/households/{p.householdId}">{householdShort(p.householdName)}</a>{:else}{householdShort(p.householdName)}{/if}{/if}</td>
+						{#if showStatus}<td>{#if 'status' in p}<StatusChip status={p.status} />{/if}</td>{/if}
 						<td><div class:muted={r.muted}>{r.main}</div>{#if r.sub}<div class="sub">{r.sub}</div>{/if}</td>
 						{#if data.canSpiritual}
 							<td>

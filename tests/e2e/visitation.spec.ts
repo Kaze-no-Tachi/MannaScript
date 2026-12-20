@@ -87,7 +87,13 @@ test('a visitation worker records a Saved visit on a phone; the clerk baptizes a
 	await expect(clerk.getByText('Baptized by Bro. Example Pastor')).toBeVisible();
 
 	await clerk.goto('/visitors?q=' + last);
-	await clerk.getByRole('row').filter({ hasText: full }).getByRole('link', { name: 'Join' }).click();
+	await clerk.waitForLoadState('networkidle');
+	await expect(async () => {
+		const item = clerk.getByRole('menuitem', { name: 'Receive as member' });
+		if (!(await item.isVisible())) await clerk.getByRole('row').filter({ hasText: full }).getByRole('button', { name: `More for ${full}` }).click();
+		await expect(item).toBeVisible({ timeout: 2000 });
+	}).toPass({ timeout: 30_000 });
+	await clerk.getByRole('menuitem', { name: 'Receive as member' }).click();
 	await clerk.waitForURL(/\/join$/);
 	await clerk.waitForLoadState('networkidle');
 	await expect(clerk.getByLabel('How are they being received?')).toHaveValue('received_experience_baptism');

@@ -145,7 +145,7 @@
 		{#if data.can.edit}<a class="btn" href="/members/{p.id}/edit"><Icon name="pencil" size={18} />Edit</a>{/if}
 		{#if letterEvent}<a class="btn" href="/api/v1/pdf/letter-of-transfer/{letterEvent.id}" target="_blank" rel="noopener">Letter of transfer</a>{/if}
 		{#if data.givingUnit && !data.giving}<a class="btn" href="/giving/{data.givingUnit.id}">Giving unit{data.givingUnit.envelopeNumber ? ` #${data.givingUnit.envelopeNumber}` : ''}</a>{/if}
-		{#if data.can.edit && ['attender', 'visitor', 'prospect'].includes(data.status)}<a class="btn" href="/members/{p.id}/join">Join</a>{/if}
+		{#if data.can.edit && ['attender', 'visitor', 'prospect'].includes(data.status)}<a class="btn" href="/members/{p.id}/join">Receive as member</a>{/if}
 		{#if canRecord}<button class="btn primary" type="button" onclick={() => recordEvent()}>Record an event</button>{/if}
 	</div>
 </div>

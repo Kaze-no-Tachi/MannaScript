@@ -202,4 +202,13 @@ Before and after screenshots: `docs/screenshots/polish/` (`before-*` from the co
 | 7 | Giving: the top tabs are gone; "Giving units" is the first Giving link in the sidebar, the one menu | Done |
 | 8 | Import buttons removed from Members and Giving units; a short import link stays in the empty state | Done |
 | 9 | "Require a second counter" moved to Settings › Church details › Giving (Church details opens to giving.edit for that section only); Offerings shows a one-line note with a link when it is on | Done |
+| 10 | Visitors rows: Record a visit stays as the one button; Assign, Record an event and "Receive as member" (was Join, also on the person page) move to a keyboard-accessible "More" menu (arrows, Escape, focus back to the button; floats above the table) | Done |
+| 11 | Visitors filters in one wrapping bar (search, Type, Follow-up, Source, tags) with an "Active filters" line: each filter removable, and Clear all | Done |
+| 12 | The unexplained yellow stripe is gone; the status pill and the "Not contacted" chip say it | Done |
+| 13 | Status is hidden on Members when every row has the same status (the church roll), and Kind on Giving units when every unit is the same kind | Done |
+| 14 | Household names in list columns drop "household" (Members, Visitors, Households); the household's own page keeps the full name | Done |
+| 15 | Giving units search as you type (after a short pause); Enter still searches at once | Done |
+| 16 | The member page shows Pastoral notes only to those who can read them; no locked card | Done |
+| 17 | Letter of transfer shows only when there is a dismissal by letter (no dimmed button) | Done |
+| 18 | Dashboard counts: the stale and My follow-ups cards were already links to their filtered Visitors lists, and Saved but not yet baptized links from its title; checked, no change needed (polish-pass-2 item 5 adds names to every card) | Done |
 

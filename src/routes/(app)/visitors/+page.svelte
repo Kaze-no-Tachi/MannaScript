@@ -9,11 +9,13 @@
 	import PrintVisitSheets from '$lib/components/PrintVisitSheets.svelte';
 	let selected = $state<string[]>([]);
 	let recording = $state<{ id: string; name: string } | null>(null);
-	import { fmtDate } from '$lib/format';
+	import { fmtDate, householdShort } from '$lib/format';
 	import { call } from '$lib/api';
 	import { OUTCOME_LABEL, SOURCES, SOURCE_LABEL } from '$lib/visitation';
 
 	import AssigneeSelect from '$lib/components/AssigneeSelect.svelte';
+	import RowMenu from '$lib/components/RowMenu.svelte';
+	import { parseTagParam } from '$lib/tags';
 	let { data } = $props();
 	let q = $state(data.params.q ?? '');
 	let timer: ReturnType<typeof setTimeout>;
@@ -37,6 +39,17 @@
 	);
 	let status = $derived(data.params.status ?? 'nonmembers');
 	let filter = $derived(data.params.filter ?? '');
+	/** What the list is filtered by now, each one removable, for the "Active filters" line. */
+	type ActiveFilter = { key: string; label: string; clear: Record<string, string> };
+	let activeFilters = $derived(
+		([
+			data.params.q ? { key: 'q', label: `"${data.params.q}"`, clear: { q: '' } } : null,
+			status !== 'nonmembers' ? { key: 'status', label: statusPills.find(([k]) => k === status)?.[1] ?? status, clear: { status: '' } } : null,
+			filter ? { key: 'filter', label: filterPills.find(([k]) => k === filter)?.[1] ?? filter, clear: { filter: '' } } : null,
+			data.params.source ? { key: 'source', label: `Source: ${SOURCE_LABEL[data.params.source as keyof typeof SOURCE_LABEL] ?? data.params.source}`, clear: { source: '' } } : null,
+			parseTagParam(data.params.tags ?? null).length ? { key: 'tags', label: `Tags: ${parseTagParam(data.params.tags ?? null).join(', ')}`, clear: { tags: '', tagMode: '' } } : null
+		] as (ActiveFilter | null)[]).filter((x): x is ActiveFilter => x !== null)
+	);
 
 	function go(patch: Record<string, string>) {
 		const u = new URL(page.url.href);
@@ -71,26 +84,34 @@
 		{#if data.canEdit}<a class="btn primary" href="/members/new?joining=visitor">Add a visitor</a>{/if}
 	</div>
 </div>
-<div class="row">
-	<div class="field" style="flex: 1 1 260px; max-width: 380px">
+<div class="filterbar" role="search" aria-label="Filter visitors">
+	<div class="fb-field fb-q">
 		<label for="vq" class="sr-only">Search visitors</label>
 		<input id="vq" type="search" placeholder="Search by name or household" bind:value={q} oninput={() => { clearTimeout(timer); timer = setTimeout(() => go({ q }), 250); }} />
 	</div>
-	<div role="group" aria-label="Status" class="row" style="gap: 8px">
-		{#each statusPills as [k, label]}<button class="pill" aria-pressed={status === k} onclick={() => go({ status: k })}>{label}</button>{/each}
+	<div class="fb-field">
+		<label for="vtype" class="small">Type</label>
+		<select id="vtype" value={status} onchange={(e) => go({ status: (e.target as HTMLSelectElement).value })}>{#each statusPills as [k, label]}<option value={k}>{label}</option>{/each}</select>
 	</div>
-</div>
-<div class="row">
-	<div role="group" aria-label="Follow-up" class="row" style="gap: 8px">
-		{#each filterPills as [k, label]}<button class="pill" aria-pressed={filter === k} onclick={() => go({ filter: k })}>{label}</button>{/each}
+	<div class="fb-field">
+		<label for="vfu" class="small">Follow-up</label>
+		<select id="vfu" value={filter} onchange={(e) => go({ filter: (e.target as HTMLSelectElement).value })}>{#each filterPills as [k, label]}<option value={k}>{label}</option>{/each}</select>
 	</div>
-	<label for="src" class="small" style="font-weight: 600">Source</label>
-	<select id="src" style="max-width: 200px" value={data.params.source ?? ''} onchange={(e) => go({ source: (e.target as HTMLSelectElement).value })}>
-		<option value="">Any</option>{#each SOURCES as s}<option value={s}>{SOURCE_LABEL[s]}</option>{/each}
-	</select>
+	<div class="fb-field">
+		<label for="src" class="small">Source</label>
+		<select id="src" value={data.params.source ?? ''} onchange={(e) => go({ source: (e.target as HTMLSelectElement).value })}>
+			<option value="">Any</option>{#each SOURCES as s}<option value={s}>{SOURCE_LABEL[s]}</option>{/each}
+		</select>
+	</div>
+	{#if data.canTag}<div class="fb-tags"><TagBar kind="person" known={data.tags} bind:selected canEdit={data.canEdit} /></div>{/if}
 </div>
-
-{#if data.canTag}<TagBar kind="person" known={data.tags} bind:selected canEdit={data.canEdit} />{/if}
+{#if activeFilters.length}
+	<div class="active" aria-label="Active filters">
+		<span class="small muted">Active filters:</span>
+		{#each activeFilters as f (f.key)}<button type="button" class="chip info" onclick={() => { if (f.key === 'q') q = ''; go(f.clear); }} aria-label="Stop filtering by {f.label}">{f.label} ×</button>{/each}
+		<button type="button" class="linkbtn small" onclick={() => { q = ''; goto('/visitors', { replace: true }); }}>Clear all</button>
+	</div>
+{/if}
 <div class="table-wrap">
 	<table class="t" style="min-width: 1100px">
 		<thead>
@@ -108,7 +129,7 @@
 		</thead>
 		<tbody>
 			{#each data.people as p (p.id)}
-				<tr class:needs={p.needsFollowUp}>
+				<tr>
 					{#if data.canEdit && data.canTag}<td><input type="checkbox" aria-label="Select {p.preferredName ?? p.firstName} {p.lastName}" bind:group={selected} value={p.id} /></td>{/if}
 					<th scope="row">
 						<div class="row" style="gap: 10px; flex-wrap: nowrap">
@@ -116,7 +137,7 @@
 							<div>
 								<a href="/members/{p.id}" style="font-weight: 600; text-decoration: none">{p.preferredName ?? p.firstName} {p.lastName}</a>
 								{#if p.tags.length}<div class="tagpills">{#each p.tags as t (t.id)}<a class="chip info" href="?tags={encodeURIComponent(t.name)}">{t.name}</a>{/each}</div>{/if}
-								<div class="sub">{#if p.householdId && p.householdName}<a href="/households/{p.householdId}">{p.householdName}</a>{/if}{#if p.phone}{p.householdName ? ' · ' : ''}{p.phone}{/if}</div>
+								<div class="sub">{#if p.householdId && p.householdName}<a href="/households/{p.householdId}">{householdShort(p.householdName)}</a>{/if}{#if p.phone}{p.householdName ? ' · ' : ''}{p.phone}{/if}</div>
 							</div>
 						</div>
 					</th>
@@ -128,12 +149,14 @@
 					<td>{p.nextStep ?? ''}{#if p.nextStepDue}<div class="sub" class:late={p.overdue}>{p.overdue ? 'Overdue, ' : 'Due '}{fmtDate(p.nextStepDue)}</div>{/if}</td>
 					<td>
 						<div class="actions">
-							{#if data.canVisit}
-								<a class="linkbtn small" href="/visits/new?person={p.id}&back=/visitors">Record a visit</a>
-								<button class="linkbtn small" type="button" onclick={() => { error = ''; assigning = { id: p.id, name: `${p.preferredName ?? p.firstName} ${p.lastName}`, assignee: p.assignee, nextStep: p.nextStep, nextStepDue: p.nextStepDue }; }}>Assign</button>
+							{#if data.canVisit}<a class="btn small" href="/visits/new?person={p.id}&back=/visitors">Record a visit</a>{/if}
+							{#if data.canVisit || data.canRecord || data.canEdit}
+								<RowMenu label="More for {p.preferredName ?? p.firstName} {p.lastName}">
+									{#if data.canVisit}<button role="menuitem" type="button" onclick={() => { error = ''; assigning = { id: p.id, name: `${p.preferredName ?? p.firstName} ${p.lastName}`, assignee: p.assignee, nextStep: p.nextStep, nextStepDue: p.nextStepDue }; }}>Assign</button>{/if}
+									{#if data.canRecord}<button role="menuitem" type="button" onclick={() => (recording = { id: p.id, name: `${p.preferredName ?? p.firstName} ${p.lastName}` })}>Record an event</button>{/if}
+									{#if data.canEdit}<a role="menuitem" href="/members/{p.id}/join">Receive as member</a>{/if}
+								</RowMenu>
 							{/if}
-							{#if data.canRecord}<button class="linkbtn small" type="button" onclick={() => (recording = { id: p.id, name: `${p.preferredName ?? p.firstName} ${p.lastName}` })}>Record an event</button>{/if}
-							{#if data.canEdit}<a class="linkbtn small" href="/members/{p.id}/join">Join</a>{/if}
 						</div>
 					</td>
 				</tr>
@@ -161,7 +184,15 @@
 <style>
 	.actions { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
 	.late { color: var(--rk); font-weight: 600; }
-	tr.needs th { box-shadow: inset 3px 0 0 var(--mark-gold); }
+	.filterbar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .5rem .75rem; margin-bottom: .5rem; }
+	.fb-field { display: flex; flex-direction: column; gap: .25rem; }
+	.fb-field label { font-weight: 600; }
+	.fb-field select { min-width: 9rem; }
+	.fb-q { flex: 1 1 16rem; max-width: 22rem; }
+	.fb-tags { flex: 1 1 18rem; }
+	.fb-tags :global(.tagbar) { margin: 0; }
+	.active { display: flex; flex-wrap: wrap; align-items: center; gap: .375rem .5rem; margin-bottom: .75rem; }
+	.active .chip { cursor: pointer; border: 0; }
 	.tagpills { display: flex; flex-wrap: wrap; gap: .25rem; margin: .25rem 0; }
 	.tagpills .chip { font-size: .8125rem; padding: .125rem .5rem; text-decoration: none; }
 </style>
