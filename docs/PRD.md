@@ -226,11 +226,19 @@ Sunday school ships in phase 2 because it depends on a clean people list; the ot
 
 **Later**
 
-- Service attendance: Sunday morning, Sunday evening, Wednesday, special meetings.
-- Bus routes: riders, captains, and Sunday ridership.
+- Service attendance: Sunday morning, Sunday evening, Wednesday, special meetings. Record who was at each service and class, by head count or by name. See who has been missing for several weeks so someone can reach out. Sunday school teachers take their own class roll.
+- Bus routes: riders, captains, and Sunday ridership. Bus routes, riders and Saturday visiting for each route, with each Sunday's rider count.
 - Visitation: moved to phase 3 (see Visitors and visitation).
-- Member self-service: directory, update own contact info, view own giving.
-- Prayer list integration with Without Ceasing.
+- Member self-service: directory, update own contact info, view own giving. Member portal: members sign in on the church website (through Tentmaker) to see the directory, update their own address and phone, and see their giving (Phase 6, Tentmaker work).
+- Prayer list integration with Without Ceasing. The church prayer list: requests, answers, and who has been prayed for. Members see the list through the member portal.
+- Events: a church calendar of services, revival meetings, fellowships and special days. Events can publish to the church website through Tentmaker (Phase 6, Tentmaker work).
+- Check-in: check children into nursery and classes with a printed name tag and a matching pickup tag for the parent.
+- Serving schedule: who is serving in the nursery, as ushers, in music and on the sound board each week, with reminders sent ahead.
+- Plan a visitation night: pick the people who have not been visited in a while, grouped by area, and split them among the teams going out that night (Phase 5).
+- Missionaries: the missionaries the church supports: monthly support amounts, field, furlough dates and prayer letters, tied to faith promise.
+- Custom reports: build your own report from people, households, gifts, visits and spiritual records: choose filters and columns, then print, save as CSV or PDF, or print mailing labels. Share a report with a role.
+- Email and text: send an email or text to a group, a class, a saved list or the whole church, with replies kept on each person's record.
+- These planned features show in the menu now, marked Soon, each opening a short Coming soon page; a church setting hides them (see `src/lib/nav.ts`).
 
 ## Data model
 

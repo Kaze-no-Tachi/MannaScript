@@ -5,9 +5,10 @@
 	import ThemeSwitch from '#lib/components/ThemeSwitch.svelte';
 	import LeaveGuard from '#lib/components/LeaveGuard.svelte';
 	import Icon from '#lib/components/Icon.svelte';
+	import SoonPill from '#lib/components/SoonPill.svelte';
 	import { visibleNav, currentHref, isGroup, type NavLink, type NavGroup } from '#lib/nav';
 	let { data, children } = $props();
-	let nav = $derived(visibleNav(data.me.perms));
+	let nav = $derived(visibleNav(data.me.perms, { soon: data.church.showSoon }));
 	let current = $derived(currentHref(nav, page.url.pathname));
 	let menuOpen = $state(false);
 	/**
@@ -79,8 +80,8 @@
 							{@const total = groupTotal(e)}
 							<li class="grp" data-group={e.label}>
 								<div class="grp-row">
-									<a href={e.href} aria-current={current === e.href && !e.links.some((l) => l.href === e.href) ? 'page' : undefined} onclick={() => (menuOpen = false)}>
-										<Icon name={e.icon} /><span class="nl">{e.label}</span>
+									<a href={e.href} class:soon={e.soon} aria-label={e.soon ? `${e.label}, coming soon` : undefined} aria-current={current === e.href && !e.links.some((l) => l.href === e.href) ? 'page' : undefined} onclick={() => (menuOpen = false)}>
+										<Icon name={e.icon} /><span class="nl">{e.label}</span>{#if e.soon}<SoonPill />{/if}
 										{#if !open && total}<span class="badge" aria-label="{total === '!' ? 'needs attention' : `${total} waiting`}">{total}</span>{/if}
 									</a>
 									<button class="fold" type="button" aria-expanded={open} aria-controls="grp-{e.href.slice(1)}" aria-label="{open ? 'Hide' : 'Show'} {e.label} pages" onclick={() => toggle(e)} disabled={holdsCurrent(e)}>
@@ -91,8 +92,8 @@
 									{#each e.links as l (l.href)}
 										{@const c = countOf(l)}
 										<li>
-											<a href={l.href} aria-current={current === l.href ? 'page' : undefined} onclick={() => (menuOpen = false)}>
-												<Icon name={l.icon} size={18} /><span class="nl">{l.label}</span>
+											<a href={l.href} class:soon={l.soon} aria-label={l.soon ? `${l.label}, coming soon` : undefined} aria-current={current === l.href ? 'page' : undefined} onclick={() => (menuOpen = false)}>
+												<Icon name={l.icon} size={18} /><span class="nl">{l.label}</span>{#if l.soon}<SoonPill />{/if}
 												{#if c}<span class="badge"><span aria-hidden="true">{c}</span><span class="sr-only">, {c === '!' ? '' : c + ' '}{l.countText}</span></span>{/if}
 											</a>
 										</li>
@@ -152,6 +153,8 @@
 	/* Group names and top links stay on one line (sub-links may wrap rather than be cut off). */
 	.grp-row .nl, .top-link .nl { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	nav a:hover { background: var(--sfill); color: var(--sbrand); }
+	/* Planned features: the sidebar's secondary text color, not a disabled grey. */
+	nav a.soon { color: var(--smu); font-weight: 500; }
 	nav a[aria-current='page'] { background: var(--sab); color: var(--sat); box-shadow: var(--lift); }
 	nav a:focus-visible, .fold:focus-visible { outline-color: var(--sbrand); }
 	.fold { flex: none; width: 2.25rem; height: 2.25rem; border-radius: 50%; border: none; background: transparent; color: var(--stx); display: flex; align-items: center; justify-content: center; cursor: pointer; }
