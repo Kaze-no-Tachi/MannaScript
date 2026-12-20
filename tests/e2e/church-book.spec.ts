@@ -132,7 +132,8 @@ test('treasurer imports giving history and sees fund totals', async ({ page }) =
 	await expect(rec.getByLabel('Counted cash')).toBeVisible();
 	await rec.getByRole('button', { name: 'Close' }).click();
 
-	await page.goto('/reports?givingYear=2026#giving');
+	// Giving by fund is a standard report now (reports.md), for any date range.
+	await page.goto('/reports/giving-by-fund?range=custom&from=2026-01-01&to=2026-12-31');
 	const row = page.getByRole('row', { name: /Christmas offering \(sample\)/ });
 	await expect(row).toContainText('$175.00');
 	await page.goto('/giving?q=214');

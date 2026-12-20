@@ -24,7 +24,8 @@ test('the pastor opens reports, changes the range, sorts, and saves CSV and PDF'
 	await page.screenshot({ path: 'docs/screenshots/reports/reports-page.png', fullPage: true });
 
 	// Giving by fund: last year, then sorted by its total.
-	await page.getByRole('link', { name: 'Giving by fund' }).click();
+	// In the Giving section (the demo's saved "Giving by fund this year" is under My reports).
+	await page.getByTestId('reports-giving').getByRole('link', { name: 'Giving by fund' }).click();
 	await expect(page.getByRole('heading', { name: 'Giving by fund', level: 1 })).toBeVisible();
 	await page.waitForLoadState('networkidle');
 	await page.getByLabel('Dates').selectOption('last_year');
