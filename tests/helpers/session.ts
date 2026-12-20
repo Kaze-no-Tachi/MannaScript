@@ -1,8 +1,8 @@
 import { inject } from 'vitest';
 import { Client } from './client';
 
-export type RoleKey = 'administrator' | 'pastor' | 'clerk' | 'treasurer' | 'counter' | 'superintendent' | 'teacher' | 'deacon' | 'visitation';
-export const ROLES: RoleKey[] = ['administrator', 'pastor', 'clerk', 'treasurer', 'counter', 'superintendent', 'teacher', 'deacon', 'visitation'];
+export type RoleKey = 'administrator' | 'pastor' | 'clerk' | 'treasurer' | 'counter' | 'superintendent' | 'teacher' | 'deacon' | 'visitation' | 'usher';
+export const ROLES: RoleKey[] = ['administrator', 'pastor', 'clerk', 'treasurer', 'counter', 'superintendent', 'teacher', 'deacon', 'visitation', 'usher'];
 
 const cache = new Map<string, Client>();
 

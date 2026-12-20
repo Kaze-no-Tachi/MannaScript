@@ -76,6 +76,7 @@ Read (`mannascript:read`):
 | `fund_totals` | By fund and month | giving.view |
 | `offerings_status` | Open offerings and deposits not yet made | giving.batch, giving.entry or giving.view |
 | `recent_changes` | The dashboard's recent changes | people.view |
+| `attendance_report` | Head counts for each service for a year: latest, 4-week and year averages, high and low, the same week last year, recent weeks, months, special meetings. Sunday school from the class reports | attendance.view |
 
 Write (`mannascript:write`; the client asks you first):
 
@@ -86,6 +87,7 @@ Write (`mannascript:write`; the client asks you first):
 | `add_tag`, `remove_tag` | On a person or household | people.edit |
 | `add_person` | A new visitor with a household (never receives members) | people.edit |
 | `record_spiritual_event` | Saved or baptized, through Record an event, with its duplicate rules | spiritual.edit |
+| `record_service_count` | Enters or corrects one service's head count for a date (by service name, or a special meeting by name), as Record a count does; the old number stays in the history. Sunday school is read-only once classes have reported | attendance.record |
 
 Tools a person cannot use are not listed for them; the service still checks every call. Long lists come in pages of up to 100 (`limit`, `offset`, `next_offset`).
 

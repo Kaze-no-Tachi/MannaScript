@@ -13,7 +13,8 @@ export const AREAS = [
 	'sundaySchool',
 	'admin',
 	'visitation',
-	'groups'
+	'groups',
+	'attendance'
 ] as const;
 export type Area = (typeof AREAS)[number];
 
@@ -26,19 +27,22 @@ export type Level =
 	/** Counter: only the offering they are entering */
 	| 'open_batch'
 	/** Teacher: own class only */
-	| 'own_class';
+	| 'own_class'
+	/** Usher: enter service head counts, without seeing the reports */
+	| 'record';
 
 /** PRD table, row for row. */
 export const MATRIX = {
-	administrator: { name: 'Administrator', members: 'edit', spiritual: 'edit', pastoral: 'none', givingEntry: 'none', givingHistory: 'none', sundaySchool: 'edit', admin: 'edit', visitation: 'edit', groups: 'edit' },
-	pastor: { name: 'Pastor', members: 'edit', spiritual: 'edit', pastoral: 'edit', givingEntry: 'none', givingHistory: 'view', sundaySchool: 'view', admin: 'none', visitation: 'edit', groups: 'edit' },
-	clerk: { name: 'Clerk', members: 'edit', spiritual: 'edit', pastoral: 'none', givingEntry: 'none', givingHistory: 'none', sundaySchool: 'view', admin: 'none', visitation: 'edit', groups: 'edit' },
-	treasurer: { name: 'Treasurer', members: 'view', spiritual: 'none', pastoral: 'none', givingEntry: 'edit', givingHistory: 'edit', sundaySchool: 'none', admin: 'none', visitation: 'none', groups: 'none' },
-	counter: { name: 'Counter', members: 'name_envelope', spiritual: 'none', pastoral: 'none', givingEntry: 'open_batch', givingHistory: 'none', sundaySchool: 'none', admin: 'none', visitation: 'none', groups: 'none' },
-	superintendent: { name: 'Superintendent', members: 'view', spiritual: 'view', pastoral: 'none', givingEntry: 'none', givingHistory: 'none', sundaySchool: 'edit', admin: 'none', visitation: 'none', groups: 'none' },
-	teacher: { name: 'Teacher', members: 'own_class', spiritual: 'none', pastoral: 'none', givingEntry: 'none', givingHistory: 'none', sundaySchool: 'own_class', admin: 'none', visitation: 'none', groups: 'none' },
-	deacon: { name: 'Deacon (read-only)', members: 'view', spiritual: 'view', pastoral: 'none', givingEntry: 'none', givingHistory: 'none', sundaySchool: 'view', admin: 'none', visitation: 'none', groups: 'none' },
-	visitation: { name: 'Visitation team', members: 'view', spiritual: 'none', pastoral: 'none', givingEntry: 'none', givingHistory: 'none', sundaySchool: 'none', admin: 'none', visitation: 'edit', groups: 'none' }
+	administrator: { name: 'Administrator', members: 'edit', spiritual: 'edit', pastoral: 'none', givingEntry: 'none', givingHistory: 'none', sundaySchool: 'edit', admin: 'edit', visitation: 'edit', groups: 'edit', attendance: 'edit' },
+	pastor: { name: 'Pastor', members: 'edit', spiritual: 'edit', pastoral: 'edit', givingEntry: 'none', givingHistory: 'view', sundaySchool: 'view', admin: 'none', visitation: 'edit', groups: 'edit', attendance: 'edit' },
+	clerk: { name: 'Clerk', members: 'edit', spiritual: 'edit', pastoral: 'none', givingEntry: 'none', givingHistory: 'none', sundaySchool: 'view', admin: 'none', visitation: 'edit', groups: 'edit', attendance: 'edit' },
+	treasurer: { name: 'Treasurer', members: 'view', spiritual: 'none', pastoral: 'none', givingEntry: 'edit', givingHistory: 'edit', sundaySchool: 'none', admin: 'none', visitation: 'none', groups: 'none', attendance: 'none' },
+	counter: { name: 'Counter', members: 'name_envelope', spiritual: 'none', pastoral: 'none', givingEntry: 'open_batch', givingHistory: 'none', sundaySchool: 'none', admin: 'none', visitation: 'none', groups: 'none', attendance: 'none' },
+	superintendent: { name: 'Superintendent', members: 'view', spiritual: 'view', pastoral: 'none', givingEntry: 'none', givingHistory: 'none', sundaySchool: 'edit', admin: 'none', visitation: 'none', groups: 'none', attendance: 'none' },
+	teacher: { name: 'Teacher', members: 'own_class', spiritual: 'none', pastoral: 'none', givingEntry: 'none', givingHistory: 'none', sundaySchool: 'own_class', admin: 'none', visitation: 'none', groups: 'none', attendance: 'none' },
+	deacon: { name: 'Deacon (read-only)', members: 'view', spiritual: 'view', pastoral: 'none', givingEntry: 'none', givingHistory: 'none', sundaySchool: 'view', admin: 'none', visitation: 'none', groups: 'none', attendance: 'none' },
+	visitation: { name: 'Visitation team', members: 'view', spiritual: 'none', pastoral: 'none', givingEntry: 'none', givingHistory: 'none', sundaySchool: 'none', admin: 'none', visitation: 'edit', groups: 'none', attendance: 'none' },
+	usher: { name: 'Usher', members: 'none', spiritual: 'none', pastoral: 'none', givingEntry: 'none', givingHistory: 'none', sundaySchool: 'none', admin: 'none', visitation: 'none', groups: 'none', attendance: 'record' }
 } as const satisfies Record<string, { name: string } & Record<Area, Level>>;
 
 export type BuiltinRoleKey = keyof typeof MATRIX;
@@ -66,7 +70,9 @@ export const PERMISSIONS = {
 	'audit.view': 'Read the audit log',
 	'visitation.log': 'Record and edit visits (a Saved visit also records the salvation)',
 	'groups.view': 'See every group (classes, ministries, committees, teams) and its members',
-	'groups.edit': 'Add and change groups, their members and attendance'
+	'groups.edit': 'Add and change groups, their members and attendance',
+	'attendance.record': 'Enter and correct the head count for each service',
+	'attendance.view': 'See the attendance report (head counts by service)'
 } as const;
 export type Permission = keyof typeof PERMISSIONS;
 export const ALL_PERMISSIONS = Object.keys(PERMISSIONS) as Permission[];
@@ -85,7 +91,8 @@ const LEVEL_PERMS: Record<Area, Partial<Record<Level, Permission[]>>> = {
 	sundaySchool: { view: ['ss.view'], edit: ['ss.view', 'ss.edit'], own_class: ['ss.class'] },
 	admin: { edit: ['admin.users', 'admin.settings', 'audit.view'] },
 	visitation: { edit: ['visitation.log'] },
-	groups: { view: ['groups.view'], edit: ['groups.view', 'groups.edit'] }
+	groups: { view: ['groups.view'], edit: ['groups.view', 'groups.edit'] },
+	attendance: { view: ['attendance.view'], edit: ['attendance.view', 'attendance.record'], record: ['attendance.record'] }
 };
 
 export function permissionsForRow(row: Record<Area, Level>): Permission[] {

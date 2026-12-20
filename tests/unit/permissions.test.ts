@@ -3,7 +3,13 @@ import { MATRIX, BUILTIN_ROLE_KEYS, builtinPermissions, hasGivingPermission, def
 
 describe('PRD access matrix', () => {
 	it('has every built-in role from the PRD', () => {
-		expect(BUILTIN_ROLE_KEYS).toEqual(['administrator', 'pastor', 'clerk', 'treasurer', 'counter', 'superintendent', 'teacher', 'deacon', 'visitation']);
+		expect(BUILTIN_ROLE_KEYS).toEqual(['administrator', 'pastor', 'clerk', 'treasurer', 'counter', 'superintendent', 'teacher', 'deacon', 'visitation', 'usher']);
+	});
+
+	it('gives the Usher the count form and nothing else', () => {
+		expect(builtinPermissions('usher')).toEqual(['attendance.record']);
+		for (const k of ['administrator', 'pastor', 'clerk'] as const) expect(builtinPermissions(k)).toEqual(expect.arrayContaining(['attendance.record', 'attendance.view']));
+		for (const k of ['treasurer', 'counter', 'superintendent', 'teacher', 'deacon', 'visitation'] as const) expect(builtinPermissions(k).filter((p) => p.startsWith('attendance.'))).toEqual([]);
 	});
 
 	it('gives the Administrator no giving and no pastoral notes by default', () => {

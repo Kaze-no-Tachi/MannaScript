@@ -70,17 +70,18 @@ One codebase ships two ways: a self-hosted Docker stack and a hosted instance we
 
 Access is role-based, built from granular permissions, and enforced at the API layer so the web app, PWA, exports and reports all obey the same rules. Built-in roles cover most churches; an admin can clone one into a custom role.
 
-| Role | Members | Spiritual records | Pastoral notes | Giving entry | Giving history and statements | Sunday school | Users and settings | Visitation |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Administrator | Edit | Edit | None | None | None | Edit | Edit | Record |
-| Pastor | Edit | Edit | Edit | None | View | View | None | Record |
-| Clerk | Edit | Edit | None | None | None | View | None | Record |
-| Treasurer | View | None | None | Edit | Edit | None | None | View |
-| Counter | Name and envelope only | None | None | Open batch only | None | None | None | None |
-| Superintendent | View | View | None | None | None | Edit | None | View |
-| Teacher | Own class only | None | None | None | None | Own class attendance | None | Own class |
-| Deacon (read-only) | View | View | None | None | None | View | None | View |
-| Visitation team | View | Salvation from a Saved visit only | None | None | None | None | None | Record |
+| Role | Members | Spiritual records | Pastoral notes | Giving entry | Giving history and statements | Sunday school | Users and settings | Visitation | Service attendance |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Administrator | Edit | Edit | None | None | None | Edit | Edit | Record | Record and report |
+| Pastor | Edit | Edit | Edit | None | View | View | None | Record | Record and report |
+| Clerk | Edit | Edit | None | None | None | View | None | Record | Record and report |
+| Treasurer | View | None | None | Edit | Edit | None | None | View | None |
+| Counter | Name and envelope only | None | None | Open batch only | None | None | None | None | None |
+| Superintendent | View | View | None | None | None | Edit | None | View | None |
+| Teacher | Own class only | None | None | None | None | Own class attendance | None | Own class | None |
+| Deacon (read-only) | View | View | None | None | None | View | None | View | None |
+| Visitation team | View | Salvation from a Saved visit only | None | None | None | None | None | Record | None |
+| Usher | None | None | None | None | None | None | None | None | Record only |
 
 **Rules**
 
@@ -89,6 +90,7 @@ Access is role-based, built from granular permissions, and enforced at the API l
 - Pastoral notes (counseling, discipline) are visible only to roles granted that permission; they never appear in exports.
 - Counters see only the batch they are entering; they cannot look up a member’s past giving.
 - Teachers see only their own class roster and attendance.
+- Ushers enter service head counts (`attendance.record`) and see nothing else, not even the attendance report (`attendance.view`).
 - Visits are read by anyone who can see the person; recording them needs the visitation permission (Pastor, Clerk, Administrator, Visitation team). A Saved visit writes the salvation record even for the Visitation team, which otherwise cannot edit spiritual records.
 
 **Audit log**
@@ -224,9 +226,16 @@ Sunday school ships in phase 2 because it depends on a clean people list; the ot
 - Attendance per Sunday from a phone, with class totals and an attendance board report (enrolled, present, visitors, Bibles, offering) for the superintendent.
 - Promotion Sunday: move classes up in bulk.
 
+**Service attendance (head counts)**
+
+- A head count per service, not a roll. Services are set in Settings › Church details › Services (name, day, time, on or off, order); defaults Sunday school 9:45 am, Sunday morning 10:45 am, Sunday evening 6:00 pm, Wednesday evening 7:00 pm. A special meeting (a revival night, a fellowship) is counted under Other with its name, without changing the list.
+- Record a count (`/attendance`, for an usher at the back on a phone): today's date, the service nearest now, one big total, optional children and visitors, and a note. One count per service per date; saving again corrects it, and the old number stays in the history.
+- Sunday school's number comes from the class reports (the sum of each class's present count). Once any class has reported for a date, its head count is read-only; an usher can still count it when no class reported.
+- Attendance report (`/attendance/report`, also in Reports): each service by week, the 4-week and year averages, the high and low, the same week last year (52 weeks back, same weekday), month and year totals and averages, one line chart per service, and special meetings. The dashboard says "Last Sunday: 142 morning, 87 evening" with the change from the week before.
+- Permissions: `attendance.record` and `attendance.view` (Administrator, Pastor, Clerk), and an Usher role with `attendance.record` only. MCP: `attendance_report` and `record_service_count`.
+
 **Later**
 
-- Service attendance: Sunday morning, Sunday evening, Wednesday, special meetings. Record who was at each service and class, by head count or by name. See who has been missing for several weeks so someone can reach out. Sunday school teachers take their own class roll.
 - Bus routes: riders, captains, and Sunday ridership. Bus routes, riders and Saturday visiting for each route, with each Sunday's rider count.
 - Visitation: moved to phase 3 (see Visitors and visitation).
 - Member self-service: directory, update own contact info, view own giving. Member portal: members sign in on the church website (through Tentmaker) to see the directory, update their own address and phone, and see their giving (Phase 6, Tentmaker work).
@@ -273,8 +282,8 @@ A pastor or staff member can work with MannaScript from Claude or another MCP cl
 - **Off by default, twice:** an administrator turns it on (Settings › Church details › Integrations, which says in plain words that tool results go to the AI service), and each user connects their own client.
 - **Sign-in:** OAuth 2.1 (code flow with PKCE, dynamic client registration, the standard metadata), through MannaScript's normal sign-in and two-factor; scopes `mannascript:read` and `mannascript:write`. Personal access tokens (at most 90 days) for local clients. Settings › My account › Connected apps lists each connection with Disconnect; administrators can end anyone's. Disabling or deleting a user ends their tokens.
 - **Never exposed:** pastoral notes (even to the pastor), full exports and backups, user, role and settings administration, imports, any delete or void, and any write to money.
-- **Read tools:** people search, a person, a household, the visitor lists, my visits, birthdays and anniversaries, the church roll, groups, giving summaries and fund totals (giving.view), offerings status, recent changes. Spiritual status and giving fields appear only with their permissions.
-- **Write tools,** each the same path as its page: record a visit, assign follow-up, add or remove a tag, add a visitor with a household, record a salvation or baptism. Nothing that deletes, voids, merges, moves money or changes membership status.
+- **Read tools:** people search, a person, a household, the visitor lists, my visits, birthdays and anniversaries, the church roll, groups, giving summaries and fund totals (giving.view), offerings status, recent changes, the attendance report (attendance.view). Spiritual status and giving fields appear only with their permissions.
+- **Write tools,** each the same path as its page: record a visit, assign follow-up, add or remove a tag, add a visitor with a household, record a salvation or baptism, record a service head count (attendance.record). Nothing that deletes, voids, merges, moves money or changes membership status.
 - **Help for the model:** a `church_overview` resource and the prompts `weekly_follow_up`, `visitation_night_plan` and `giving_report` (giving.view).
 - **Safety:** every call writes an audit row (source mcp, the user, the tool, the record ids, never the response); rate limits per user and per token; result size caps with paging; HTTPS required except on localhost.
 
@@ -301,7 +310,7 @@ Membership, access control and giving records come first because everything else
 4. **Phase 4, groups, tags and deposits:** groups of every kind (Sunday school classes become one kind, alongside ministries, committees and teams), free-form tags on people and households with tag search, and bank deposits with a deposit slip. Grouped navigation with one Settings area, icons and to-do counts on the menu come first. Then church branding (logo, name, tagline, colors and contact block on every printed piece, starting with the pictorial directory) and printable visitor cards for visitation workers. Prompts: `prompts/navigation.md`, `prompts/groups-tags-deposits.md`, `prompts/church-branding.md`.
 5. **Phase 5, group visitation planning (planned, to be designed):** the system picks people who haven't been visited within a set number of days (visitors, shut-ins, absent members) and splits them into stops for each visitation team by nearness, in a sensible driving order, with the list on the visitation night sheet. A map appears only here, on the planning screen; no general congregation maps. Open questions: geocoding (the free US Census geocoder sends only addresses out and would be an opt-in setting), where map tiles come from, and whether grouping by ZIP and street is good enough without a map.
 6. **Phase 6, Tentmaker integration (planned):** events with sign-ups and attendance published to the church's Tentmaker site, and a member portal reached through Tentmaker, where members update their own contact details and get their own giving statement, with every change approved by the office before it touches the church book.
-7. **Later, if churches ask:** service attendance, bus routes, hosted offering at scale, a mobile app. Not planned: plugins, translations, congregation maps.
+7. **Later, if churches ask:** bus routes, hosted offering at scale, a mobile app. Not planned: plugins, translations, congregation maps.
 
 **Decisions**
 

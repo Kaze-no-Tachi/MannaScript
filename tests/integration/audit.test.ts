@@ -202,6 +202,14 @@ describe('audit log: one row per change', () => {
 		await step('/api/v1/groups/[id]', 'clerk', 'DELETE', `/api/v1/groups/${g.id}`, undefined, { entity: 'group', action: 'delete', before: { active: true } });
 	});
 
+	it('records services and head counts, keeping the old number when a count is changed', async () => {
+		const s = await step('/api/v1/services', 'administrator', 'POST', '/api/v1/services', { name: 'Audit vespers', weekday: 6, time: '17:00' }, { entity: 'service', action: 'create', before: null, after: { name: 'Audit vespers', weekday: 6, time: '17:00' } });
+		await step('/api/v1/services/[id]', 'administrator', 'PATCH', `/api/v1/services/${s.id}`, { active: false }, { entity: 'service', action: 'update', before: { active: true }, after: { active: false } });
+		const body = { date: '2026-11-14', serviceId: s.id, total: 40 };
+		await step('/api/v1/attendance/counts', 'usher', 'POST', '/api/v1/attendance/counts', body, { entity: 'service_count', action: 'create', before: null, after: { total: 40, countDate: '2026-11-14' } });
+		await step('/api/v1/attendance/counts', 'usher', 'POST', '/api/v1/attendance/counts', { ...body, total: 42 }, { entity: 'service_count', action: 'update', before: { total: 40 }, after: { total: 42 } }, { status: 200 });
+	});
+
 	it('records tags added, removed, renamed and merged', async () => {
 		const t1 = (await step('/api/v1/people/[id]/tags', 'clerk', 'POST', `/api/v1/people/${ids.person}/tags`, { name: 'Audit piano ' + fake('t') }, { entity: 'person_tag', action: 'create', entityId: ids.person })).tag;
 		await step('/api/v1/people/[id]/tags/[tagId]', 'clerk', 'DELETE', `/api/v1/people/${ids.person}/tags/${t1.id}`, undefined, { entity: 'person_tag', action: 'delete', before: { tagId: t1.id } });

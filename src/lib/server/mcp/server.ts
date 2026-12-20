@@ -9,6 +9,7 @@
  */
 import { isHttpError } from '@sveltejs/kit';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import { ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
 import { db } from '../db';
 import { audit } from '../audit';
@@ -63,8 +64,10 @@ export function buildServer(ctx: TokenContext) {
 		{ name: 'MannaScript', version: '1.0.0' },
 		{ instructions: 'MannaScript is a church management book for an independent Baptist church. You act as the signed-in user, with only their permissions. Read the church_overview resource first to see what this user may ask. Church book terms ("received by experience and baptism", "by letter", "by statement", "restored") are used as written.' }
 	);
+	let listed = 0;
 	for (const t of TOOLS) {
 		if (!toolVisible(t, ctx)) continue;
+		listed++;
 		server.registerTool(
 			t.name,
 			{
@@ -75,6 +78,11 @@ export function buildServer(ctx: TokenContext) {
 			},
 			(async (args: unknown) => callTool(ctx, t, args)) as never
 		);
+	}
+	// Someone with no tool for this token (an usher with a read-only token) still gets an empty list, not "method not found".
+	if (!listed) {
+		server.server.registerCapabilities({ tools: {} });
+		server.server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: [] }));
 	}
 	for (const r of RESOURCES) if (!r.requires || r.requires.some((p) => ctx.actor.perms.has(p))) server.registerResource(r.name, r.uri, { title: r.title, description: r.description, mimeType: 'application/json' }, async (uri) => ({ contents: [{ uri: uri.href, mimeType: 'application/json', text: JSON.stringify(await r.read(ctx)) }] }));
 	for (const p of PROMPTS) if (!p.requires || p.requires.some((x) => ctx.actor.perms.has(x))) server.registerPrompt(p.name, { title: p.title, description: p.description, argsSchema: p.args }, ((args: Record<string, string>) => ({ messages: [{ role: 'user' as const, content: { type: 'text' as const, text: p.text(args ?? {}) } }] })) as never);

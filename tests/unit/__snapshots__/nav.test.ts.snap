@@ -5,7 +5,7 @@ exports[`the menu per role > renders the right tree for administrator 1`] = `
   "Dashboard",
   "People > Members, Visitors, Households, Directory, Groups, Serving schedule, Prayer list, Member portal",
   "Church book > Church roll, Spiritual records",
-  "Services and events > Attendance, Events, Check-in",
+  "Services and events > Record a count, Attendance report, Events, Check-in",
   "Visitation > My visits, Follow-up, Night sheet, Send visit link, Visit reports, Bus ministry, Plan a visitation night",
   "Reports > Reports, Custom reports",
   "Messages > Email and text",
@@ -18,7 +18,7 @@ exports[`the menu per role > renders the right tree for clerk 1`] = `
   "Dashboard",
   "People > Members, Visitors, Households, Directory, Groups, Serving schedule, Prayer list",
   "Church book > Church roll, Spiritual records",
-  "Services and events > Attendance, Events, Check-in",
+  "Services and events > Record a count, Attendance report, Events, Check-in",
   "Visitation > My visits, Follow-up, Night sheet, Send visit link, Visit reports, Bus ministry, Plan a visitation night",
   "Reports > Reports, Custom reports",
   "Messages > Email and text",
@@ -40,7 +40,6 @@ exports[`the menu per role > renders the right tree for deacon 1`] = `
   "Dashboard",
   "People > Members, Visitors, Households, Directory, Groups, Serving schedule, Prayer list",
   "Church book > Church roll, Spiritual records",
-  "Services and events > Attendance, Events, Check-in",
   "Follow-up",
   "Reports > Reports, Custom reports",
   "Messages > Email and text",
@@ -53,7 +52,7 @@ exports[`the menu per role > renders the right tree for pastor 1`] = `
   "Dashboard",
   "People > Members, Visitors, Households, Directory, Groups, Serving schedule, Prayer list",
   "Church book > Church roll, Spiritual records",
-  "Services and events > Attendance, Events, Check-in",
+  "Services and events > Record a count, Attendance report, Events, Check-in",
   "Visitation > My visits, Follow-up, Night sheet, Send visit link, Visit reports, Bus ministry, Plan a visitation night",
   "Giving > Giving units, Offerings, Gifts outside offerings, Statements, Faith promise, Funds, Deposits, Missionaries",
   "Reports > Reports, Custom reports",
@@ -67,7 +66,6 @@ exports[`the menu per role > renders the right tree for superintendent 1`] = `
   "Dashboard",
   "People > Members, Visitors, Households, Directory, Groups, Serving schedule, Prayer list",
   "Church book > Church roll, Spiritual records",
-  "Services and events > Attendance, Events, Check-in",
   "Follow-up",
   "Reports > Reports, Custom reports",
   "Messages > Email and text",
@@ -79,7 +77,6 @@ exports[`the menu per role > renders the right tree for teacher 1`] = `
 [
   "Dashboard",
   "People > Members, Visitors, Directory, Groups",
-  "Services and events > Attendance",
   "My account",
 ]
 `;
@@ -89,7 +86,6 @@ exports[`the menu per role > renders the right tree for treasurer 1`] = `
   "Dashboard",
   "People > Members, Visitors, Households, Directory, Serving schedule, Prayer list",
   "Church roll",
-  "Services and events > Attendance, Events, Check-in",
   "Follow-up",
   "Giving > Giving units, Offerings, Gifts outside offerings, Statements, Faith promise, Funds, Deposits, Missionaries",
   "Reports > Reports, Custom reports",
@@ -98,12 +94,19 @@ exports[`the menu per role > renders the right tree for treasurer 1`] = `
 ]
 `;
 
+exports[`the menu per role > renders the right tree for usher 1`] = `
+[
+  "Dashboard",
+  "Record a count",
+  "My account",
+]
+`;
+
 exports[`the menu per role > renders the right tree for visitation 1`] = `
 [
   "Dashboard",
   "People > Members, Visitors, Households, Directory, Serving schedule, Prayer list",
   "Church roll",
-  "Services and events > Attendance, Events, Check-in",
   "Visitation > My visits, Follow-up, Night sheet, Send visit link, Visit reports, Bus ministry, Plan a visitation night",
   "Reports > Reports, Custom reports",
   "Messages > Email and text",

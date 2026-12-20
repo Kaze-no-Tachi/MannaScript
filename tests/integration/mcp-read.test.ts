@@ -16,7 +16,7 @@ const HOUSE_NOTE = 'Gate code 4242, never for tools';
 const tokens = {} as Record<RoleKey, string>;
 const f = {} as { person: string; household: string; outside: string; group: string; unit: string };
 
-const READ = ['search_people', 'get_person', 'get_household', 'list_visitors', 'my_visits', 'birthdays_and_anniversaries', 'church_roll', 'list_groups', 'get_group', 'giving_summary', 'fund_totals', 'offerings_status', 'recent_changes'];
+const READ = ['search_people', 'get_person', 'get_household', 'list_visitors', 'my_visits', 'birthdays_and_anniversaries', 'church_roll', 'list_groups', 'get_group', 'giving_summary', 'fund_totals', 'offerings_status', 'recent_changes', 'attendance_report'];
 
 beforeAll(async () => {
 	await setMcp(true);
@@ -57,7 +57,8 @@ const args = (tool: string): Record<string, unknown> =>
 		giving_summary: { from: '2026-01-01', to: '2026-12-31', householdId: f.household },
 		fund_totals: { year: 2026 },
 		offerings_status: {},
-		recent_changes: {}
+		recent_changes: {},
+		attendance_report: { year: 2026 }
 	})[tool] ?? {};
 
 const REQUIRES: Record<string, string[]> = {
@@ -73,7 +74,8 @@ const REQUIRES: Record<string, string[]> = {
 	giving_summary: ['giving.view'],
 	fund_totals: ['giving.view'],
 	offerings_status: ['giving.batch', 'giving.entry', 'giving.view'],
-	recent_changes: ['people.view']
+	recent_changes: ['people.view'],
+	attendance_report: ['attendance.view']
 };
 const may = (role: RoleKey, tool: string) => REQUIRES[tool].some((p) => (builtinPermissions(role) as string[]).includes(p));
 
