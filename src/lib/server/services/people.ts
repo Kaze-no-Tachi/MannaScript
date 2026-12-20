@@ -41,11 +41,22 @@ const personFields = {
 
 export const personCreateSchema = z.object({ ...personFields, householdId: z.string().uuid().nullable().optional() });
 export const personUpdateSchema = z.object(personFields).partial();
-export const moveSchema = z.object({
-	householdId: z.string().uuid(),
-	householdRole: z.enum(['head', 'spouse', 'child', 'other']),
-	date: isoDate.optional()
-});
+/** Relationship to the head of the household someone moves into, and the household role it gives. */
+export const RELATION_TO_HEAD = { spouse: 'spouse', child: 'child', parent: 'other', other: 'other' } as const;
+
+export const moveSchema = z
+	.object({
+		/** An existing household, or newHousehold to start one. */
+		householdId: z.string().uuid().optional(),
+		newHousehold: z.object({ name: reqText(120) }).optional(),
+		householdRole: z.enum(['head', 'spouse', 'child', 'other']).optional(),
+		/** Moving into a household from its page: spouse, child or parent also records the family link to the head. */
+		relationshipToHead: z.enum(['spouse', 'child', 'parent', 'other']).optional(),
+		/** When the move leaves their old household with no one in it: keep it (the default), or archive it. The dialogs always ask. */
+		emptyHousehold: z.enum(['keep', 'archive']).optional(),
+		date: isoDate.optional()
+	})
+	.refine((d) => Boolean(d.householdId) !== Boolean(d.newHousehold), { message: 'Choose a household, or start a new one.' });
 
 export const listFiltersSchema = z.object({
 	q: z.string().trim().max(100).optional(),
@@ -400,26 +411,86 @@ export async function deletePerson(actor: Actor | null, id: string) {
 }
 
 /** Moves a person to another household in one step, keeping where they lived before. */
+/**
+ * Moves a person into another household (or a new one): ends the old household history row, starts a new
+ * one, and writes one audit row. The one move used by "Move to another household" on the person page and
+ * by "Add a person" › someone already in MannaScript on the household page. When the old household would
+ * be left empty it is kept unless the caller asks to archive it (archived households are soft deleted,
+ * history kept); the dialogs ask.
+ */
 export async function movePerson(actor: Actor | null, id: string, input: unknown) {
 	const a = requireAny(actor, 'people.edit');
 	const data = moveSchema.parse(input);
 	const date = data.date ?? today();
+	const role = data.householdRole ?? (data.relationshipToHead ? RELATION_TO_HEAD[data.relationshipToHead] : data.newHousehold ? 'head' : null);
+	if (!role) error(400, 'Choose their role in the household.');
 	return db.transaction(async (tx) => {
 		const before = await loadPerson(tx, id);
-		await requireHousehold(tx, data.householdId);
-		if (before.householdId === data.householdId) error(400, 'They already live in that household.');
+		let householdId = data.householdId;
+		if (data.newHousehold) {
+			const [h] = await tx.insert(schema.household).values({ name: data.newHousehold.name }).returning();
+			await audit(tx, a, { action: 'create', entity: 'household', entityId: h.id, after: h, meta: { forMoveOf: id } });
+			householdId = h.id;
+		} else await requireHousehold(tx, householdId!);
+		if (before.householdId === householdId) error(400, 'They already live in that household.');
+
+		// The household they leave: if no one else lives there, keep or archive it, as the caller chose.
+		let archive: typeof schema.household.$inferSelect | null = null;
+		if (before.householdId) {
+			const [old] = await tx.select().from(schema.household).where(and(eq(schema.household.id, before.householdId), isNull(schema.household.deletedAt)));
+			const [{ n }] = await tx
+				.select({ n: sql<number>`count(*)::int` })
+				.from(schema.person)
+				.where(and(eq(schema.person.householdId, before.householdId), isNull(schema.person.deletedAt), sql`${schema.person.id} <> ${id}`));
+			if (old && n === 0 && data.emptyHousehold === 'archive') archive = old;
+		}
+
 		await tx
 			.update(schema.householdHistory)
 			.set({ endDate: date })
 			.where(and(eq(schema.householdHistory.personId, id), isNull(schema.householdHistory.endDate)));
-		await tx.insert(schema.householdHistory).values({ personId: id, householdId: data.householdId, role: data.householdRole, startDate: date });
+		await tx.insert(schema.householdHistory).values({ personId: id, householdId: householdId!, role, startDate: date });
 		const [after] = await tx
 			.update(schema.person)
-			.set({ householdId: data.householdId, householdRole: data.householdRole, updatedAt: new Date() })
+			.set({ householdId: householdId!, householdRole: role, updatedAt: new Date() })
 			.where(eq(schema.person.id, id))
 			.returning();
-		await audit(tx, a, { action: 'move', entity: 'person', entityId: id, before, after, meta: { date } });
-		return after;
+		await audit(tx, a, { action: 'move', entity: 'person', entityId: id, before, after, meta: { date, fromHouseholdId: before.householdId, toHouseholdId: householdId, relationshipToHead: data.relationshipToHead ?? null } });
+
+		// Spouse, child or parent of the head: record the family link too, unless it is already there.
+		const rel = data.relationshipToHead;
+		if (rel && rel !== 'other') {
+			const [head] = await tx
+				.select({ id: schema.person.id })
+				.from(schema.person)
+				.where(and(eq(schema.person.householdId, householdId!), eq(schema.person.householdRole, 'head'), isNull(schema.person.deletedAt), sql`${schema.person.id} <> ${id}`));
+			if (head) {
+				// Stored as "personId is <kind> of relatedPersonId"; a child is stored as the head being their parent.
+				const [personId, relatedPersonId, kind] = rel === 'child' ? [head.id, id, 'parent'] : [id, head.id, rel];
+				const [dupe] = await tx
+					.select({ id: schema.relationship.id })
+					.from(schema.relationship)
+					.where(
+						and(
+							eq(schema.relationship.kind, kind),
+							or(
+								and(eq(schema.relationship.personId, personId), eq(schema.relationship.relatedPersonId, relatedPersonId)),
+								kind === 'spouse' ? and(eq(schema.relationship.personId, relatedPersonId), eq(schema.relationship.relatedPersonId, personId)) : sql`false`
+							)
+						)
+					);
+				if (!dupe) {
+					const [row] = await tx.insert(schema.relationship).values({ personId, relatedPersonId, kind }).returning();
+					await audit(tx, a, { action: 'create', entity: 'relationship', entityId: row.id, after: row });
+				}
+			}
+		}
+
+		if (archive) {
+			const [gone] = await tx.update(schema.household).set({ deletedAt: new Date() }).where(eq(schema.household.id, archive.id)).returning();
+			await audit(tx, a, { action: 'delete', entity: 'household', entityId: archive.id, before: archive, after: gone, meta: { reason: 'archived when its last person moved out', personId: id } });
+		}
+		return { ...after, archivedHouseholdId: archive?.id ?? null };
 	});
 }
 

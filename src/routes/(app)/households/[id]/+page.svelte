@@ -11,7 +11,9 @@
 	import GivingPanel from '$lib/components/GivingPanel.svelte';
 	import TagEditor from '$lib/components/TagEditor.svelte';
 	import Section from '$lib/components/Section.svelte';
+	import AddToHousehold from '$lib/components/AddToHousehold.svelte';
 	let { data } = $props();
+	let adding = $state(false);
 	let h = $derived(data.household);
 	let edit = $state(false);
 	let photo = $state(false);
@@ -65,14 +67,14 @@
 		<div class="acts">
 			<button class="btn" type="button" onclick={() => (edit = true)}><Icon name="pencil" size={18} />Edit</button>
 			<button class="btn" type="button" onclick={() => (photo = true)}>{h.photoKey ? 'Change photo' : 'Add photo'}</button>
-			<a class="btn primary" href="/members/new?household={h.id}">Add a person</a>
+			<button class="btn primary" type="button" onclick={() => (adding = true)}>Add a person</button>
 		</div>
 	{/if}
 </div>
 <div class="cols">
 	<div class="main">
 		<Section title="People" subtitle="{h.members.length} {h.members.length === 1 ? 'person' : 'people'}" icon="people" tint="nv">
-			{#snippet actions()}{#if data.canEdit}<a class="btn small" href="/members/new?household={h.id}">Add a person</a>{/if}{/snippet}
+			{#snippet actions()}{#if data.canEdit}<button class="btn small" type="button" onclick={() => (adding = true)}>Add a person</button>{/if}{/snippet}
 			<div class="stack" style="gap: .625rem">
 				{#each h.members as m}
 					<a class="rowcard" href="/members/{m.id}">
@@ -118,3 +120,5 @@
 	<p class="muted" style="margin-bottom: 10px">Used in the pictorial directory.</p>
 	<PhotoCrop onsave={savePhoto} />
 </Modal>
+{#if data.canEdit}<AddToHousehold bind:open={adding} householdId={h.id} householdName={h.name} onmoved={() => invalidateAll()} />{/if}
+

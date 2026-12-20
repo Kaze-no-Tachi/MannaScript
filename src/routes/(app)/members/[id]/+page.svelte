@@ -15,6 +15,7 @@
 	import Section from '$lib/components/Section.svelte';
 	import RecordEvent from '$lib/components/RecordEvent.svelte';
 	import DeleteSpiritual from '$lib/components/DeleteSpiritual.svelte';
+	import HouseholdPicker, { type HouseholdChoice } from '$lib/components/HouseholdPicker.svelte';
 	import TagEditor from '$lib/components/TagEditor.svelte';
 
 	let { data } = $props();
@@ -39,6 +40,10 @@
 		editRecord = r;
 		show('event');
 	}
+	/** Move to another household: the target, and what happens to a household left with no one in it. */
+	let moveTo = $state<HouseholdChoice>(null);
+	let emptyChoice = $state<'keep' | 'archive'>('keep');
+	let leavesEmpty = $derived(Boolean(data.household) && data.householdMembers.length === 0);
 	let linkQuery = $state('');
 	let linkResults = $state<{ id: string; firstName: string; lastName: string }[]>([]);
 	let linkTarget = $state('');
@@ -97,7 +102,12 @@
 	function move(e: SubmitEvent) {
 		e.preventDefault();
 		const fd = new FormData(e.currentTarget as HTMLFormElement);
-		act(() => call('POST', `/api/v1/people/${p.id}/move`, { householdId: val(fd, 'householdId'), householdRole: val(fd, 'role'), date: val(fd, 'date') || undefined }));
+		if (!moveTo) {
+			error = 'Choose a household, or start a new one.';
+			return;
+		}
+		const target = 'id' in moveTo ? { householdId: moveTo.id } : { newHousehold: { name: moveTo.newName } };
+		act(() => call('POST', `/api/v1/people/${p.id}/move`, { ...target, householdRole: val(fd, 'role'), date: val(fd, 'date') || undefined, emptyHousehold: leavesEmpty ? emptyChoice : undefined }));
 	}
 	function savePhoto(blob: Blob) {
 		const fd = new FormData();
@@ -203,7 +213,7 @@
 			{#if data.can.edit}
 				<div class="row" style="margin-top: 1.125rem">
 					<button class="btn small" type="button" onclick={() => show('link')}>Add family link</button>
-					<button class="btn small" type="button" onclick={() => show('move')}>Move to another household</button>
+					<button class="btn small" type="button" onclick={() => { moveTo = null; emptyChoice = 'keep'; show('move'); }}>Move to another household</button>
 				</div>
 			{/if}
 		</Section>
@@ -329,8 +339,17 @@
 <Modal icon="home" tint="nv" open={open === 'move'} onclose={() => (open = '')} title="Move to another household">
 	<form onsubmit={move}>
 		{#if error}<p class="alert error" role="alert">{error}</p>{/if}
-		<p class="muted">For a marriage or leaving home. Where they lived before is kept. To start a new household, <a href="/households?new=1">add the household</a> first.</p>
-		<div class="field"><label for="mv-h">New household</label><select id="mv-h" name="householdId" required><option value="">Choose…</option>{#each data.households.filter((h) => h.id !== data.household?.id) as h}<option value={h.id}>{h.name}</option>{/each}</select></div>
+		<p class="muted">For a marriage or leaving home. Where they lived before is kept.</p>
+		<HouseholdPicker bind:value={moveTo} exclude={data.household?.id ?? null} suggestedName="{p.lastName} household" id="mv-h" />
+		{#if leavesEmpty && data.household}
+			<fieldset>
+				<legend>No one else lives in the {data.household.name}</legend>
+				<div class="choicegrid">
+					<label class="choice"><input type="radio" name="empty" checked={emptyChoice === 'keep'} onchange={() => (emptyChoice = 'keep')} /> Keep it</label>
+					<label class="choice"><input type="radio" name="empty" checked={emptyChoice === 'archive'} onchange={() => (emptyChoice = 'archive')} /> Archive it (its history is kept)</label>
+				</div>
+			</fieldset>
+		{/if}
 		<div class="form-grid">
 			<div class="field"><label for="mv-role">Role there</label><select id="mv-role" name="role"><option value="head">Head</option><option value="spouse">Spouse</option><option value="child">Child</option><option value="other">Other</option></select></div>
 			<div class="field"><label for="mv-date">Moved on</label><input id="mv-date" name="date" type="date" /></div>
@@ -357,6 +376,7 @@
 <style>
 	.photo-btn { border: 0; padding: 0; background: none; cursor: pointer; border-radius: 1.5rem; }
 	.recact { display: flex; gap: .75rem; margin: 4px 0 10px; }
+	.choicegrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: .5rem; }
 	.divider { border-top: 1px solid var(--ln); margin: 16px 0 12px; }
 	.ev { display: flex; gap: 14px; }
 	.rail { display: flex; flex-direction: column; align-items: center; }
