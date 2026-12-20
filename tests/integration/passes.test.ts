@@ -312,14 +312,62 @@ describe('what a pass opens', () => {
 			const closed = await page(c, '/pass/count');
 			expect(closed.status).toBe(200);
 			expect(closed.body).toMatch(/This opens (today|on \w+day) at \d{1,2}:\d{2} [ap]m\./);
-			expect(closed.body).not.toContain('data-testid="pass-placeholder"');
+			expect(closed.body).not.toContain('aria-label="Record a count"');
 			expect((await page(c, '/pass')).body).toMatch(/This opens/);
+			// Saving is refused outside the window, not just hidden.
+			const shut = await c.fetch('/pass/count/form', { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json' }, body: JSON.stringify({ date: '2026-01-04', serviceId: added[0], total: 10 }) });
+			expect(shut.status).toBe(403);
+			expect((await shut.json()).error).toMatch(/This opens/);
 			await servicesAt(0);
 			const open = await page(c, '/pass/count');
-			expect(open.body).toContain('data-testid="pass-placeholder"');
+			expect(open.body).toContain('aria-label="Record a count"');
 		} finally {
 			await servicesAt(0);
 		}
+	});
+});
+
+describe('an usher recording a count with a pass', () => {
+	const post = (c: Client, body: unknown) => c.fetch('/pass/count/form', { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json' }, body: JSON.stringify(body) });
+
+	it('saves as the person and device, audited with source pass; changes only its own counts within 14 days', async () => {
+		const p = await usher({ firstName: 'Counter' });
+		const { c } = await setUp(p.id);
+		const form = await (await c.fetch('/pass/count/form', { headers: { accept: 'application/json' } })).json();
+		expect(form.defaultServiceId).toBe(added[0]);
+		const day = form.today as string;
+		const since = await maxAuditId();
+		const r = await post(c, { date: day, serviceId: added[0], total: 87, children: 20, visitors: 3 });
+		expect(r.status, await r.clone().text()).toBe(201);
+		const row = await one(`select * from service_count where service_id = $1 and count_date = $2`, [added[0], day]);
+		expect(row.entered_by).toBeNull();
+		expect(row.entered_by_person_id).toBe(p.id);
+		const dev = await one(`select id, label from pass_device where person_id = $1 and revoked_at is null`, [p.id]);
+		expect(row.pass_device_id).toBe(dev.id);
+		const [a] = (await auditSince(since)).filter((x) => x.entity === 'service_count');
+		expect(a.meta).toMatchObject({ source: 'pass', personId: p.id, passDeviceId: dev.id, device: dev.label });
+		expect(a.user_name).toBe(`Counter ${p.lastName} (pass, ${dev.label})`);
+		// Its own count: a change is kept with the old number in the history.
+		expect((await post(c, { date: day, serviceId: added[0], total: 88 })).status).toBe(200);
+		// Someone else's count, or one older than 14 days: refused.
+		const other = await usher();
+		const { c: c2 } = await setUp(other.id);
+		const theirs = await post(c2, { date: day, serviceId: added[0], total: 1 });
+		expect(theirs.status).toBe(403);
+		const old = new Date(`${day}T12:00:00Z`);
+		old.setUTCDate(old.getUTCDate() - 15);
+		const tooOld = await post(c, { date: old.toISOString().slice(0, 10), serviceId: added[0], total: 5 });
+		expect(tooOld.status).toBe(403);
+		expect((await one(`select total from service_count where id = $1`, [row.id])).total).toBe(88);
+		await q(`delete from service_count where service_id = $1`, [added[0]]);
+	});
+
+	it("a teacher's pass cannot read or post counts", async () => {
+		const t = await makePerson({ firstName: 'Teacher' });
+		await classWith(t.id);
+		const { c } = await setUp(t.id);
+		expect((await c.fetch('/pass/count/form', { headers: { accept: 'application/json' } })).status).toBe(403);
+		expect((await post(c, { date: '2026-01-04', serviceId: added[0], total: 10 })).status).toBe(403);
 	});
 });
 

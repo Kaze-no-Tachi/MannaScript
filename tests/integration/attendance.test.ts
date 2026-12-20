@@ -108,13 +108,15 @@ describe('a pass', () => {
 		const { saveCount } = await import('../../src/lib/server/services/attendance');
 		const p = await makePerson({ firstName: 'Sarah', lastName: 'Exampleton' });
 		const [d] = await q(`insert into pass_device (person_id, token_hash, label, expires_at) values ($1, $2, 'iPhone, Safari', now() + interval '1 year') returning id`, [p.id, `hash-${Date.now()}`]);
+		// A pass works on the last 14 days only.
+		const day = (await (await as('clerk')).get('/api/v1/attendance')).body.today as string;
 		const mark = await maxAuditId();
-		const r = await saveCount({ kind: 'pass', personId: p.id, passDeviceId: d.id, name: 'Sarah Exampleton', device: 'iPhone, Safari', ip: '203.0.113.9' }, { date: '2025-06-04', serviceId: svc, total: 33 });
+		const r = await saveCount({ kind: 'pass', personId: p.id, passDeviceId: d.id, name: 'Sarah Exampleton', device: 'iPhone, Safari', ip: '203.0.113.9' }, { date: day, serviceId: svc, total: 33 });
 		expect(r.count).toMatchObject({ enteredBy: null, enteredByPersonId: p.id, passDeviceId: d.id });
 		const [row] = await auditSince(mark);
-		expect(row).toMatchObject({ action: 'create', entity: 'service_count', user_name: 'Sarah Exampleton (pass)', ip: '203.0.113.9', meta: { source: 'pass', personId: p.id, passDeviceId: d.id, device: 'iPhone, Safari' } });
-		const form = (await (await as('clerk')).get('/api/v1/attendance?date=2025-06-04')).body;
-		expect(form.counts.find((c: any) => c.id === r.count.id).enteredBy).toBe('Sarah Exampleton (pass)');
+		expect(row).toMatchObject({ action: 'create', entity: 'service_count', user_name: 'Sarah Exampleton (pass, iPhone, Safari)', ip: '203.0.113.9', meta: { source: 'pass', personId: p.id, passDeviceId: d.id, device: 'iPhone, Safari' } });
+		const form = (await (await as('clerk')).get(`/api/v1/attendance?date=${day}`)).body;
+		expect(form.counts.find((c: any) => c.id === r.count.id).enteredBy).toBe('Sarah Exampleton (pass, iPhone, Safari)');
 	});
 });
 

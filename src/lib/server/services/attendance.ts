@@ -12,7 +12,7 @@
  * which has no user account). saveCount takes either, and the audit row says which.
  */
 import { error } from '@sveltejs/kit';
-import { and, asc, eq, gte, isNull, lte, sql } from 'drizzle-orm';
+import { and, asc, eq, gte, inArray, isNull, lte, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { db, schema, type Q } from '../db';
 import { audit } from '../audit';
@@ -36,6 +36,9 @@ export interface PassIdentity {
 export type CountBy = Actor | PassIdentity;
 
 export const isPass = (by: CountBy): by is PassIdentity => (by as PassIdentity).kind === 'pass';
+
+/** How far back a pass can enter or change a count. */
+export const PASS_EDIT_DAYS = 14;
 
 export type ServiceRow = typeof schema.service.$inferSelect;
 export type CountRow = typeof schema.serviceCount.$inferSelect;
@@ -135,12 +138,22 @@ async function userNames(ids: string[]) {
 	return new Map(rows.rows.map((r) => [r.id, r.name]));
 }
 
-/** The counts entered for one date, with who entered and last changed each ("Entered by Sarah Exampleton (pass)"). */
+/** Pass device labels ("iPhone, Safari") by id. */
+async function deviceLabels(ids: string[]) {
+	if (!ids.length) return new Map<string, string>();
+	const rows = await db.select({ id: schema.passDevice.id, label: schema.passDevice.label }).from(schema.passDevice).where(inArray(schema.passDevice.id, ids));
+	return new Map(rows.map((r) => [r.id, r.label]));
+}
+
+/** The counts entered for one date, with who entered and last changed each ("Sarah Exampleton (pass, iPhone, Safari)"). */
 async function countsFor(date: string) {
 	const rows = await db.select().from(schema.serviceCount).where(eq(schema.serviceCount.countDate, date)).orderBy(asc(schema.serviceCount.enteredAt));
 	const users = await userNames([...new Set(rows.flatMap((r) => [r.enteredBy, r.editedBy]).filter((x): x is string => !!x))]);
 	const people = await peopleNames([...new Set(rows.flatMap((r) => [r.enteredByPersonId, r.editedByPersonId]).filter((x): x is string => !!x))]);
-	const who = (userId: string | null, personId: string | null) => (userId ? (users.get(userId) ?? 'Someone') : personId ? `${people.get(personId) ?? 'Someone'} (pass)` : null);
+	const devices = await deviceLabels([...new Set(rows.map((r) => r.passDeviceId).filter((x): x is string => !!x))]);
+	// passDeviceId is the device of the last pass that saved the count.
+	const who = (userId: string | null, personId: string | null, deviceId: string | null) =>
+		userId ? (users.get(userId) ?? 'Someone') : personId ? `${people.get(personId) ?? 'Someone'} (pass${deviceId && devices.has(deviceId) ? `, ${devices.get(deviceId)}` : ''})` : null;
 	return rows.map((r) => ({
 		id: r.id,
 		serviceId: r.serviceId,
@@ -150,9 +163,9 @@ async function countsFor(date: string) {
 		children: r.children,
 		visitors: r.visitors,
 		note: r.note,
-		enteredBy: who(r.enteredBy, r.enteredByPersonId),
+		enteredBy: who(r.enteredBy, r.enteredByPersonId, r.passDeviceId),
 		enteredAt: r.enteredAt,
-		editedBy: who(r.editedBy, r.editedByPersonId),
+		editedBy: who(r.editedBy, r.editedByPersonId, r.passDeviceId),
 		editedAt: r.editedAt
 	}));
 }
@@ -210,10 +223,12 @@ export async function saveCount(by: CountBy | null, input: unknown, opts: { sour
 	const user = pass ? null : requireAny(by as Actor | null, 'attendance.record');
 	const d = countSchema.parse(input);
 	if (d.date > today()) error(400, 'That date hasn’t come yet.');
+	// A pass works on the last 14 days only; older counts are changed by a signed-in user.
+	if (pass && d.date < addDays(today(), -PASS_EDIT_DAYS)) error(403, `A pass can enter counts for the last ${PASS_EDIT_DAYS} days. Ask the church office to change an older one.`);
 	const who = pass
 		? { enteredBy: null, enteredByPersonId: pass.personId, passDeviceId: pass.passDeviceId }
 		: { enteredBy: user!.userId, enteredByPersonId: null, passDeviceId: null };
-	const auditActor = pass ? { userId: '', name: `${pass.name} (pass)`, ip: pass.ip ?? null } : user!;
+	const auditActor = pass ? { userId: '', name: `${pass.name} (pass, ${pass.device})`, ip: pass.ip ?? null } : user!;
 	const meta = pass ? { source: 'pass', personId: pass.personId, passDeviceId: pass.passDeviceId, device: pass.device } : opts.source === 'mcp' ? { source: 'mcp' } : undefined;
 
 	return db.transaction(async (tx) => {
@@ -232,6 +247,8 @@ export async function saveCount(by: CountBy | null, input: unknown, opts: { sour
 		const [before] = await tx.select().from(schema.serviceCount).where(match).for('update');
 		const values = { total: d.total, children: d.children ?? null, visitors: d.visitors ?? null, note: d.note ?? null };
 		if (before) {
+			// A pass changes only the counts it entered itself.
+			if (pass && before.enteredByPersonId !== pass.personId) error(403, 'Someone else entered this count. Ask the church office to change it.');
 			const [after] = await tx
 				.update(schema.serviceCount)
 				.set({ ...values, editedBy: who.enteredBy, editedByPersonId: who.enteredByPersonId, editedAt: sql`now()`, passDeviceId: who.passDeviceId ?? before.passDeviceId })
