@@ -309,6 +309,15 @@ async function seedDemo(tx: Tx) {
 	// Service head counts, entered by the demo usher.
 	await seedAttendance(tx, r, await userId('usher@example.org'));
 
+	// Custom reports: three the pastor saved, one shared with the deacons.
+	if (pastorUser) {
+		await tx.insert(schema.report).values([
+			{ ownerUserId: pastorUser, name: 'Members missing birthdays', description: 'For the birthday list in the bulletin', subject: 'people', filters: { status: 'members', missing: ['birthDate'] }, columns: ['name', 'household', 'mobilePhone', 'birthDate'], groupBy: 'household', sharedRoles: ['deacon'] },
+			{ ownerUserId: pastorUser, name: 'Giving by fund this year', subject: 'gifts', filters: { date: { field: 'giftDate', preset: 'this_year' } }, columns: ['month', 'fund', 'count', 'amount'], groupBy: 'fund' },
+			{ ownerUserId: pastorUser, name: 'Visitors not baptized', description: 'Who to talk with about baptism', subject: 'people', filters: { status: 'visitors', missing: ['baptism'] }, columns: ['name', 'firstVisitDate', 'mobilePhone', 'baptized'], sort: { key: 'firstVisitDate', dir: 'desc' } }
+		]);
+	}
+
 	if (firstHead) await tx.insert(schema.pastoralNote).values({ personId: firstHead.id, body: 'Sample note: visited in the hospital; recovering well.' });
 
 	await audit(tx, null, { action: 'import', entity: 'seed', meta: { demo: true, people: people.length, households: households.length, gifts: gifts.length } });

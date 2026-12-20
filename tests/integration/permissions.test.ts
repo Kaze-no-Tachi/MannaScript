@@ -59,6 +59,8 @@ const givingView: Permission[] = ['giving.view'];
 const givingEdit: Permission[] = ['giving.edit'];
 const admin: Permission[] = ['admin.users'];
 const settings: Permission[] = ['admin.settings'];
+/** Custom reports: anyone who can see people, giving or attendance. */
+const builder: Permission[] = ['people.view', 'giving.view', 'attendance.view'];
 
 const ROUTES: Entry[] = [
 	{ method: 'GET', route: '/api/v1/me', path: () => '/api/v1/me', any: 'signedIn' },
@@ -164,6 +166,13 @@ const ROUTES: Entry[] = [
 	{ method: 'GET', route: '/api/v1/reports/standard/[id]', path: () => '/api/v1/reports/standard/roll', any: peopleView },
 	{ method: 'GET', route: '/api/v1/reports/standard/[id]', path: () => '/api/v1/reports/standard/giving-by-fund?format=csv', any: givingView },
 	{ method: 'GET', route: '/api/v1/reports/standard/[id]', path: () => '/api/v1/reports/standard/missing-lately', any: ['ss.view'] },
+	{ method: 'GET', route: '/api/v1/reports/custom', path: () => '/api/v1/reports/custom', any: builder },
+	{ method: 'POST', route: '/api/v1/reports/custom', path: () => '/api/v1/reports/custom', any: builder, body: {} },
+	{ method: 'POST', route: '/api/v1/reports/custom/preview', path: () => '/api/v1/reports/custom/preview', any: builder, body: {} },
+	{ method: 'GET', route: '/api/v1/reports/custom/[id]', path: () => `/api/v1/reports/custom/${NONE}`, any: builder },
+	{ method: 'PATCH', route: '/api/v1/reports/custom/[id]', path: () => `/api/v1/reports/custom/${NONE}`, any: builder, body: {} },
+	{ method: 'DELETE', route: '/api/v1/reports/custom/[id]', path: () => `/api/v1/reports/custom/${NONE}`, any: builder },
+	{ method: 'GET', route: '/api/v1/reports/custom/[id]/run', path: () => `/api/v1/reports/custom/${NONE}/run`, any: builder },
 	{ method: 'GET', route: '/api/v1/lists', path: () => '/api/v1/lists', any: peopleView },
 	{ method: 'POST', route: '/api/v1/lists', path: () => '/api/v1/lists', any: peopleView, body: {} },
 	{ method: 'GET', route: '/api/v1/lists/[id]', path: (f) => `/api/v1/lists/${f.list}`, any: peopleView },
@@ -357,6 +366,11 @@ const PAGES: Page[] = [
 	{ route: '/reports/[id]', path: () => '/reports/missing-information', any: peopleView },
 	{ route: '/reports/[id]', path: () => '/reports/givers-to-check-on', any: givingView },
 	{ route: '/reports/visitor-funnel/[step]', path: () => '/reports/visitor-funnel/first_visit', any: peopleView },
+	{ route: '/reports/custom', path: () => '/reports/custom', any: builder },
+	{ route: '/reports/new', path: () => '/reports/new', any: builder },
+	// No report has this id: 404 for those who may open custom reports, 403 for everyone else.
+	{ route: '/reports/custom/[id]', path: () => `/reports/custom/${NONE}`, any: builder, okAs: [404] },
+	{ route: '/reports/custom/[id]/edit', path: () => `/reports/custom/${NONE}/edit`, any: builder, okAs: [404] },
 	// Counters have no giving history: /giving sends them to their offerings (303).
 	{ route: '/giving', path: () => '/giving', any: givingView, deniedAs: [403, 303] },
 	{ route: '/giving/[id]', path: (f) => `/giving/${f.unit}`, any: givingView },

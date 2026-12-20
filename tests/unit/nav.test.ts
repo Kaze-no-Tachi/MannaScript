@@ -77,11 +77,13 @@ describe('planned features (Soon)', () => {
 		expect(groups.find((g) => g.label === 'People')!.soon).toBeUndefined();
 	});
 
-	it('Reports stays a group so Custom reports shows; with Soon hidden it is one link again', () => {
-		expect(visibleNav(pastor).find((e) => e.label === 'Reports')).toMatchObject({ links: [{ label: 'Reports' }, { label: 'Custom reports', soon: true }] });
-		const off = visibleNav(pastor, { soon: false }).find((e) => e.label === 'Reports')!;
-		expect(isGroup(off)).toBe(false);
-		expect(off.href).toBe('/reports');
+	it('Reports is a group with Reports and Custom reports (shipped), Soon setting or not', () => {
+		for (const soon of [true, false]) {
+			const r = visibleNav(pastor, { soon }).find((e) => e.label === 'Reports')!;
+			expect(isGroup(r)).toBe(true);
+			expect(r).toMatchObject({ links: [{ label: 'Reports', href: '/reports' }, { label: 'Custom reports', href: '/reports/custom' }] });
+			expect((r as { links: { soon?: boolean }[] }).links.some((l) => l.soon)).toBe(false);
+		}
 	});
 
 	it('the church setting hides every Soon link and every all-Soon group', () => {

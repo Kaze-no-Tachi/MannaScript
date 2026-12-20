@@ -32,6 +32,7 @@ const EXEMPT: Record<string, string> = {
 	'POST /api/v1/visit-reports/[id]/reject': 'one update row (visit-links.test.ts)',
 	'POST /api/v1/visit-sheets': 'prints sheets for a visit link just made; one pdf row naming everyone (visit-sheets.test.ts)',
 	'POST /api/v1/sunday-school/classes/[id]/assign': 'the follow-up row, plus one marking the teacher a visitation worker the first time (sunday-school.test.ts)',
+	'POST /api/v1/reports/custom/preview': 'runs a report definition for the builder; saves nothing (custom-reports.test.ts)',
 	'POST /api/v1/sunday-school/promotion': 'one row per class membership ended or started, plus one for the promotion (sunday-school.test.ts)'
 };
 
@@ -226,6 +227,13 @@ describe('audit log: one row per change', () => {
 		await step('/api/v1/sunday-school/grades', 'superintendent', 'PUT', '/api/v1/sunday-school/grades', { personId: ids.person, grade: 3 }, { entity: 'person', action: 'update', after: { schoolGrade: 3 } });
 		await step('/api/v1/settings/sunday-school', 'superintendent', 'PATCH', '/api/v1/settings/sunday-school', { absentWeeks: 4 }, { entity: 'setting', action: 'update', entityId: 'sundaySchool', after: { absentWeeks: 4 } });
 		await sup.patch('/api/v1/settings/sunday-school', { absentWeeks: 3 });
+	});
+
+	it('records custom reports saved, changed and deleted', async () => {
+		const body = { name: 'Audit report', subject: 'people', filters: { status: 'members' }, columns: ['name', 'email'], sharedRoles: ['deacon'] };
+		const r = await step('/api/v1/reports/custom', 'clerk', 'POST', '/api/v1/reports/custom', body, { entity: 'report', action: 'create', before: null, after: { name: 'Audit report', subject: 'people', sharedRoles: ['deacon'] } });
+		await step('/api/v1/reports/custom/[id]', 'clerk', 'PATCH', `/api/v1/reports/custom/${r.id}`, { ...body, name: 'Audit report (renamed)', sharedRoles: [] }, { entity: 'report', action: 'update', entityId: r.id, before: { name: 'Audit report' }, after: { name: 'Audit report (renamed)', sharedRoles: [] } }, { status: 200 });
+		await step('/api/v1/reports/custom/[id]', 'clerk', 'DELETE', `/api/v1/reports/custom/${r.id}`, undefined, { entity: 'report', action: 'delete', entityId: r.id });
 	});
 
 	it('records tags added, removed, renamed and merged', async () => {

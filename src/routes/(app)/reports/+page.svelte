@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Section from '#lib/components/Section.svelte';
+	import CustomReportList from '#lib/components/CustomReportList.svelte';
 	import { goto, invalidateAll } from '$app/navigation';
 	import { page } from '$app/state';
 	import { EVENT_LABEL, RECEIVED_TYPES, DISMISSED_TYPES } from '#lib/churchbook';
@@ -149,7 +150,14 @@
 	{/if}
 {/if}
 
-<!-- My reports: custom reports (part 2) -->
+<!-- My reports: custom reports I saved, and Church reports shared with my role (reports.md part 2). -->
+{#if data.custom}
+	<div class="spread my-head">
+		<h2>My reports</h2>
+		<div class="row"><a class="btn" href="/reports/custom">All custom reports</a><a class="btn primary" href="/reports/new">New report</a></div>
+	</div>
+	<CustomReportList mine={data.custom.mine} shared={data.custom.shared} />
+{/if}
 
 {#if data.lists.length}
 	<Section title="Saved lists" icon="list" tint="gy" id="lists">
@@ -157,7 +165,11 @@
 	</Section>
 {/if}
 
+
 <style>
+	.my-head { margin-top: 1.5rem; align-items: center; }
+	.my-head h2 { margin: 0; }
+	.my-head .row { display: flex; gap: .5rem; }
 	/* A report table stays narrow, so each number sits next to its label. */
 	.t.report { width: 100%; max-width: 560px; }
 	.plain { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; }

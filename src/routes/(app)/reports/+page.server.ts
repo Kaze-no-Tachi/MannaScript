@@ -1,8 +1,9 @@
-import { can, requireAny } from '#lib/server/actor';
+import { can, canAny, requireAny } from '#lib/server/actor';
 import { birthdaysAndAnniversaries, clerkReport, listSavedLists } from '#lib/server/services/reports';
 import { lastSundaySummary } from '#lib/server/services/attendance';
 import { sundaySchoolReport } from '#lib/server/services/sundaySchool';
 import { SECTION_LABEL, standardReportsFor, type ReportSection } from '#lib/server/reports/standard';
+import { listCustomReports } from '#lib/server/reports/custom';
 import type { PageServerLoad } from './$types';
 
 const SECTIONS: ReportSection[] = ['church_book', 'outreach', 'attendance', 'giving', 'people'];
@@ -29,6 +30,9 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		lists: people ? await listSavedLists(a) : [],
 		attendance: can(a, 'attendance.view') ? { last: await lastSundaySummary(a) } : null,
 		sundaySchool: can(a, 'ss.view') ? await sundaySchoolReport(a, null) : null,
-		canExport: can(a, 'people.view') || can(a, 'giving.view')
+		canExport: can(a, 'people.view') || can(a, 'giving.view'),
+		// My reports and Church reports (custom reports.md part 2), for those who may build reports; a
+		// Sunday school role that sees only class reports has none.
+		custom: canAny(a, 'people.view', 'giving.view', 'attendance.view') ? await listCustomReports(a) : null
 	};
 };
