@@ -4,6 +4,7 @@ exports[`the menu per role > renders the right tree for administrator 1`] = `
 [
   "Dashboard",
   "People > Members, Visitors, Households, Directory, Groups, Serving schedule, Prayer list, Member portal",
+  "Sunday school > Classes, Sunday report, Promotion",
   "Church book > Church roll, Spiritual records",
   "Services and events > Record a count, Attendance report, Events, Check-in",
   "Visitation > My visits, Follow-up, Night sheet, Send visit link, Visit reports, Bus ministry, Plan a visitation night",
@@ -17,6 +18,7 @@ exports[`the menu per role > renders the right tree for clerk 1`] = `
 [
   "Dashboard",
   "People > Members, Visitors, Households, Directory, Groups, Serving schedule, Prayer list",
+  "Sunday school",
   "Church book > Church roll, Spiritual records",
   "Services and events > Record a count, Attendance report, Events, Check-in",
   "Visitation > My visits, Follow-up, Night sheet, Send visit link, Visit reports, Bus ministry, Plan a visitation night",
@@ -38,7 +40,8 @@ exports[`the menu per role > renders the right tree for counter 1`] = `
 exports[`the menu per role > renders the right tree for deacon 1`] = `
 [
   "Dashboard",
-  "People > Members, Visitors, Households, Directory, Groups, Serving schedule, Prayer list",
+  "People > Members, Visitors, Households, Directory, Serving schedule, Prayer list",
+  "Sunday school",
   "Church book > Church roll, Spiritual records",
   "Follow-up",
   "Reports > Reports, Custom reports",
@@ -51,6 +54,7 @@ exports[`the menu per role > renders the right tree for pastor 1`] = `
 [
   "Dashboard",
   "People > Members, Visitors, Households, Directory, Groups, Serving schedule, Prayer list",
+  "Sunday school",
   "Church book > Church roll, Spiritual records",
   "Services and events > Record a count, Attendance report, Events, Check-in",
   "Visitation > My visits, Follow-up, Night sheet, Send visit link, Visit reports, Bus ministry, Plan a visitation night",
@@ -64,7 +68,8 @@ exports[`the menu per role > renders the right tree for pastor 1`] = `
 exports[`the menu per role > renders the right tree for superintendent 1`] = `
 [
   "Dashboard",
-  "People > Members, Visitors, Households, Directory, Groups, Serving schedule, Prayer list",
+  "People > Members, Visitors, Households, Directory, Serving schedule, Prayer list",
+  "Sunday school > Classes, Sunday report, Promotion",
   "Church book > Church roll, Spiritual records",
   "Follow-up",
   "Reports > Reports, Custom reports",
@@ -76,7 +81,8 @@ exports[`the menu per role > renders the right tree for superintendent 1`] = `
 exports[`the menu per role > renders the right tree for teacher 1`] = `
 [
   "Dashboard",
-  "People > Members, Visitors, Directory, Groups",
+  "People > Members, Visitors, Directory",
+  "My class",
   "My account",
 ]
 `;
