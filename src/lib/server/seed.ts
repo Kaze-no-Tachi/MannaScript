@@ -250,7 +250,7 @@ async function seedDemo(tx: Tx) {
 		const u = await insertUser(tx, { name, email, password: config.demoPassword, roleKeys: [role] }, null);
 		if (role === 'teacher') await tx.insert(schema.groupMember).values({ groupId: cls.id, userId: u.id, role: 'leader' });
 	}
-	await seedSundaySchool(tx, r, cls.id, people, adults);
+	await seedSundaySchool(tx, cls.id, people, adults);
 
 	// Visitation: some visitors and attenders visited, a few saved, a few follow-ups overdue, some never contacted.
 	const userId = async (email: string) => (await tx.execute<{ id: string }>(sql`select id from "user" where email = ${email}`)).rows[0]?.id ?? null;
@@ -315,7 +315,9 @@ async function seedDemo(tx: Tx) {
  * eight Sundays of reports. One junior has missed the last three Sundays (for "Missing lately"), and the
  * Teens have not reported the latest Sunday yet.
  */
-async function seedSundaySchool(tx: Tx, r: () => number, juniorsId: string, people: { id: string; role: string; gender: string; birthYear: number; status: string }[], adults: { id: string; gender: string }[]) {
+async function seedSundaySchool(tx: Tx, juniorsId: string, people: { id: string; role: string; gender: string; birthYear: number; status: string }[], adults: { id: string; gender: string }[]) {
+	// Its own generator, so the rest of the demo church comes out the same as before Sunday school.
+	const r = rng(4111);
 	const between = (a: number, b: number) => a + Math.floor(r() * (b - a + 1));
 	const deps = Object.fromEntries((await tx.select().from(schema.ssDepartment)).map((d) => [d.name, d.id]));
 	const now = new Date();
@@ -333,7 +335,30 @@ async function seedSundaySchool(tx: Tx, r: () => number, juniorsId: string, peop
 		ladies: await mk('Ladies class (sample)', 'Adults', 'Room 6')
 	};
 	const students: Record<keyof typeof cls, string[]> = { nursery: [], beginners: [], primary: [], juniors: [], teens: [], men: [], ladies: [] };
-	for (const p of people.filter((x) => x.role === 'child')) {
+	// Five attender families whose children fill every children's and youth class (the demo church's own
+	// children are mostly grown). Birth years follow today's school year, so the classes stay filled.
+	const FAMILIES = ['Lessonford', 'Primerton', 'Classworth', 'Rollbook', 'Chapterly'];
+	const grades = [-4, -3, -2, -1, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 2, 5, 8, 10, -1, 4];
+	const kids = [...people.filter((x) => x.role === 'child')];
+	for (const [i, surname] of FAMILIES.entries()) {
+		const [h] = await tx.insert(schema.household).values({ name: `${surname} household`, address1: `${300 + i * 14} Fiction Rd`, city: 'Sampletown', state: 'IN', postalCode: '47700' }).returning();
+		const add = async (firstName: string, gender: string, birthDate: string, role: string) => {
+			const [p] = await tx.insert(schema.person).values({ firstName, lastName: surname, gender, birthDate, householdId: h.id, householdRole: role, nonMemberStatus: 'attender' }).returning();
+			await tx.insert(schema.householdHistory).values({ personId: p.id, householdId: h.id, role, startDate: '2024-06-02' });
+			return p;
+		};
+		await add(MEN[(i * 5 + 3) % MEN.length], 'male', `${1980 + i}-0${(i % 9) + 1}-14`, 'head');
+		await add(WOMEN[(i * 5 + 4) % WOMEN.length], 'female', `${1982 + i}-0${((i + 3) % 9) + 1}-21`, 'spouse');
+		for (let k = 0; k < grades.length; k++) {
+			if (k % FAMILIES.length !== i) continue;
+			const g = grades[k];
+			const girl = (k + i) % 2 === 0;
+			const year = schoolYear - g - 5;
+			const kid = await add(girl ? KIDS_F[k % KIDS_F.length] : KIDS_M[k % KIDS_M.length], girl ? 'female' : 'male', `${year}-${String(between(1, 7)).padStart(2, '0')}-${String(between(1, 28)).padStart(2, '0')}`, 'child');
+			kids.push({ id: kid.id, role: 'child', gender: kid.gender ?? '', birthYear: year, status: 'attender' });
+		}
+	}
+	for (const p of kids.filter((x) => x.role === 'child')) {
 		const grade = schoolYear - p.birthYear - 5;
 		const age = schoolYear - p.birthYear;
 		if (grade > 12) continue;

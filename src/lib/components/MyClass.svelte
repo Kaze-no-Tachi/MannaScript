@@ -114,8 +114,10 @@
 		busy = true;
 		try {
 			const r = await call<{ present: number; visitors: number }>('PUT', `${api}/${roll.class.id}/report`, { date: roll.date, present: [...present], bibles: bibles === '' ? null : Number(bibles), offeringCents: cents, note });
-			status = `Report for ${fmtDate(roll.date)} sent: ${r.present} present${r.visitors ? `, ${r.visitors} ${r.visitors === 1 ? 'visitor' : 'visitors'}` : ''}.`;
+			const sent = `Report for ${fmtDate(roll.date)} sent: ${r.present} present${r.visitors ? `, ${r.visitors} ${r.visitors === 1 ? 'visitor' : 'visitors'}` : ''}.`;
+			// Reloading the roll resets the form from what was saved; say so after it, not before.
 			await invalidateAll();
+			status = sent;
 		} catch (err) {
 			error = (err as Error).message;
 		} finally {

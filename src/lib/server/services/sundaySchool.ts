@@ -560,8 +560,10 @@ type ReportRow = { group_id: string; report_date: string; enrolled: number; pres
 async function reportsOn(dates: string[]) {
 	const rows = await db.execute<ReportRow>(sql`
 		select r.group_id, r.report_date, r.enrolled, r.present, r.visitors, r.bibles, r.offering_cents, r.note, r.submitted_at,
-			case when r.pass_device_id is not null then ${name()} || ' (pass, ' || coalesce(pd.label, 'phone') || ')'
-				else coalesce(eu.name, su.name) end as entered_by
+			case when r.edited_by is not null then eu.name
+				when r.edited_by_person_id is not null then ${name()} || ' (pass)'
+				when r.submitted_by is not null then su.name
+				else ${name()} || ' (pass, ' || coalesce(pd.label, 'phone') || ')' end as entered_by
 		from ss_report r
 		left join "user" su on su.id = r.submitted_by
 		left join "user" eu on eu.id = r.edited_by

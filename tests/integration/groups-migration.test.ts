@@ -60,7 +60,8 @@ describe('groups migration', () => {
 					teachers: await n(`select count(*) from group_member where role = 'leader' and user_id is not null`),
 					enrollments: await n(`select count(*) from group_member where role = 'member' and person_id is not null`),
 					ids: (await c.query(`select id from "group" order by id`)).rows.map((r) => r.id).sort(),
-					oldTables: await n(`select count(*) from information_schema.tables where table_name like 'ss\\_%'`)
+					// The old class tables are gone (ss_department and ss_report, added later, are new Sunday school tables).
+					oldTables: await n(`select count(*) from information_schema.tables where table_name in ('ss_class', 'ss_class_teacher', 'ss_enrollment')`)
 				};
 			});
 			expect(after).toEqual({ classes: before.classes, teachers: before.teachers, enrollments: before.enrollments, ids: before.ids, oldTables: 0 });
