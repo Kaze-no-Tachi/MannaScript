@@ -296,3 +296,16 @@ Not sortable, on purpose: the Church book summary on Reports (rows of totals wit
 
 Tests: `tests/unit/sort.test.ts` (last-name order, dates with blanks last both ways, money, status order, natural numbers, accents, stable ties), `tests/integration/audit-sort.test.ts` (the paged audit log sorts on the server, whitelisted columns only, by offset), and `tests/e2e/sortable-tables.spec.ts` (Members, Follow-up, Offerings and Statements: a header clicked twice, order and aria-sort, kept on reload and remembered, Reset, "Due, sorted ascending", and the Sort by select at 400px).
 
+## MCP (prompts/mcp.md)
+
+| # | Item | Status |
+| --- | --- | --- |
+| 1.1 | `/mcp` with the official TypeScript SDK (Streamable HTTP, stateless); 404 while Settings › Church details › Integrations is off (off by default), with the plain-words warning that tool results go to the AI service | Done |
+| 1.2 | OAuth 2.1: code flow with PKCE (S256), dynamic client registration, protected-resource and authorization-server metadata; consent through the normal sign-in and two-factor (own minimal server, see DECISIONS) | Done |
+| 1.3 | Scopes `mannascript:read` and `mannascript:write`, explained in plain words on the consent screen | Done |
+| 1.4 | Access tokens (1 hour), rotating refresh tokens (30 days), hashed; Settings › My account › Connected apps with last use and Disconnect; administrators see and disconnect any user's apps in Users; disabling or deleting a user revokes every token | Done |
+| 1.5 | Personal access tokens (name, scopes, up to 90 days, shown once) under Connected apps; same rules and audit | Done |
+| 1.6 | Rate limits per user and per token, result size cap (100,000 characters), HTTPS required except on localhost, refusals logged and audited | Done |
+
+Tests: `tests/integration/mcp-oauth.test.ts` (off means 404, metadata, registration, the code flow with sign-in and two-factor, PKCE and code reuse, refresh rotation and reuse, revoke, Deny, personal tokens, Connected apps, tokens ending when MCP is off or the user is disabled), and the permission matrix rows for `/api/v1/apps`.
+

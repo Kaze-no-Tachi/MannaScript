@@ -3,6 +3,7 @@
 	import { page } from '$app/state';
 	import { call } from '#lib/api';
 	import Section from '#lib/components/Section.svelte';
+	import ConnectedApps from '#lib/components/ConnectedApps.svelte';
 	import { browserSupportsWebAuthn, startRegistration } from '@simplewebauthn/browser';
 	import { onMount } from 'svelte';
 	import { fmtDate } from '#lib/format';
@@ -132,6 +133,9 @@
 			{/if}
 		{/if}
 	</div>
+</Section>
+<Section title="Connected apps" subtitle="AI assistants and tools that use MannaScript as you (MCP)" icon="layers" tint="nv" id="apps">
+	<ConnectedApps />
 </Section>
 {#if canExport}
 	<Section title="Your church's data" subtitle="Everything you have access to, as CSV files and photos in a zip" icon="upload" tint="gy" id="data">

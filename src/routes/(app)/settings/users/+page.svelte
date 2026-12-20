@@ -5,6 +5,7 @@
 	import { goto, invalidateAll } from '$app/navigation';
 	import { fmtDate } from '#lib/format';
 	import Modal from '#lib/components/Modal.svelte';
+	import ConnectedApps from '#lib/components/ConnectedApps.svelte';
 	import { call } from '#lib/api';
 	let { data } = $props();
 	const sort = new TableSort<(typeof data.users)[number]>(
@@ -202,8 +203,16 @@
 			<button class="btn primary" type="submit">Save</button>
 		</div>
 	</form>
+	{#if editing}
+		<div class="connected">
+			<h3 class="h3">Connected apps</h3>
+			{#key editing.id}<ConnectedApps userId={editing.id} />{/key}
+		</div>
+	{/if}
 </Modal>
 
 <style>
 	.linkbtn.danger { color: var(--rk); }
+	.connected { margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid var(--ln); display: grid; gap: .5rem; }
+	.h3 { font-size: 1rem; margin: 0; }
 </style>

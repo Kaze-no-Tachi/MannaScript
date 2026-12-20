@@ -8,6 +8,7 @@ import { requireAny, type Actor } from '../actor';
 import { hashPassword } from '../password';
 import { config } from '../config';
 import { isMailConfigured, sendMail } from '../mail';
+import { revokeAllForUser } from '../mcp/tokens';
 
 const RESET_HOURS = 48;
 
@@ -291,9 +292,13 @@ export async function setUserActive(actor: Actor | null, id: string, active: boo
 		await tx.update(schema.user).set({ active, updatedAt: new Date() }).where(eq(schema.user.id, id));
 		await requireAnAdministrator(tx);
 		let sessionsEnded = 0;
-		if (!active) sessionsEnded = (await tx.delete(schema.session).where(eq(schema.session.userId, id)).returning({ id: schema.session.id })).length;
+		let appsEnded = 0;
+		if (!active) {
+			sessionsEnded = (await tx.delete(schema.session).where(eq(schema.session.userId, id)).returning({ id: schema.session.id })).length;
+			appsEnded = await revokeAllForUser(tx, id);
+		}
 		const after = await snapshotUser(tx, id);
-		await audit(tx, a, { action: active ? 'enable' : 'disable', entity: 'user', entityId: id, before, after, meta: active ? null : { sessionsEnded } });
+		await audit(tx, a, { action: active ? 'enable' : 'disable', entity: 'user', entityId: id, before, after, meta: active ? null : { sessionsEnded, appsEnded } });
 		return after;
 	});
 }
@@ -366,6 +371,7 @@ export async function deleteUser(actor: Actor | null, id: string) {
 			// Sessions, sign-in methods, two-factor, passkeys, reset tokens and roles go with the row (on delete cascade).
 			await tx.delete(schema.user).where(eq(schema.user.id, id));
 		} else {
+			await revokeAllForUser(tx, id);
 			await tx.delete(schema.session).where(eq(schema.session.userId, id));
 			await tx.delete(schema.account).where(eq(schema.account.userId, id));
 			await tx.delete(schema.twoFactor).where(eq(schema.twoFactor.userId, id));

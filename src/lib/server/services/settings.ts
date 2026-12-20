@@ -29,7 +29,9 @@ export const churchSettingsSchema = z.object({
 	/** Set by the logo upload, never typed. */
 	logoKey: z.string().regex(/^[0-9a-f-]{36}$/).nullable().default(null),
 	/** Planned features in the menu, marked Soon (see src/lib/nav.ts). Off hides them and /soon/* is a 404. */
-	showSoon: z.boolean().default(true)
+	showSoon: z.boolean().default(true),
+	/** MCP (Settings › Church details › Integrations): off by default. Off, /mcp and its sign-in answer 404. */
+	mcpEnabled: z.boolean().default(false)
 });
 export type ChurchSettings = z.infer<typeof churchSettingsSchema>;
 

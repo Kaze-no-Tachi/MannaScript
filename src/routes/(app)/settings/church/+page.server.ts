@@ -3,6 +3,7 @@ import { getChurch, getEmailSettings, getSecurity, twoFactorRisk } from '#lib/se
 import { getVisitationSettings } from '#lib/server/services/visits';
 import { getGivingSettings } from '#lib/server/services/batches';
 import type { PageServerLoad } from './$types';
+import { resourceUrl } from '#lib/server/mcp/tokens';
 
 /** Church details: everything for admin.settings; the Giving section for giving.edit (the treasurer). */
 export const load: PageServerLoad = async ({ locals }) => {
@@ -10,6 +11,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 	const admin = can(a, 'admin.settings');
 	return {
 		admin,
+		mcpUrl: resourceUrl(),
 		giving: can(a, 'giving.edit') ? await getGivingSettings(a) : null,
 		twoFactorRisk: admin ? await twoFactorRisk(a) : null,
 		settings: admin ? await getChurch() : null,

@@ -931,3 +931,63 @@ export const visitReport = pgTable(
 	},
 	(t) => [index().on(t.status), check('visit_report_status', sql`${t.status} in ('pending','approved','rejected')`)]
 );
+
+// ---------------------------------------------------------------------------
+// MCP: OAuth clients, authorization codes and app tokens (see src/lib/server/mcp)
+// ---------------------------------------------------------------------------
+
+/** An MCP client registered itself (OAuth dynamic client registration). Public clients only: no secret. */
+export const oauthClient = pgTable('oauth_client', {
+	id: uuid().primaryKey().defaultRandom(),
+	clientId: text().notNull().unique(),
+	name: text().notNull(),
+	redirectUris: text().array().notNull(),
+	createdAt: created(),
+	ip: text()
+});
+
+/** A one-time authorization code (10 minutes), stored as its SHA-256, bound to a PKCE challenge. */
+export const oauthCode = pgTable('oauth_code', {
+	id: uuid().primaryKey().defaultRandom(),
+	codeHash: text().notNull().unique(),
+	clientId: text().notNull(),
+	userId: text()
+		.notNull()
+		.references(() => user.id, { onDelete: 'cascade' }),
+	scopes: text().array().notNull(),
+	codeChallenge: text().notNull(),
+	redirectUri: text().notNull(),
+	resource: text(),
+	expiresAt: ts().notNull(),
+	usedAt: ts(),
+	createdAt: created()
+});
+
+/**
+ * One connected app for one user: an OAuth grant (short-lived access token, rotating refresh token) or a
+ * personal access token. Tokens are stored only as SHA-256 hashes. Revoked or expired rows open nothing.
+ */
+export const appToken = pgTable(
+	'app_token',
+	{
+		id: uuid().primaryKey().defaultRandom(),
+		userId: text()
+			.notNull()
+			.references(() => user.id, { onDelete: 'cascade' }),
+		/** oauth | personal */
+		kind: text().notNull(),
+		clientId: text(),
+		name: text().notNull(),
+		scopes: text().array().notNull(),
+		accessHash: text().notNull().unique(),
+		accessExpiresAt: ts().notNull(),
+		refreshHash: text().unique(),
+		/** The refresh token before the last rotation: presenting it again revokes the grant (token theft). */
+		prevRefreshHash: text(),
+		refreshExpiresAt: ts(),
+		createdAt: created(),
+		lastUsedAt: ts(),
+		revokedAt: ts()
+	},
+	(t) => [index().on(t.userId), check('app_token_kind', sql`${t.kind} in ('oauth','personal')`)]
+);

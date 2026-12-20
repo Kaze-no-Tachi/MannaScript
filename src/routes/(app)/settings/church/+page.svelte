@@ -205,6 +205,15 @@
 	<label class="checkbox"><input type="checkbox" checked={s.showSoon} onchange={(e) => run('menu', () => call('PATCH', '/api/v1/settings/church', { showSoon: (e.currentTarget as HTMLInputElement).checked }))} /> Show coming soon features in the menu</label>
 </Section>
 
+<Section title="Integrations" subtitle="Let AI assistants such as Claude work with MannaScript (MCP)" icon="layers" tint="nv" id="integrations">
+	{#if msg.mcp}<p class="alert ok" role="status">{msg.mcp}</p>{/if}
+	{#if err.mcp}<p class="alert error" role="alert">{err.mcp}</p>{/if}
+	<p class="muted">When this is on, each person can connect an assistant to their own account in Settings › My account › Connected apps. It acts as them, with only their permissions, and never sees pastoral notes, changes money, or deletes anything. Every call is recorded in the audit log.</p>
+	<p class="muted"><strong>Whatever a tool returns is sent to the AI service the person connects.</strong> Turn this on only if the church is comfortable with that.</p>
+	<label class="checkbox"><input type="checkbox" checked={s.mcpEnabled} onchange={(e) => run('mcp', () => call('PATCH', '/api/v1/settings/church', { mcpEnabled: (e.currentTarget as HTMLInputElement).checked }))} /> Allow AI assistants (MCP)</label>
+	<p class="small muted">Address for the connector: <code>{data.mcpUrl}</code></p>
+</Section>
+
 <Section title="Two-factor sign-in" subtitle="A 6-digit code from a phone app at each sign-in" icon="shield" tint="nv">
 	<p class="muted" style="margin-bottom: 1rem">Anyone can turn it on in their own Settings. Here you decide who must use it. You can also require it for one person in Users.</p>
 	{#if msg.security}<p class="alert ok" role="status">{msg.security}</p>{/if}

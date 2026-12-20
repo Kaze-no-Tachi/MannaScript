@@ -31,10 +31,12 @@ export type AuditAction =
 	| 'void'
 	| 'disable'
 	| 'enable'
-	| 'open';
+	| 'open'
+	/** A tool call from an MCP client (entity mcp, or mcp:giving for tools that read giving). */
+	| 'mcp';
 
 /** Entities whose audit rows carry giving data. */
-export const GIVING_ENTITIES = ['giving_unit', 'envelope_assignment', 'fund', 'contribution', 'import:giving', 'giving_batch', 'batch_entry', 'statement_run', 'faith_promise', 'direct_gift', 'statement', 'deposit'];
+export const GIVING_ENTITIES = ['mcp:giving', 'giving_unit', 'envelope_assignment', 'fund', 'contribution', 'import:giving', 'giving_batch', 'batch_entry', 'statement_run', 'faith_promise', 'direct_gift', 'statement', 'deposit'];
 /**
  * Rows of shared entity types (settings, printed PDFs) that carry giving data, by entity id: the giving,
  * deposit and statement settings, and deposit, receipt and statement PDFs.

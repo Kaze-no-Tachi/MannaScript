@@ -89,6 +89,11 @@ export const handle: Handle = async ({ event, resolve }) => {
 	});
 	// The user saved something: their menu counts are recomputed on the next page, so their own action shows at once.
 	if (event.locals.actor && !['GET', 'HEAD', 'OPTIONS'].includes(event.request.method)) clearNavCounts(event.locals.actor.userId);
+	// The OAuth consent page posts Allow or Deny and is redirected back to the app: Chrome checks that
+	// redirect against form-action, so the app's registered return address is allowed on this page only.
+	const fa = event.locals.formActionOrigin;
+	const csp = response.headers.get('content-security-policy');
+	if (fa && csp && /^https?:\/\/[^\s;'"]+$/.test(fa)) response.headers.set('content-security-policy', csp.replace("form-action 'self'", `form-action 'self' ${fa}`));
 	response.headers.set('X-Content-Type-Options', 'nosniff');
 	response.headers.set('X-Frame-Options', 'DENY');
 	response.headers.set('Referrer-Policy', isLink ? 'no-referrer' : 'same-origin');
