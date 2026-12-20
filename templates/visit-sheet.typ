@@ -1,6 +1,6 @@
 // Visit sheets: one stop per half-letter sheet, two to a landscape letter page, one side only. Cut once
 // down the middle. Top half: who and where, in big print. Bottom half: the visit report to fill in by
-// hand, and a QR code back to the stop (My visits for users, the worker's visit link for others).
+// hand, and a QR code to a visit link that works without signing in until the time printed under it.
 // Body text at least 12 pt; the name at least 20 pt. Never notes or giving; spiritual status only when
 // the printer has spiritual.view (the server leaves it out otherwise).
 #import "common.typ": *
@@ -61,8 +61,9 @@
     },
     {
       align(center, {
-        image(s.qrFile, width: 1.05in)
+        link(s.qrUrl, image(s.qrFile, width: 1.05in))
         block(width: 1.3in, text(size: 12pt, fill: muted)[#s.qrLabel])
+        if s.qrUntil != "" { block(width: 1.3in, text(size: 9pt, fill: muted)[#s.qrUntil]) }
       })
     })
 }

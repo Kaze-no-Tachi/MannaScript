@@ -96,7 +96,7 @@ test('follow-up: one Print visit sheets, Assign in place, due dates in words; da
 	expect((await page.request.patch(`/api/v1/people/${late.id}/follow-up`, { data: { nextStep: 'Call', nextStepDue: iso } })).status()).toBe(200);
 
 	await settle(page, '/visitation/follow-up');
-	await expect(page.getByRole('link', { name: 'Print visit sheets' })).toHaveCount(1);
+	await expect(page.getByRole('button', { name: 'Print visit sheets' })).toHaveCount(1);
 	const row = page.getByRole('region', { name: 'Overdue' }).getByRole('row').filter({ hasText: 'Duelate Followup' });
 	await expect(row.getByText('3 days late')).toBeVisible();
 	await expect(row.getByText('Nobody')).toHaveCount(0);
@@ -104,7 +104,9 @@ test('follow-up: one Print visit sheets, Assign in place, due dates in words; da
 		await row.getByRole('button', { name: 'Assign' }).click();
 		await expect(row.getByLabel('Assign Duelate Followup to')).toBeVisible({ timeout: 2000 });
 	}).toPass({ timeout: 30_000 });
-	await row.getByLabel('Assign Duelate Followup to').selectOption({ label: 'Demo Soul-winner' });
+	// Type-ahead over everyone who can be assigned; visitation workers first.
+	await row.getByLabel('Assign Duelate Followup to').fill('Soul');
+	await row.getByRole('listbox', { name: 'Choose who' }).getByRole('button', { name: /^Demo Soul-winner/ }).click();
 	await row.getByRole('button', { name: 'Save' }).click();
 	await expect(page.getByRole('region', { name: 'Overdue' }).getByRole('row').filter({ hasText: 'Duelate Followup' })).toContainText('Demo Soul-winner');
 	await page.screenshot({ path: `${SHOTS}/follow-up.png`, fullPage: true });

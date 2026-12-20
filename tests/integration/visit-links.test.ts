@@ -60,7 +60,9 @@ describe('making a visit link', () => {
 		const v = await as('visitation');
 		const notAssigned = await makePerson();
 		expect((await v.post('/api/v1/visit-links', { workerPersonId: ids.worker, personIds: [notAssigned.id] })).status).toBe(400);
-		expect((await v.post('/api/v1/visit-links', { workerPersonId: notAssigned.id, personIds: [ids.ada] })).status).toBe(400);
+		// A visitor or prospect is never sent on visits.
+		const guest = await makePerson({ nonMemberStatus: 'visitor' });
+		expect((await v.post('/api/v1/visit-links', { workerPersonId: guest.id, personIds: [ids.ada] })).status).toBe(400);
 		expect((await v.post('/api/v1/visit-links', { workerPersonId: ids.worker, personIds: [ids.ada], expiresAt: new Date(Date.now() + 8 * 86_400_000).toISOString() })).status).toBe(400);
 		for (const role of ROLES) {
 			if (builtinPermissions(role).includes('visitation.log')) continue;
@@ -105,6 +107,7 @@ describe('opening a visit link', () => {
 		const l = await makeLink();
 		await q(`update visit_link set expires_at = now() - interval '1 minute' where id = $1`, [l.id]);
 		let o = await open(l.url);
+		expect(o.res.status).toBe(404);
 		expect(o.html).toContain('This link has expired.');
 		expect(o.html).toContain('Ask your visitation leader for a new one.');
 		expect(o.html).not.toContain('5 Example Way');
@@ -115,6 +118,7 @@ describe('opening a visit link', () => {
 		expect((await (await as('visitation')).del(`/api/v1/visit-links/${l2.id}`)).status).toBe(200);
 		expect((await auditSince(mark)).map((r) => `${r.action} ${r.entity}`)).toEqual(['delete visit_link']);
 		o = await open(l2.url);
+		expect(o.res.status).toBe(404);
 		expect(o.html).toContain('This link has expired.');
 		expect((await (await as('deacon')).del(`/api/v1/visit-links/${l2.id}`)).status).toBe(403);
 	});

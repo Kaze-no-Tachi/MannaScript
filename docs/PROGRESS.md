@@ -185,7 +185,7 @@ Not done here, to do by hand:
 
 Tests: `visitation-workers.test.ts` (migration from user to person assignments on a scratch database, workers, teams, assignment, "Assigned to me", who went, no access for workers), `my-visits.test.ts`, `visit-links.test.ts` (only its stops and fields, headers, expiry, revoke, rate limit, pending until approved, approval writes the visit and the salvation), `visit-sheets.test.ts` (PDF text snapshots with and without spiritual.view), and `tests/e2e/visitation-teams.spec.ts` on a 390 by 844 screen (record a visit from My visits; open a visit link, report, approve as the leader). Screenshots in light and dark: `docs/screenshots/visitation/`.
 
-**Visitation teams: left out.** SMS for visit links waits for the planned messaging work (the prompt says so). Visit links were tested on the local stack only: they need HTTPS on the church's own domain before real use. The visit sheet's QR code points at a visit link only when printed from Send visit link right after making it (tokens are stored hashed). There is no separate "visitation leader" permission; visitation.log covers it (see DECISIONS).
+**Visitation teams: left out.** SMS for visit links waits for the planned messaging work (the prompt says so). Visit links were tested on the local stack only: they need HTTPS on the church's own domain before real use. (Since visitation-fixes, every printed sheet's QR code is a visit link.) There is no separate "visitation leader" permission; visitation.log covers it (see DECISIONS).
 
 ## Polish pass (prompts/polish-pass.md)
 
@@ -241,4 +241,16 @@ Checks: `tests/e2e/polish-two.spec.ts` (desktop, and 400px where it is about lay
 | 16 | "Export everything I can see" is now "Download my data" in Settings (Backups for administrators, My account for everyone who may export); Reports keeps a one-line link | Done |
 | 17 | Below 640px, Members, Visitors, Households and Visits and follow-up stack each row: name and status, then household and phone, the action on the right | Done |
 | 18 | Due dates: "Due today", "Due tomorrow", "2 days late", or "Due Dec 24"; a chip only when overdue | Done |
+
+## Visitation fixes (prompts/visitation-fixes.md)
+
+| # | Item | Status |
+| --- | --- | --- |
+| 1 | Assign pickers are a type-ahead (`AssigneePicker`, `GET /api/v1/visitation/assignable?q=`) over every living member and attender: teams, then "Visitation workers" (and team members), then "Everyone". Used by Visitors › Assign, Follow-up's in-place Assign, Record a visit's "Who follows up", and Send visit link's Worker; "Who went" searches the same way. Picking someone not yet a worker marks them one (audited); visitors and prospects are refused | Done |
+| 2 | The night sheet's filter lists the assignees who have stops | Done |
+| 3 | Person form: the Visitation section is gone; a "Visitation worker" checkbox ends Church status, with the visitation phone and email shown only while it is ticked. A person's Visits card has a "Visitation worker" switch (people.edit, members and attenders) that saves at once and says "Saved" | Done |
+| 4 | Every printed sheet's QR is a visit link (`linksForPrint`): one per assignee, a team's leader standing in for a team, reused on a reprint (tokens kept sealed, migration 0023); unassigned stops share a worker-less link whose report asks "Your name". The print dialog asks "QR codes work until" (11:59 pm tonight, at most 7 days), printed small under each code; the QR is a PDF link. Printing is a POST and needs visitation.log | Done |
+| 5 | Send visit link lists printed links as "Printed sheets, <weekday>". A signed-in user who records visits sees "Open in My visits" on a link. Unknown, expired and revoked links answer 404 with the plain "This link has expired." page (`src/routes/v/+error.svelte`) | Done |
+
+Tests: `visit-sheets.test.ts` (links in the PDF, reuse, worker-less link and "Your name", 7-day limit, POST only), `visit-links.test.ts` (visitor refused as worker, 404 for expired and revoked), `visitation-workers.test.ts` (assigning an attender marks them a worker; a prospect is refused), the permission matrix (`/api/v1/visitation/assignable`, POST visit sheets), and `tests/e2e/visitation-teams.spec.ts` (print, open the QR link signed out, report, pending for the leader).
 

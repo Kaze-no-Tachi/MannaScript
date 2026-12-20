@@ -2,7 +2,8 @@
  * A worker's visit link: no sign-in, nothing else in MannaScript reachable from it. Headers (noindex,
  * no-store, no-referrer) and the rate limit for /v/ are set in hooks.server.ts.
  */
-import { fail } from '@sveltejs/kit';
+import { error, fail } from '@sveltejs/kit';
+import { can } from '#lib/server/actor';
 import { ZodError } from 'zod';
 import { openVisitLink, submitLinkReport } from '#lib/server/services/visitLinks';
 import { linkMiss } from '#lib/server/linkLimit';
@@ -12,7 +13,11 @@ import type { Actions, PageServerLoad } from './$types';
 export const load: PageServerLoad = async ({ params, locals }) => {
 	const { view, known } = await openVisitLink(params.token, locals.ip ?? null);
 	if (!known) linkMiss(locals.ip ?? null);
-	return { view };
+	// Unknown, expired or revoked: a plain 404 with the same sentence (see +error.svelte).
+	if (!view) error(404, 'This link has expired. Ask your visitation leader for a new one.');
+	// Someone signed in who records visits can open the full stop, with notes, in My visits.
+	const myVisits = can(locals.actor, 'visitation.log') && view.stops[0] ? `/visits/mine?stop=${view.stops[0].personId}` : null;
+	return { view, myVisits };
 };
 
 export const actions: Actions = {
@@ -27,7 +32,8 @@ export const actions: Actions = {
 			note: s('note'),
 			nextStep: s('nextStep'),
 			nextStepDue: s('nextStepDue'),
-			ledBy: s('ledBy')
+			ledBy: s('ledBy'),
+			reporterName: s('reporterName')
 		};
 		try {
 			await submitLinkReport(params.token, input, locals.ip ?? null);

@@ -114,8 +114,14 @@ describe('visitation workers and teams', () => {
 		expect(row.assignedToName).toMatch(/^Thursday team/);
 		expect(await one('select follow_up_person_id, follow_up_team_id from person where id = $1', [p.id])).toEqual({ follow_up_person_id: null, follow_up_team_id: team });
 
+		// Any member or attender can be assigned, and becomes a visitation worker; visitors and prospects never.
 		const notWorker = await makePerson();
-		expect((await v.patch(`/api/v1/people/${p.id}/follow-up`, { assignee: `person:${notWorker.id}` })).status).toBe(400);
+		const before = await maxAuditId();
+		expect((await v.patch(`/api/v1/people/${p.id}/follow-up`, { assignee: `person:${notWorker.id}` })).status).toBe(200);
+		expect(await one('select visitation_worker from person where id = $1', [notWorker.id])).toEqual({ visitation_worker: true });
+		expect((await auditSince(before)).map((x) => `${x.action} ${x.entity}`)).toContain('update person');
+		const guest = await makePerson({ nonMemberStatus: 'prospect' });
+		expect((await v.patch(`/api/v1/people/${p.id}/follow-up`, { assignee: `person:${guest.id}` })).status).toBe(400);
 		const [ministry] = await q(`insert into "group" (name, kind) values ('Not a team', 'ministry') returning id`);
 		expect((await v.patch(`/api/v1/people/${p.id}/follow-up`, { assignee: `team:${ministry.id}` })).status).toBe(400);
 		expect((await (await as('deacon')).patch(`/api/v1/people/${p.id}/follow-up`, { assignee: `person:${worker.id}` })).status).toBe(403);

@@ -8,6 +8,7 @@
 	import { call } from '#lib/api';
 	import { fmtDate } from '#lib/format';
 	import Section from '#lib/components/Section.svelte';
+	import AssigneePicker from '#lib/components/AssigneePicker.svelte';
 
 	let { data } = $props();
 	type Assignment = { id: string; name: string; household: string | null; step: string | null; due: string | null };
@@ -109,10 +110,7 @@
 		{#if error}<p class="alert error" role="alert">{error}</p>{/if}
 		<div class="field wide">
 			<label for="vl-worker">Worker</label>
-			<select id="vl-worker" bind:value={worker} required>
-				<option value="">Choose…</option>
-				{#each data.workers as w (w.id)}<option value={w.id}>{w.name}{w.userId ? ' (has an account)' : ''}</option>{/each}
-			</select>
+			<AssigneePicker id="vl-worker" name="worker" bind:value={worker} teams={false} nobody="Choose someone" label={data.workers.find((w) => w.id === data.worker)?.name ?? ''} />
 		</div>
 		{#if worker}
 			<fieldset>
@@ -130,7 +128,7 @@
 <Section title="Active links" subtitle={data.links.length ? `${data.links.length} working now` : ''} icon="walk" tint="nv">
 	{#each data.links as l (l.id)}
 		<div class="rowline">
-			<div><strong>{l.worker}</strong> · {l.stops} {l.stops === 1 ? 'stop' : 'stops'}<div class="small muted">Until {new Date(l.expiresAt).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' })}{l.createdBy ? `, made by ${l.createdBy}` : ''}{l.lastOpenedAt ? '; opened' : '; not opened yet'}</div></div>
+			<div><strong>{l.printed ? `Printed sheets, ${new Date(l.createdAt).toLocaleDateString('en-US', { weekday: 'long' })}: ` : ''}{l.worker}</strong> · {l.stops} {l.stops === 1 ? 'stop' : 'stops'}<div class="small muted">Until {new Date(l.expiresAt).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' })}{l.createdBy ? `, made by ${l.createdBy}` : ''}{l.lastOpenedAt ? '; opened' : '; not opened yet'}</div></div>
 			<button class="btn small danger" type="button" onclick={() => revoke(l.id, l.worker)}>Revoke</button>
 		</div>
 	{:else}<p class="muted">No links are working right now.</p>{/each}

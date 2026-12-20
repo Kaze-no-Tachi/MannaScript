@@ -66,7 +66,6 @@ const ROUTES: Entry[] = [
 	{ method: 'POST', route: '/api/v1/settings/branding/logo', path: () => '/api/v1/settings/branding/logo', any: settings, multipart: true },
 	{ method: 'DELETE', route: '/api/v1/settings/branding/logo', path: () => '/api/v1/settings/branding/logo', any: settings },
 	{ method: 'GET', route: '/api/v1/settings/branding/sample', path: () => '/api/v1/settings/branding/sample', any: settings },
-	{ method: 'GET', route: '/api/v1/visit-sheets', path: (f) => `/api/v1/visit-sheets?people=${f.person}`, any: ['people.view'] },
 	{ method: 'POST', route: '/api/v1/visit-sheets', path: () => '/api/v1/visit-sheets', any: ['visitation.log'], body: {} },
 	{ method: 'GET', route: '/api/v1/me/passkeys', path: () => '/api/v1/me/passkeys', any: 'signedIn' },
 	{ method: 'POST', route: '/api/v1/me/passkeys', path: () => '/api/v1/me/passkeys', any: 'signedIn', body: {} },
@@ -130,6 +129,7 @@ const ROUTES: Entry[] = [
 	{ method: 'POST', route: '/api/v1/visit-reports/[id]/approve', path: () => `/api/v1/visit-reports/${NONE}/approve`, any: ['visitation.log'], body: {} },
 	{ method: 'POST', route: '/api/v1/visit-reports/[id]/reject', path: () => `/api/v1/visit-reports/${NONE}/reject`, any: ['visitation.log'], body: {} },
 	{ method: 'GET', route: '/api/v1/visitation/workers', path: () => '/api/v1/visitation/workers', any: ['visitation.log', 'people.view'] },
+	{ method: 'GET', route: '/api/v1/visitation/assignable', path: () => '/api/v1/visitation/assignable?q=zz', any: ['visitation.log', 'people.view'] },
 
 	{ method: 'GET', route: '/api/v1/households', path: () => '/api/v1/households', any: peopleView },
 	{ method: 'POST', route: '/api/v1/households', path: () => '/api/v1/households', any: peopleEdit, body: {} },

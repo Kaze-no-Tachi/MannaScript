@@ -14,7 +14,7 @@
 	import { call } from '#lib/api';
 	import { OUTCOME_LABEL, SOURCES, SOURCE_LABEL, dueText } from '#lib/visitation';
 
-	import AssigneeSelect from '#lib/components/AssigneeSelect.svelte';
+	import AssigneePicker from '#lib/components/AssigneePicker.svelte';
 	import RowMenu from '#lib/components/RowMenu.svelte';
 	import { parseTagParam } from '#lib/tags';
 	let { data } = $props();
@@ -29,7 +29,7 @@
 	let timer: ReturnType<typeof setTimeout>;
 	// A search typed just before leaving must not pull the user back here after they've gone.
 	onDestroy(() => clearTimeout(timer));
-	let assigning = $state<{ id: string; name: string; assignee: string | null; nextStep: string | null; nextStepDue: string | null } | null>(null);
+	let assigning = $state<{ id: string; name: string; assignee: string | null; assigneeName: string | null; nextStep: string | null; nextStepDue: string | null } | null>(null);
 	let error = $state('');
 	const statusPills = [
 		['nonmembers', 'All'],
@@ -162,7 +162,7 @@
 							{#if data.canVisit}<a class="btn small" href="/visits/new?person={p.id}&back=/visitors">Record a visit</a>{/if}
 							{#if data.canVisit || data.canRecord || data.canEdit}
 								<RowMenu label="More for {p.preferredName ?? p.firstName} {p.lastName}">
-									{#if data.canVisit}<button role="menuitem" type="button" onclick={() => { error = ''; assigning = { id: p.id, name: `${p.preferredName ?? p.firstName} ${p.lastName}`, assignee: p.assignee, nextStep: p.nextStep, nextStepDue: p.nextStepDue }; }}>Assign</button>{/if}
+									{#if data.canVisit}<button role="menuitem" type="button" onclick={() => { error = ''; assigning = { id: p.id, name: `${p.preferredName ?? p.firstName} ${p.lastName}`, assignee: p.assignee, assigneeName: p.assignedToName, nextStep: p.nextStep, nextStepDue: p.nextStepDue }; }}>Assign</button>{/if}
 									{#if data.canRecord}<button role="menuitem" type="button" onclick={() => (recording = { id: p.id, name: `${p.preferredName ?? p.firstName} ${p.lastName}` })}>Record an event</button>{/if}
 									{#if data.canEdit}<a role="menuitem" href="/members/{p.id}/join">Receive as member</a>{/if}
 								</RowMenu>
@@ -184,7 +184,7 @@
 	<form onsubmit={saveAssign}>
 		{#if error}<p class="alert error" role="alert">{error}</p>{/if}
 		<p>Who follows up with <strong>{assigning?.name}</strong>, and what is next?</p>
-		<div class="field"><label for="as-user">Assigned to</label><AssigneeSelect id="as-user" value={assigning?.assignee} pickers={data.pickers} /></div>
+		<div class="field"><label for="as-user">Assigned to</label>{#key assigning?.id}<AssigneePicker id="as-user" value={assigning?.assignee ?? ''} label={assigning?.assigneeName ?? ''} nobody="Nobody" />{/key}</div>
 		<div class="field"><label for="as-step">Next step</label><input id="as-step" name="nextStep" value={assigning?.nextStep ?? ''} /></div>
 		<div class="field"><label for="as-due">Due</label><input id="as-due" name="nextStepDue" type="date" value={assigning?.nextStepDue ?? ''} /></div>
 		<button class="btn primary" type="submit">Save</button>

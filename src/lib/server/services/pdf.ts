@@ -327,20 +327,25 @@ export async function brandingSamplePdf(actor: Actor | null) {
 }
 
 /**
- * Visit sheets: one stop per half-letter sheet, two to a letter page, one side only. The QR code opens
- * the stop in My visits; printed with a new visit link (`link`), it opens that link instead.
+ * Visit sheets: one stop per half-letter sheet, two to a letter page, one side only. Every QR code is a
+ * visit link that works without signing in until the time chosen (linksForPrint), or the link just made
+ * on Send visit link (`link`). Printing makes links, so it needs visitation.log.
  */
-export async function visitSheetsPdf(actor: Actor | null, input: unknown, opts: RenderOpts = {}, link: { id: string; url: string; personIds: string[] } | null = null) {
+export async function visitSheetsPdf(actor: Actor | null, input: unknown, opts: RenderOpts = {}, link: { id: string; url: string; personIds: string[]; expiresAt?: Date } | null = null) {
 	const vs = await import('./visitSheets');
-	const a = requireAny(actor, 'people.view', 'visitation.log');
+	const vl = await import('./visitLinks');
+	const a = requireAny(actor, 'visitation.log');
 	const people = link ? link.personIds : await vs.sheetPeople(a, vs.sheetsQuerySchema.parse(input));
 	if (!people.length) error(400, 'Choose at least one person.');
 	const stops = await vs.stopData(a, people);
+	const links = link ? null : await vl.linksForPrint(a, stops.map((s) => s.personId), input);
 	const church = await getChurch();
 	const extra: Record<string, string> = {};
+	const until = (d: Date) => d.toLocaleString('en-US', { weekday: 'long', hour: 'numeric', minute: '2-digit' }).replace(',', '');
 	const list = [];
 	for (const [i, c] of stops.entries()) {
-		extra[`qr-${i}.svg`] = await vs.qrSvg(link ? link.url : c.qr);
+		const l = link ? { url: link.url, expiresAt: link.expiresAt ?? null } : links!.get(c.personId)!;
+		extra[`qr-${i}.svg`] = await vs.qrSvg(l.url);
 		list.push({
 			name: c.name,
 			address: c.address,
@@ -349,7 +354,9 @@ export async function visitSheetsPdf(actor: Actor | null, input: unknown, opts: 
 			assignment: c.assignment,
 			spiritual: c.spiritual,
 			qrFile: `qr-${i}.svg`,
-			qrLabel: link ? 'Scan to open your visits' : 'Scan to record this visit',
+			qrUrl: l.url,
+			qrLabel: 'Scan to report this visit',
+			qrUntil: l.expiresAt ? `Works until ${until(l.expiresAt)}` : '',
 			firstVisitText: c.firstVisit ? longDate(c.firstVisit) : null,
 			lastVisit: c.lastVisit ? { date: c.lastVisit.date, workers: c.lastVisit.workers, outcomes: c.lastVisit.outcomes, dateText: longDate(c.lastVisit.date) } : null,
 			household: c.household.map((m) => (m.age !== null && m.age < 18 ? `${m.name.split(' ')[0]} (${m.age})` : m.name.split(' ')[0]))

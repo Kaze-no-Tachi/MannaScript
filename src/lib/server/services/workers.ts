@@ -8,6 +8,8 @@ import { error } from '@sveltejs/kit';
 import { and, eq, isNull, sql } from 'drizzle-orm';
 import { db, schema, type Q } from '../db';
 import { requireAny, type Actor } from '../actor';
+import { audit } from '../audit';
+import { statusSql } from './common';
 
 /** SQL: person alias `p` is a visitation worker. */
 export function isWorkerSql() {
@@ -89,16 +91,22 @@ export function parseAssignee(v: string | null | undefined): { personId: string 
 	error(400, 'Choose a visitation worker or a team.');
 }
 
-/** The assignee must be a current visitation worker, or an active visitation team. */
-export async function checkAssignee(q: Q, a: { personId: string | null; teamId: string | null } | undefined) {
+/**
+ * The assignee: any living member or attender (marked a visitation worker if not one yet, needs the
+ * actor), or an active visitation team.
+ */
+export async function checkAssignee(q: Q, a: { personId: string | null; teamId: string | null } | undefined, actor?: Actor) {
 	if (!a) return;
 	if (a.personId) {
-		const r = await q.execute(sql`select 1 from person p where p.id = ${a.personId} and p.deleted_at is null and ${isWorkerSql()}`);
-		if (!r.rows.length) error(400, 'Assign the follow-up to a visitation worker or a team.');
+		if (actor) await ensureWorker(q, actor, a.personId);
+		else {
+			const r = await q.execute(sql`select 1 from person p where p.id = ${a.personId} and ${isAssignableSql()}`);
+			if (!r.rows.length) error(400, 'Assign the follow-up to a member or attender, or a team.');
+		}
 	}
 	if (a.teamId) {
 		const [g] = await q.select({ id: schema.group.id }).from(schema.group).where(and(eq(schema.group.id, a.teamId), eq(schema.group.kind, 'visitation'), eq(schema.group.active, true), isNull(schema.group.deletedAt)));
-		if (!g) error(400, 'Assign the follow-up to a visitation worker or a team.');
+		if (!g) error(400, 'Assign the follow-up to a member or attender, or a team.');
 	}
 }
 
@@ -114,4 +122,62 @@ export async function assigneeNames(q: Q, personIds: string[], teamIds: string[]
 		for (const r of rows.rows) out.set(r.id, r.name);
 	}
 	return out;
+}
+
+// ---------------------------------------------------------------------------
+// Anyone can be assigned: every living member and attender
+// ---------------------------------------------------------------------------
+
+/** SQL: person alias `p` may be assigned a visit (a living member or attender; never a visitor or prospect). */
+export function isAssignableSql() {
+	return sql`(p.deleted_at is null and p.deceased_date is null and ${statusSql()} in ('member', 'non_resident_member', 'attender'))`;
+}
+
+/**
+ * Makes sure someone being assigned (or sent a link, or going on a visit) may be, and marks them a
+ * visitation worker if they are not one yet, in the caller's transaction, with an audit row, so they
+ * show at the top of the list next time. Returns their name.
+ */
+export async function ensureWorker(q: Q, actor: Actor, personId: string): Promise<string> {
+	const rows = await q.execute<{ name: string; worker: boolean; marked: boolean }>(sql`
+		select coalesce(p.preferred_name, p.first_name) || ' ' || p.last_name as name, ${isWorkerSql()} as worker, p.visitation_worker as marked
+		from person p where p.id = ${personId} and ${isAssignableSql()}`);
+	const r = rows.rows[0];
+	if (!r) error(400, 'Choose a member or attender. Visitors and prospects are not sent on visits.');
+	if (!r.worker && !r.marked) {
+		await q.execute(sql`update person set visitation_worker = true, updated_at = now() where id = ${personId}`);
+		await audit(q, actor, { action: 'update', entity: 'person', entityId: personId, before: { visitationWorker: false }, after: { visitationWorker: true }, meta: { reason: 'assigned a visit' } });
+	}
+	return r.name;
+}
+
+export interface Assignable {
+	id: string;
+	name: string;
+	household: string | null;
+	worker: boolean;
+}
+
+/**
+ * The assign picker: with no search, the visitation workers and team members; with a search, every
+ * living member and attender whose name matches, workers first.
+ */
+export async function searchAssignable(actor: Actor | null, term: string) {
+	requireAny(actor, 'visitation.log', 'people.view');
+	const t = term.trim();
+	const onTeam = sql`exists (select 1 from group_member gm join "group" g on g.id = gm.group_id where gm.person_id = p.id and gm.left_on is null and g.kind = 'visitation' and g.active and g.deleted_at is null)`;
+	const match = t.length >= 2 ? personNameMatchSql(t) : sql`(${isWorkerSql()} or ${onTeam})`;
+	const rows = await db.execute<{ id: string; name: string; household: string | null; worker: boolean }>(sql`
+		select p.id, coalesce(p.preferred_name, p.first_name) || ' ' || p.last_name as name, h.name as household, (${isWorkerSql()} or ${onTeam}) as worker
+		from person p left join household h on h.id = p.household_id
+		where ${isAssignableSql()} and ${match}
+		order by 4 desc, coalesce(p.preferred_name, p.first_name), p.last_name
+		limit 30`);
+	return { workers: rows.rows.filter((r) => r.worker), everyone: rows.rows.filter((r) => !r.worker) };
+}
+
+/** Name match for the picker (case- and accent-insensitive once global search lands; until then ILIKE). */
+function personNameMatchSql(t: string) {
+	const like = `%${t.replace(/[\\%_]/g, (c) => '\\' + c)}%`;
+	return sql`((p.first_name || ' ' || p.last_name) ilike ${like} or (coalesce(p.preferred_name, p.first_name) || ' ' || p.last_name) ilike ${like} or p.last_name ilike ${like} or p.preferred_name ilike ${like})`;
 }

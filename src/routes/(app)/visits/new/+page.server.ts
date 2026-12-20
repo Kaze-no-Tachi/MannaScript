@@ -1,7 +1,8 @@
 import { requireAny } from '#lib/server/actor';
 import { getPerson } from '#lib/server/services/people';
 import { visitationWorkers } from '#lib/server/services/visits';
-import { myPersonId, myTeamIds } from '#lib/server/services/workers';
+import { assigneeNames, myPersonId, myTeamIds } from '#lib/server/services/workers';
+import { db } from '#lib/server/db';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url }) => {
@@ -25,6 +26,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 			followUpStep: p.person.followUpStep,
 			followUpDue: p.person.followUpDue,
 			assignee: p.person.followUpTeamId ? `team:${p.person.followUpTeamId}` : p.person.followUpPersonId ? `person:${p.person.followUpPersonId}` : null,
+			assigneeName: (await assigneeNames(db, p.person.followUpPersonId ? [p.person.followUpPersonId] : [], p.person.followUpTeamId ? [p.person.followUpTeamId] : [])).get(p.person.followUpTeamId ?? p.person.followUpPersonId ?? '') ?? null,
 			alreadySaved: saved ? { date: saved.eventDate } : null
 		};
 	}

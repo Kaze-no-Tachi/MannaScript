@@ -34,8 +34,7 @@
 		<legend>Team</legend>
 		<p class="small muted">Leave everyone unticked for all assignees.</p>
 		<div class="row" style="gap: 12px">
-			{#each data.pickers.teams as t (t.id)}<label class="row" style="gap: 6px"><input type="checkbox" value="team:{t.id}" bind:group={team} /> {t.name}</label>{/each}
-			{#each data.pickers.workers as w (w.id)}<label class="row" style="gap: 6px"><input type="checkbox" value="person:{w.id}" bind:group={team} /> {w.name}</label>{/each}
+			{#each data.assignees as w (w.key)}<label class="row" style="gap: 6px"><input type="checkbox" value={w.key} bind:group={team} /> {w.name}</label>{:else}<span class="small muted">Nobody has stops yet.</span>{/each}
 		</div>
 	</fieldset>
 	<div class="row" style="align-items: flex-end; margin-top: 12px">

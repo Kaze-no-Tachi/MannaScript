@@ -29,6 +29,7 @@
 	const id = (k: string) => `${idPrefix}-${k}`;
 	let onRoll = $derived(status === 'member' || status === 'non_resident_member');
 	let hasOwnAddress = $derived(Boolean(person.address1 || person.city));
+	let worker = $derived(Boolean(person.visitationWorker));
 	/** ?focus=<field> (from an "Add an email" link on the person's page): open its section and put the cursor there. */
 	let focusAddress = $derived(page.url.searchParams.get('focus') === 'address1');
 	onMount(() => {
@@ -99,6 +100,12 @@
 		{/if}
 		<label class="checkbox"><input type="checkbox" name="nonResident" checked={Boolean(person.nonResident)} /> Non-resident member</label>
 		<div class="field mid"><label for={id('dec')}>Date of death</label><input id={id('dec')} name="deceasedDate" type="date" value={v('deceasedDate')} /></div>
+		<!-- Visitation worker: shown first in the assign list. Assigning anyone a visit also ticks it. -->
+		<label class="checkbox"><input type="checkbox" name="visitationWorker" bind:checked={worker} /> Visitation worker</label>
+		<div class="form-grid" hidden={!worker}>
+			<div class="field"><label for={id('wph')}>Phone for visitation</label><input id={id('wph')} name="workerPhone" type="tel" value={v('workerPhone')} aria-describedby={id('wph-h')} /><span class="hint" id={id('wph-h')}>Blank uses their own</span></div>
+			<div class="field"><label for={id('wem')}>Email for visitation</label><input id={id('wem')} name="workerEmail" type="email" value={v('workerEmail')} aria-describedby={id('wem-h')} /><span class="hint" id={id('wem-h')}>Blank uses their own</span></div>
+		</div>
 	</div>
 </Section>
 
@@ -110,16 +117,6 @@
 			<div class="field"><label for={id('city')}>City</label><input id={id('city')} name="city" value={v('city')} /></div>
 			<div class="field narrow"><label for={id('state')}>State</label><input id={id('state')} name="state" value={v('state')} maxlength="2" /></div>
 			<div class="field narrow"><label for={id('zip')}>ZIP</label><input id={id('zip')} name="postalCode" value={v('postalCode')} inputmode="numeric" /></div>
-		</div>
-	</div>
-</Section>
-
-<Section title="Visitation" subtitle="Can be assigned visits; no access to MannaScript by itself" icon="walk" tint="nv" open={Boolean(person.visitationWorker)}>
-	<div class="form-stack">
-		<label class="checkbox"><input type="checkbox" name="visitationWorker" checked={Boolean(person.visitationWorker)} /> Visitation worker</label>
-		<div class="form-grid">
-			<div class="field"><label for={id('wph')}>Phone for visitation</label><input id={id('wph')} name="workerPhone" type="tel" value={v('workerPhone')} aria-describedby={id('wph-h')} /><span class="hint" id={id('wph-h')}>Blank uses their own</span></div>
-			<div class="field"><label for={id('wem')}>Email for visitation</label><input id={id('wem')} name="workerEmail" type="email" value={v('workerEmail')} aria-describedby={id('wem-h')} /><span class="hint" id={id('wem-h')}>Blank uses their own</span></div>
 		</div>
 	</div>
 </Section>

@@ -162,6 +162,13 @@
       "when": 1797736849150,
       "tag": "0022_drop_card_layout",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1797773925729,
+      "tag": "0023_visit_links_for_print",
+      "breakpoints": true
     }
   ]
 }

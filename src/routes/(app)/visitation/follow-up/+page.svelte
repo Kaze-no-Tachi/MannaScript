@@ -5,12 +5,13 @@
 	import { dueText } from '#lib/visitation';
 	import { call } from '#lib/api';
 	import { invalidateAll } from '$app/navigation';
-	import AssigneeSelect from '#lib/components/AssigneeSelect.svelte';
+	import AssigneePicker from '#lib/components/AssigneePicker.svelte';
 	let { data } = $props();
 	/** Everyone on the page once, for the one Print visit sheets button. */
 	let everyone = $derived([...new Set([...(data.mine ?? []), ...data.overdue, ...data.stale, ...data.saved].map((p) => p.id))]);
 	/** The row whose Assign picker is open, in place. */
 	let assigning = $state<string | null>(null);
+	let assignTo = $state('');
 	let error = $state('');
 	async function assign(id: string, assignee: string) {
 		error = '';
@@ -50,10 +51,10 @@
 							<td class="c-phone">
 								{#if assigning === p.id}
 									<label class="sr-only" for="as-{p.id}">Assign {name(p)} to</label>
-									<AssigneeSelect id="as-{p.id}" value={p.assignee} pickers={data.pickers} nobody="Choose…" />
-									<span class="row" style="gap: 8px; margin-top: 4px"><button class="linkbtn small" type="button" onclick={() => assign(p.id, (document.getElementById(`as-${p.id}`) as HTMLSelectElement).value)}>Save</button><button class="linkbtn small" type="button" onclick={() => (assigning = null)}>Cancel</button></span>
+									<AssigneePicker id="as-{p.id}" bind:value={assignTo} nobody="Nobody" />
+									<span class="row" style="gap: 8px; margin-top: 4px"><button class="linkbtn small" type="button" disabled={!assignTo} onclick={() => assign(p.id, assignTo)}>Save</button><button class="linkbtn small" type="button" onclick={() => (assigning = null)}>Cancel</button></span>
 								{:else if p.assignedToName}{p.assignedToName}
-								{:else if data.canVisit}<button class="linkbtn quiet" type="button" onclick={() => (assigning = p.id)}>Assign</button>{/if}
+								{:else if data.canVisit}<button class="linkbtn quiet" type="button" onclick={() => { assignTo = ''; assigning = p.id; }}>Assign</button>{/if}
 							</td>
 							<td class="c-hide">{p.lastContactDate ? fmtDate(p.lastContactDate) : 'Not contacted'}</td>
 							{#if data.canVisit}<td class="c-act"><a class="btn small" href="/visits/new?person={p.id}&back=/visitation/follow-up">Record a visit</a></td>{/if}

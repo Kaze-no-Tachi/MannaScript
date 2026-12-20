@@ -32,6 +32,19 @@
 		editRecord = null;
 		show('event');
 	}
+	/** The Visitation worker switch in the Visits card: saves at once (people.edit). Members and attenders only. */
+	let canBeWorker = $derived(['member', 'non_resident_member', 'attender'].includes(data.status));
+	let workerSaved = $state(false);
+	async function setWorker(on: boolean) {
+		workerSaved = false;
+		try {
+			await call('PATCH', `/api/v1/people/${p.id}`, { visitationWorker: on });
+			workerSaved = true;
+			await invalidateAll();
+		} catch (e) {
+			error = (e as Error).message;
+		}
+	}
 	/** Edit and Delete on a salvation or baptism row (spiritual.edit). */
 	type SpiritualRow = NonNullable<typeof data.spiritual>[number];
 	let editRecord = $state<SpiritualRow | null>(null);
@@ -279,7 +292,12 @@
 		{/if}
 
 		<Section title="Visits" subtitle={p.followUpStep ? `Next step: ${p.followUpStep}${p.followUpDue ? `, due ${fmtDate(p.followUpDue)}` : ''}` : 'Newest first'} icon="walk" tint="nv">
-			{#snippet actions()}{#if data.can.cards}<PrintVisitSheets small people={[p.id]} label="Visit sheet" />{/if}{#if data.can.visit}<a class="btn small" href="/visits/new?person={p.id}">Record a visit</a>{/if}{/snippet}
+			{#snippet actions()}
+				{#if data.can.edit && canBeWorker}
+					<label class="switch" title="Shown first when visits are assigned"><input type="checkbox" role="switch" checked={Boolean(p.visitationWorker)} onchange={(e) => setWorker((e.currentTarget as HTMLInputElement).checked)} /> Visitation worker{#if workerSaved}<span class="small ok" role="status"> Saved</span>{/if}</label>
+				{/if}
+				{#if data.can.cards}<PrintVisitSheets small people={[p.id]} label="Visit sheet" />{/if}{#if data.can.visit}<a class="btn small" href="/visits/new?person={p.id}">Record a visit</a>{/if}
+			{/snippet}
 			{#each data.visits as v (v.id)}
 				<div class="visit">
 					<div class="row" style="gap: 6px">
@@ -372,6 +390,8 @@
 
 <style>
 	.photo-btn { border: 0; padding: 0; background: none; cursor: pointer; border-radius: 1.5rem; }
+	.switch { display: inline-flex; align-items: center; gap: .375rem; font-weight: 600; font-size: .9375rem; margin-right: .5rem; }
+	.switch .ok { color: var(--ok, var(--gn)); }
 	.recact { display: flex; gap: .75rem; margin: 4px 0 10px; }
 	.choicegrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: .5rem; }
 	.ev { display: flex; gap: 14px; }

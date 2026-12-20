@@ -5,6 +5,7 @@
  * docs/screenshots/visitation/.
  */
 import { test, expect, type Page, type Browser } from '@playwright/test';
+import { pdfLinks } from '../helpers/pdfText';
 
 const PASSWORD = 'demo-password-1';
 const PHONE = { width: 390, height: 844 };
@@ -95,7 +96,8 @@ test('a worker without an account reports from a visit link; the leader approves
 	await lead.goto('/visitation/links');
 	await lead.waitForLoadState('networkidle');
 	await expect(async () => {
-		await lead.getByLabel('Worker').selectOption(worker.id);
+		await lead.getByLabel('Worker').fill(worker.name.split(' ').at(-1)!);
+		await lead.getByRole('listbox', { name: 'Choose who' }).getByRole('button', { name: new RegExp(`^${worker.name}`) }).first().click({ timeout: 2000 });
 		await expect(lead.getByRole('checkbox', { name: new RegExp(`Ruth ${last}`) })).toBeChecked({ timeout: 2000 });
 	}).toPass({ timeout: 30_000 });
 	await lead.getByRole('button', { name: 'Make the link' }).click();
@@ -142,3 +144,49 @@ test('a worker without an account reports from a visit link; the leader approves
 	await expect(lead.getByTestId('pending-report').filter({ hasText: `Ruth ${last}` })).toHaveCount(0);
 	await leadCtx.close();
 });
+
+test('a printed visit sheet: its QR code opens a visit link, the report waits for the leader', async ({ browser }) => {
+	const last = 'Printwell';
+	const { person } = await visitorFor(browser, last, (w) => w.name === 'Demo Soul-winner');
+	const leadCtx = await browser.newContext();
+	const lead = await leadCtx.newPage();
+	await signIn(lead, 'visitation@example.org');
+	// Print from the follow-up list: the dialog asks until when the QR codes work.
+	await lead.goto('/visitation/follow-up');
+	await lead.waitForLoadState('networkidle');
+	await expect(async () => {
+		await lead.getByRole('button', { name: 'Print visit sheets' }).click();
+		await expect(lead.getByLabel('QR codes work until')).toBeVisible({ timeout: 2000 });
+	}).toPass({ timeout: 30_000 });
+	const pdf = await lead.request.post('/api/v1/visit-sheets', { data: { people: person } });
+	expect(pdf.status()).toBe(200);
+	const [url] = await pdfLinks(await pdf.body());
+	expect(url).toMatch(/\/v\/[A-Za-z0-9_-]{43}$/);
+
+	// Scanned by someone with no account.
+	const ctx = await browser.newContext({ viewport: PHONE });
+	const work = await ctx.newPage();
+	await work.goto(new URL(url).pathname);
+	const stop = work.getByTestId('link-stop').filter({ hasText: `Ruth ${last}` });
+	await expect(stop).toHaveCount(1);
+	// Nothing pastoral and no giving on the page.
+	await expect(work.locator('body')).not.toContainText(/pastoral|giving|contribution/i);
+	await work.waitForLoadState('networkidle');
+	await expect(async () => {
+		const open = stop.getByRole('button', { name: 'Report this visit' });
+		if (await open.isVisible()) await open.click();
+		await expect(stop.getByLabel('Visited', { exact: true })).toBeVisible({ timeout: 2000 });
+	}).toPass({ timeout: 30_000 });
+	await stop.getByLabel('Visited', { exact: true }).check();
+	await stop.getByRole('button', { name: 'Send report' }).click();
+	await expect(stop.getByTestId('report-sent')).toBeVisible();
+	await ctx.close();
+
+	await lead.goto('/visitation/reports');
+	await expect(lead.getByTestId('pending-report').filter({ hasText: `Ruth ${last}` })).toHaveCount(1);
+	// The leader sees the printed link among the working ones.
+	await lead.goto('/visitation/links');
+	await expect(lead.getByText(/Printed sheets, \w+day/).first()).toBeVisible();
+	await leadCtx.close();
+});
+

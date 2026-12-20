@@ -16,3 +16,13 @@ export async function pdfPages(bytes: ArrayBuffer | Buffer) {
 export async function pdfText(bytes: ArrayBuffer | Buffer) {
 	return (await pdfPages(bytes)).join('\n');
 }
+
+/** The URLs of a PDF's link annotations, page by page (a QR code wrapped in a link carries its URL). */
+export async function pdfLinks(bytes: ArrayBuffer | Buffer) {
+	const data = new Uint8Array(bytes instanceof ArrayBuffer ? bytes.slice(0) : bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
+	const doc = await getDocument({ data, useSystemFonts: false, isEvalSupported: false, disableFontFace: true }).promise;
+	const out: string[] = [];
+	for (let i = 1; i <= doc.numPages; i++) for (const a of await (await doc.getPage(i)).getAnnotations()) if (a.url) out.push(a.url as string);
+	await doc.destroy();
+	return out;
+}

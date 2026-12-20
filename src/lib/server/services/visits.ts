@@ -14,7 +14,7 @@ import { tagFilterSql, tagsFor } from './tags';
 import { classPersonIds, requireAny, requirePersonVisible, type Actor } from '../actor';
 import { baptismStatusSql, isoDate, optDate, optText, statusSql, today } from './common';
 import { OUTCOMES, SOURCES } from '#lib/visitation';
-import { assigneeNames, checkAssignee, myPersonId, myTeamIds, parseAssignee } from './workers';
+import { assigneeNames, checkAssignee, ensureWorker, myPersonId, myTeamIds, parseAssignee } from './workers';
 
 /** An assignee as forms send it: "person:<id>", "team:<id>", or empty for nobody. */
 const assigneeField = z.preprocess((v) => (v === '' ? null : v), z.string().max(80).nullable().optional());
@@ -55,6 +55,8 @@ async function resolveWorkers(q: Q, actor: Actor, workers: z.infer<typeof worker
 	const people = personIds.length
 		? await q.select({ id: schema.person.id, first: schema.person.firstName, pref: schema.person.preferredName, last: schema.person.lastName }).from(schema.person).where(and(inArray(schema.person.id, personIds), isNull(schema.person.deletedAt)))
 		: [];
+	// Members and attenders who go on a visit become visitation workers (shown first next time).
+	for (const id of personIds) await ensureWorker(q, actor, id);
 	return list.map((w) => {
 		if (w.userId) {
 			const u = users.find((x) => x.id === w.userId);
@@ -93,7 +95,7 @@ export async function createVisitIn(tx: Q, actor: Actor, input: unknown) {
 			if (!h) error(404, 'Household not found.');
 		}
 		const assignee = parseAssignee(d.assignee) ?? { personId: null, teamId: null };
-		await checkAssignee(tx, assignee);
+		await checkAssignee(tx, assignee, a);
 		const workers = await resolveWorkers(tx, a, d.workers);
 		const visitDate = d.visitDate ?? today();
 
@@ -172,7 +174,7 @@ export async function updateVisit(actor: Actor | null, id: string, input: unknow
 		}
 		const { assignee: raw, ...rest } = d;
 		const assignee = parseAssignee(raw);
-		await checkAssignee(tx, assignee);
+		await checkAssignee(tx, assignee, a);
 		const patch = { ...rest, ...(assignee ? { assignedPersonId: assignee.personId, assignedTeamId: assignee.teamId } : {}), updatedAt: new Date() };
 		const [after] = await tx.update(schema.visit).set(patch).where(eq(schema.visit.id, id)).returning();
 		await audit(tx, a, { action: 'update', entity: 'visit', entityId: id, before, after });
@@ -221,7 +223,7 @@ export async function setFollowUp(actor: Actor | null, personId: string, input: 
 		if (!p) error(404, 'Person not found.');
 		const d = followUpSchema.parse(input);
 		const assignee = parseAssignee(d.assignee);
-		await checkAssignee(tx, assignee);
+		await checkAssignee(tx, assignee, a);
 		const before = { followUpPersonId: p.followUpPersonId, followUpTeamId: p.followUpTeamId, followUpStep: p.followUpStep, followUpDue: p.followUpDue };
 		const after = {
 			followUpPersonId: assignee === undefined ? p.followUpPersonId : assignee.personId,

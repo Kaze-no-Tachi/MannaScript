@@ -45,14 +45,10 @@
 </svelte:head>
 
 <main class="link">
-	{#if !data.view}
-		<div class="card gone" data-testid="expired">
-			<h1>This link has expired.</h1>
-			<p>Ask your visitation leader for a new one.</p>
-		</div>
-	{:else}
+	{#if data.view}
+		{#if data.myVisits}<p class="small"><a href={data.myVisits}>Open in My visits</a></p>{/if}
 		<h1>Your visits</h1>
-		<p class="muted">For {data.view.worker}. This link works until {new Date(data.view.expiresAt).toLocaleString('en-US', { weekday: 'long', hour: 'numeric', minute: '2-digit' })}.</p>
+		<p class="muted">{#if data.view.worker}For {data.view.worker}. {/if}This link works until {new Date(data.view.expiresAt).toLocaleString('en-US', { weekday: 'long', hour: 'numeric', minute: '2-digit' })}.</p>
 		<ul class="stops">
 			{#each data.view.stops as s (s.personId)}
 				<li class="stop" data-testid="link-stop">
@@ -70,13 +66,14 @@
 						<form method="POST" action="?/report" use:enhance class="report">
 							{#if form && 'error' in form && form.personId === s.personId}<p class="alert error" role="alert">{form.error}</p>{/if}
 							<input type="hidden" name="personId" value={s.personId} />
+							{#if !data.view.worker}<div class="field"><label for="who-{s.personId}">Your name</label><input id="who-{s.personId}" name="reporterName" required autocomplete="name" /></div>{/if}
 							<fieldset>
 								<legend>What happened?</legend>
 								<div class="ticks">
 									{#each OUTCOMES as o (o)}<label class="tick"><input type="checkbox" name="outcomes" value={o} onchange={(e) => o === 'saved' && (saved[s.personId] = (e.currentTarget as HTMLInputElement).checked)} /> {OUTCOME_LABEL[o]}</label>{/each}
 								</div>
 							</fieldset>
-							{#if saved[s.personId]}<div class="field"><label for="led-{s.personId}">Led to the Lord by</label><input id="led-{s.personId}" name="ledBy" value={data.view.worker} /></div>{/if}
+							{#if saved[s.personId]}<div class="field"><label for="led-{s.personId}">Led to the Lord by</label><input id="led-{s.personId}" name="ledBy" value={data.view.worker ?? ''} /></div>{/if}
 							<div class="field"><label for="date-{s.personId}">Date</label><input id="date-{s.personId}" name="visitDate" type="date" value={todayIso} /></div>
 							<div class="field"><label for="others-{s.personId}">Who else went</label><input id="others-{s.personId}" name="others" autocomplete="off" /></div>
 							<div class="field"><label for="note-{s.personId}">Note</label><textarea id="note-{s.personId}" name="note" rows="3"></textarea></div>
@@ -98,7 +95,6 @@
 <style>
 	.link { max-width: 40rem; margin: 0 auto; padding: 1.25rem 1rem 3rem; }
 	h1 { font-size: 1.5rem; margin: 0 0 .25rem; }
-	.gone { padding: 1.5rem; margin-top: 3rem; }
 	.stops { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; gap: .875rem; }
 	.stop { background: var(--sf); border: 1px solid var(--ln); border-radius: 1rem; padding: 1rem; display: grid; gap: .5rem; }
 	.stop h2 { font-size: 1.25rem; margin: 0; }

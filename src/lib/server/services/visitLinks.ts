@@ -10,10 +10,15 @@
  * Reports sent from a link wait as pending. Nothing from a link changes church records until a leader
  * approves the report, which records the visit through the usual path (a Saved visit writes the
  * salvation record), or edits or rejects it.
+ *
+ * Printed visit sheets carry links too (linksForPrint): one per assignee on the sheets, reused when that
+ * person already has a working link covering those stops, and one with no worker for unassigned stops,
+ * whose report form asks the reporter's name. To reuse a link its token is also kept sealed (AES-GCM with
+ * a key derived from AUTH_SECRET); lookups only ever use the hash.
  */
 import { error } from '@sveltejs/kit';
 import { eq, sql } from 'drizzle-orm';
-import { createHash, randomBytes } from 'node:crypto';
+import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto';
 import QRCode from 'qrcode';
 import { z } from 'zod';
 import { db, schema, type Q } from '../db';
@@ -23,10 +28,31 @@ import { config } from '../config';
 import { isMailConfigured, sendMail } from '../mail';
 import { isoDate, optDate, optText, today } from './common';
 import { createVisitIn } from './visits';
-import { isWorkerSql } from './workers';
+import { ensureWorker } from './workers';
 import { OUTCOMES } from '#lib/visitation';
 
 const MAX_DAYS = 7;
+
+/** The key that seals tokens for reprinting: derived from AUTH_SECRET, never stored. */
+function sealKey() {
+	return createHash('sha256').update('mannascript visit link token\0' + config.authSecret).digest();
+}
+export function sealToken(token: string) {
+	const iv = randomBytes(12);
+	const c = createCipheriv('aes-256-gcm', sealKey(), iv);
+	const body = Buffer.concat([c.update(token, 'utf8'), c.final()]);
+	return [iv, c.getAuthTag(), body].map((b) => b.toString('base64url')).join('.');
+}
+export function openToken(sealed: string): string | null {
+	try {
+		const [iv, tag, body] = sealed.split('.').map((x) => Buffer.from(x, 'base64url'));
+		const d = createDecipheriv('aes-256-gcm', sealKey(), iv);
+		d.setAuthTag(tag);
+		return Buffer.concat([d.update(body), d.final()]).toString('utf8');
+	} catch {
+		return null;
+	}
+}
 
 export function tokenHash(token: string) {
 	return createHash('sha256').update(token).digest('hex');
@@ -83,16 +109,17 @@ export async function createVisitLink(actor: Actor | null, input: unknown) {
 	if (expiresAt.getTime() <= now.getTime()) error(400, 'Choose a time in the future.');
 	if (expiresAt.getTime() > now.getTime() + MAX_DAYS * 86_400_000) error(400, `A visit link can last at most ${MAX_DAYS} days.`);
 	return db.transaction(async (tx) => {
+		// Any member or attender can be sent a link; they become a visitation worker.
+		await ensureWorker(tx, a, d.workerPersonId);
 		const w = await tx.execute<{ id: string; name: string; email: string | null }>(sql`
 			select p.id, coalesce(p.preferred_name, p.first_name) || ' ' || p.last_name as name, coalesce(p.worker_email, p.email) as email
-			from person p where p.id = ${d.workerPersonId} and p.deleted_at is null and ${isWorkerSql()}`);
+			from person p where p.id = ${d.workerPersonId}`);
 		const worker = w.rows[0];
-		if (!worker) error(400, 'Choose a visitation worker.');
 		const allowed = new Set(await assignedTo(tx, worker.id));
 		const personIds = [...new Set(d.personIds)];
 		if (personIds.some((p) => !allowed.has(p))) error(400, `A visit link can only cover stops assigned to ${worker.name} or their team.`);
 		const token = randomBytes(32).toString('base64url');
-		const [row] = await tx.insert(schema.visitLink).values({ tokenHash: tokenHash(token), workerPersonId: worker.id, personIds, expiresAt, createdBy: a.userId }).returning();
+		const [row] = await tx.insert(schema.visitLink).values({ tokenHash: tokenHash(token), tokenEnc: sealToken(token), workerPersonId: worker.id, personIds, expiresAt, createdBy: a.userId }).returning();
 		// The token itself is never logged.
 		await audit(tx, a, { action: 'create', entity: 'visit_link', entityId: row.id, meta: { workerPersonId: worker.id, worker: worker.name, personIds, expiresAt } });
 		const url = linkUrl(token);
@@ -116,6 +143,7 @@ export async function emailVisitLink(actor: Actor | null, input: unknown) {
 	// The url must be this link's: its token hashes to the stored hash.
 	const token = d.url.split('/v/')[1] ?? '';
 	if (tokenHash(token) !== link.tokenHash) error(400, 'That is not this link.');
+	if (!link.workerPersonId) error(400, 'This link is not for one worker.');
 	const [w] = (await db.execute<{ name: string; email: string | null }>(sql`select coalesce(preferred_name, first_name) as name, coalesce(worker_email, email) as email from person where id = ${link.workerPersonId}`)).rows;
 	if (!w?.email) error(400, 'This worker has no email address.');
 	if (!(await isMailConfigured())) error(400, 'Email is not set up.');
@@ -128,13 +156,13 @@ export async function emailVisitLink(actor: Actor | null, input: unknown) {
 /** Links that still work, for the leader's list. */
 export async function listVisitLinks(actor: Actor | null) {
 	requireAny(actor, 'visitation.log');
-	const rows = await db.execute<{ id: string; worker: string; stops: number; expires_at: Date; created_at: Date; created_by: string | null; last_opened_at: Date | null }>(sql`
+	const rows = await db.execute<{ id: string; worker: string | null; stops: number; expires_at: Date; created_at: Date; created_by: string | null; last_opened_at: Date | null; source: string }>(sql`
 		select l.id, coalesce(p.preferred_name, p.first_name) || ' ' || p.last_name as worker, cardinality(l.person_ids) as stops, l.expires_at, l.created_at,
-			u.name as created_by, l.last_opened_at
-		from visit_link l join person p on p.id = l.worker_person_id left join "user" u on u.id = l.created_by
+			u.name as created_by, l.last_opened_at, l.source
+		from visit_link l left join person p on p.id = l.worker_person_id left join "user" u on u.id = l.created_by
 		where l.revoked_at is null and l.expires_at > now()
-		order by l.expires_at`);
-	return rows.rows.map((r) => ({ id: r.id, worker: r.worker, stops: r.stops, expiresAt: r.expires_at, createdAt: r.created_at, createdBy: r.created_by, lastOpenedAt: r.last_opened_at }));
+		order by l.source, l.created_at desc`);
+	return rows.rows.map((r) => ({ id: r.id, worker: r.worker ?? 'Unassigned stops', stops: r.stops, expiresAt: r.expires_at, createdAt: r.created_at, createdBy: r.created_by, lastOpenedAt: r.last_opened_at, printed: r.source === 'print' }));
 }
 
 export async function revokeVisitLink(actor: Actor | null, id: string) {
@@ -181,7 +209,7 @@ export interface LinkStop {
 export async function openVisitLink(token: string, ip: string | null) {
 	const { link, known } = await liveLink(token);
 	if (!link) return { known, view: null };
-	const [w] = (await db.execute<{ name: string }>(sql`select coalesce(preferred_name, first_name) || ' ' || last_name as name from person where id = ${link.workerPersonId}`)).rows;
+	const [w] = link.workerPersonId ? (await db.execute<{ name: string }>(sql`select coalesce(preferred_name, first_name) || ' ' || last_name as name from person where id = ${link.workerPersonId}`)).rows : [];
 	if (!link.lastOpenedAt || Date.now() - link.lastOpenedAt.getTime() > 3_600_000) {
 		await db.transaction(async (tx) => {
 			await tx.update(schema.visitLink).set({ lastOpenedAt: new Date() }).where(eq(schema.visitLink.id, link.id));
@@ -224,7 +252,7 @@ export async function openVisitLink(token: string, ip: string | null) {
 			};
 		});
 	const reported = await db.select({ personId: schema.visitReport.personId }).from(schema.visitReport).where(eq(schema.visitReport.linkId, link.id));
-	return { known, view: { linkId: link.id, worker: w?.name ?? '', workerPersonId: link.workerPersonId, expiresAt: link.expiresAt, stops, reported: [...new Set(reported.map((r) => r.personId))] } };
+	return { known, view: { linkId: link.id, worker: w?.name ?? null, workerPersonId: link.workerPersonId, expiresAt: link.expiresAt, stops, reported: [...new Set(reported.map((r) => r.personId))] } };
 }
 
 export const linkReportSchema = z.object({
@@ -237,7 +265,9 @@ export const linkReportSchema = z.object({
 	nextStep: optText(300),
 	nextStepDue: optDate,
 	/** Saved: who led them to the Lord (defaults to the worker). */
-	ledBy: optText(120)
+	ledBy: optText(120),
+	/** On a link with nobody assigned (printed for unassigned stops): who is reporting. */
+	reporterName: optText(120)
 });
 
 /** A report from a link: stored as pending. Changes nothing else until a leader approves it. */
@@ -246,11 +276,14 @@ export async function submitLinkReport(token: string, input: unknown, ip: string
 	if (!link) error(410, 'This link has expired. Ask your visitation leader for a new one.');
 	const d = linkReportSchema.parse(input);
 	if (!link.personIds.includes(d.personId)) error(403, 'That person is not on this link.');
-	const [w] = (await db.execute<{ name: string }>(sql`select coalesce(preferred_name, first_name) || ' ' || last_name as name from person where id = ${link.workerPersonId}`)).rows;
+	if (!link.workerPersonId && (d.reporterName ?? '').trim().length < 2) error(400, 'Give your name.');
+	const [w] = link.workerPersonId ? (await db.execute<{ name: string }>(sql`select coalesce(preferred_name, first_name) || ' ' || last_name as name from person where id = ${link.workerPersonId}`)).rows : [];
+	const who = w?.name ?? d.reporterName ?? 'Worker';
 	return db.transaction(async (tx) => {
-		const report = { ...d, visitDate: d.visitDate ?? today() };
-		const [row] = await tx.insert(schema.visitReport).values({ linkId: link.id, personId: d.personId, workerPersonId: link.workerPersonId, report }).returning();
-		await audit(tx, linkActor(w?.name ?? 'Worker', ip), { action: 'create', entity: 'visit_report', entityId: row.id, after: row, meta: { linkId: link.id, personId: d.personId } });
+		const { reporterName, ...rest } = d;
+		const report = { ...rest, visitDate: d.visitDate ?? today() };
+		const [row] = await tx.insert(schema.visitReport).values({ linkId: link.id, personId: d.personId, workerPersonId: link.workerPersonId, reporterName: link.workerPersonId ? null : (reporterName ?? null), report }).returning();
+		await audit(tx, linkActor(who, ip), { action: 'create', entity: 'visit_report', entityId: row.id, after: row, meta: { linkId: link.id, personId: d.personId } });
 		return { id: row.id, status: row.status };
 	});
 }
@@ -263,8 +296,8 @@ export async function listVisitReports(actor: Actor | null, status: 'pending' | 
 	requireAny(actor, 'visitation.log');
 	const rows = await db.execute<{ id: string; person_id: string; person: string; worker: string; report: z.infer<typeof linkReportSchema> & { visitDate: string }; status: string; submitted_at: Date; visit_id: string | null; reject_reason: string | null }>(sql`
 		select r.id, r.person_id, coalesce(p.preferred_name, p.first_name) || ' ' || p.last_name as person,
-			coalesce(w.preferred_name, w.first_name) || ' ' || w.last_name as worker, r.report, r.status, r.submitted_at, r.visit_id, r.reject_reason
-		from visit_report r join person p on p.id = r.person_id join person w on w.id = r.worker_person_id
+			coalesce(coalesce(w.preferred_name, w.first_name) || ' ' || w.last_name, r.reporter_name, 'Someone') as worker, r.report, r.status, r.submitted_at, r.visit_id, r.reject_reason
+		from visit_report r join person p on p.id = r.person_id left join person w on w.id = r.worker_person_id
 		where r.status = ${status}
 		order by r.submitted_at ${status === 'pending' ? sql`asc` : sql`desc`}
 		limit 200`);
@@ -299,11 +332,12 @@ export async function approveVisitReport(actor: Actor | null, id: string, input:
 			personId: r.personId,
 			visitDate: rep.visitDate,
 			outcomes: rep.outcomes,
-			workers: [{ personId: r.workerPersonId }, ...others.map((name) => ({ name }))],
+			// Who went: the link's worker, or the name given on a link printed for unassigned stops.
+			workers: [r.workerPersonId ? { personId: r.workerPersonId } : { name: r.reporterName ?? 'Someone' }, ...others.map((name) => ({ name }))],
 			note: rep.note,
 			nextStep: rep.nextStep,
 			nextStepDue: rep.nextStepDue,
-			assignee: rep.nextStep ? `person:${r.workerPersonId}` : '',
+			assignee: rep.nextStep && r.workerPersonId ? `person:${r.workerPersonId}` : '',
 			source: 'visitation_night',
 			ledBy: rep.ledBy
 		});
@@ -334,5 +368,72 @@ export async function linkForPrint(actor: Actor | null, input: unknown) {
 	const [link] = await db.select().from(schema.visitLink).where(eq(schema.visitLink.id, d.linkId));
 	if (!link || link.revokedAt || link.expiresAt <= new Date()) error(404, 'That link is no longer active.');
 	if (tokenHash(d.url.split('/v/')[1] ?? '') !== link.tokenHash) error(400, 'That is not this link.');
-	return { id: link.id, url: d.url, personIds: link.personIds };
+	return { id: link.id, url: d.url, personIds: link.personIds, expiresAt: link.expiresAt };
 }
+
+// ---------------------------------------------------------------------------
+// Links for printed visit sheets
+// ---------------------------------------------------------------------------
+
+/** Who a stop's sheet goes to: its assigned person, a team's leader standing in for the team, or nobody. */
+async function sheetAssignees(q: Q, personIds: string[]) {
+	if (!personIds.length) return new Map<string, string | null>();
+	const rows = await q.execute<{ id: string; worker: string | null }>(sql`
+		select p.id, coalesce(p.follow_up_person_id,
+			(select gm.person_id from group_member gm where gm.group_id = p.follow_up_team_id and gm.left_on is null and gm.person_id is not null
+				order by case gm.role when 'leader' then 0 when 'assistant' then 1 else 2 end, gm.created_at limit 1)) as worker
+		from person p where p.id in (${sql.join(personIds.map((i) => sql`${i}::uuid`), sql`, `)})`);
+	return new Map(rows.rows.map((r) => [r.id, r.worker]));
+}
+
+export const printLinksSchema = z.object({
+	/** When the sheets' QR codes stop working. Default 11:59 pm tonight; at most 7 days from now. */
+	expiresAt: z.coerce.date().optional()
+});
+
+/**
+ * The visit links for a print of visit sheets: one per assignee (reusing their working link when it
+ * already covers those stops and lasts long enough), and one with no worker for unassigned stops. Returns
+ * each stop's link url and when it stops working. Needs visitation.log, as making a link does.
+ */
+export async function linksForPrint(actor: Actor | null, personIds: string[], input: unknown = {}) {
+	const a = requireAny(actor, 'visitation.log');
+	const d = printLinksSchema.parse(input ?? {});
+	const now = new Date();
+	const expiresAt = d.expiresAt ?? endOfToday(now);
+	if (expiresAt.getTime() <= now.getTime()) error(400, 'Choose a time in the future for the QR codes.');
+	if (expiresAt.getTime() > now.getTime() + MAX_DAYS * 86_400_000) error(400, `QR codes can work for at most ${MAX_DAYS} days.`);
+	return db.transaction(async (tx) => {
+		const who = await sheetAssignees(tx, personIds);
+		const groups = new Map<string, { worker: string | null; ids: string[] }>();
+		for (const id of personIds) {
+			const w = who.get(id) ?? null;
+			const k = w ?? 'none';
+			if (!groups.has(k)) groups.set(k, { worker: w, ids: [] });
+			groups.get(k)!.ids.push(id);
+		}
+		const out = new Map<string, { url: string; expiresAt: Date; linkId: string }>();
+		for (const g of groups.values()) {
+			const ids = [...new Set(g.ids)];
+			// Reuse a working link for the same worker (or the same unassigned stops) that covers these stops.
+			const candidates = await tx
+				.select()
+				.from(schema.visitLink)
+				.where(sql`${schema.visitLink.revokedAt} is null and ${schema.visitLink.expiresAt} >= ${expiresAt} and ${schema.visitLink.tokenEnc} is not null
+					and ${g.worker ? sql`${schema.visitLink.workerPersonId} = ${g.worker}` : sql`${schema.visitLink.workerPersonId} is null`}
+					and ${schema.visitLink.personIds} @> ${sql`array[${sql.join(ids.map((i) => sql`${i}::uuid`), sql`, `)}]`}`)
+				.orderBy(schema.visitLink.expiresAt);
+			let link = candidates.map((c) => ({ c, token: openToken(c.tokenEnc!) })).find((x) => x.token);
+			if (!link) {
+				if (g.worker) await ensureWorker(tx, a, g.worker);
+				const token = randomBytes(32).toString('base64url');
+				const [row] = await tx.insert(schema.visitLink).values({ tokenHash: tokenHash(token), tokenEnc: sealToken(token), workerPersonId: g.worker, source: 'print', personIds: ids, expiresAt, createdBy: a.userId }).returning();
+				await audit(tx, a, { action: 'create', entity: 'visit_link', entityId: row.id, meta: { workerPersonId: g.worker, personIds: ids, expiresAt, printed: true } });
+				link = { c: row, token };
+			}
+			for (const id of ids) out.set(id, { url: linkUrl(link.token!), expiresAt: link.c.expiresAt, linkId: link.c.id });
+		}
+		return out;
+	});
+}
+

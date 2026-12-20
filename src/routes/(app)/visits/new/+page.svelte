@@ -3,7 +3,7 @@
 	import { call, fieldError } from '#lib/api';
 	import { OUTCOMES, OUTCOME_LABEL, SOURCES, SOURCE_LABEL } from '#lib/visitation';
 	import { fmtDate } from '#lib/format';
-	import AssigneeSelect from '#lib/components/AssigneeSelect.svelte';
+	import AssigneePicker from '#lib/components/AssigneePicker.svelte';
 
 	let { data } = $props();
 	const todayIso = (() => {
@@ -23,11 +23,22 @@
 		workers = [...data.defaultWorkers];
 		meAsUser = !data.me.personId;
 	});
+	/** Who went: any member or attender, visitation workers first (they become workers if not already). */
 	let workerQuery = $state('');
-	let workerMatches = $derived(
-		workerQuery.trim().length < 1 ? [] : data.pickers.workers.filter((w) => !workers.includes(w.id) && w.name.toLowerCase().includes(workerQuery.trim().toLowerCase())).slice(0, 8)
-	);
-	const workerName = (id: string) => data.pickers.workers.find((w) => w.id === id)?.name ?? '';
+	let found = $state<{ id: string; name: string; worker: boolean }[]>([]);
+	let picked = $state<Record<string, string>>({});
+	let wTimer: ReturnType<typeof setTimeout> | undefined;
+	function findWorkers() {
+		clearTimeout(wTimer);
+		const t = workerQuery.trim();
+		if (t.length < 2) return (found = []);
+		wTimer = setTimeout(async () => {
+			const r = await call<{ workers: { id: string; name: string }[]; everyone: { id: string; name: string }[] }>('GET', `/api/v1/visitation/assignable?q=${encodeURIComponent(t)}`);
+			found = [...r.workers.map((w) => ({ ...w, worker: true })), ...r.everyone.map((w) => ({ ...w, worker: false }))].slice(0, 10);
+		}, 150);
+	}
+	let workerMatches = $derived(found.filter((w) => !workers.includes(w.id)));
+	const workerName = (id: string) => picked[id] ?? data.pickers.workers.find((w) => w.id === id)?.name ?? '';
 	let otherWorker = $state('');
 	let assurance = $state(true);
 	/** Done for now: the visit closes the follow-up (no next step, nobody assigned). */
@@ -140,9 +151,9 @@
 				{#if meAsUser}<label class="tick on"><input type="checkbox" bind:checked={meAsUser} /> {data.me.name} (me)</label>{/if}
 				{#each workers as id (id)}<label class="tick on"><input type="checkbox" checked onchange={() => (workers = workers.filter((x) => x !== id))} /> {workerName(id)}{id === data.me.personId ? ' (me)' : ''}</label>{/each}
 			</div>
-			<div class="field big" style="margin-top: 10px"><label for="wq">Add a visitation worker</label><input id="wq" type="search" bind:value={workerQuery} autocomplete="off" placeholder="Type a name" /></div>
+			<div class="field big" style="margin-top: 10px"><label for="wq">Add someone who went</label><input id="wq" type="search" bind:value={workerQuery} oninput={findWorkers} autocomplete="off" placeholder="Type a name" /></div>
 			{#if workerMatches.length}
-				<ul class="results">{#each workerMatches as w (w.id)}<li><button type="button" class="pick" onclick={() => { workers = [...workers, w.id]; workerQuery = ''; }}>{w.name}</button></li>{/each}</ul>
+				<ul class="results">{#each workerMatches as w (w.id)}<li><button type="button" class="pick" onclick={() => { picked = { ...picked, [w.id]: w.name }; workers = [...workers, w.id]; workerQuery = ''; found = []; }}>{w.name}{#if !w.worker}<span class="small muted">Not yet a visitation worker</span>{/if}</button></li>{/each}</ul>
 			{/if}
 			<div class="field" style="margin-top: 10px"><label for="other">Someone else (name)</label><input id="other" bind:value={otherWorker} autocomplete="off" /></div>
 		</fieldset>
@@ -158,7 +169,7 @@
 			<div class="form-grid" hidden={done}>
 				<div class="field big"><label for="nextStep">What next</label><input id="nextStep" name="nextStep" value={person.followUpStep ?? ''} placeholder="for example Call before Sunday" /></div>
 				<div class="field big"><label for="nextStepDue">By</label><input id="nextStepDue" name="nextStepDue" type="date" value={person.followUpDue ?? ''} /></div>
-				<div class="field big"><label for="assignee">Who follows up</label><AssigneeSelect id="assignee" value={person.assignee ?? (data.me.personId ? `person:${data.me.personId}` : '')} pickers={data.pickers} nobody="Nobody yet" /></div>
+				<div class="field big"><label for="assignee">Who follows up</label>{#key person.id}<AssigneePicker id="assignee" big value={person.assignee ?? (data.me.personId ? `person:${data.me.personId}` : '')} label={person.assignee ? (person.assigneeName ?? '') : data.me.name} nobody="Nobody yet" />{/key}</div>
 			</div>
 		</fieldset>
 		<button class="btn primary big-btn" type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save visit'}</button>

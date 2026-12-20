@@ -881,9 +881,15 @@ export const visitLink = pgTable(
 	{
 		id: uuid().primaryKey().defaultRandom(),
 		tokenHash: text().notNull().unique(),
-		workerPersonId: uuid()
-			.notNull()
-			.references(() => person.id),
+		/**
+		 * The token, encrypted with a key derived from AUTH_SECRET, so a later print can put the same link
+		 * on its visit sheets. Lookups use tokenHash only. Null for links made before printing reused them.
+		 */
+		tokenEnc: text(),
+		/** The visitation worker the link is for; null for stops printed with nobody assigned. */
+		workerPersonId: uuid().references(() => person.id),
+		/** link (made with Send visit link) or print (made when visit sheets were printed). */
+		source: text().notNull().default('link'),
 		/** The people (stops) the link covers, in the order chosen. */
 		personIds: uuid().array().notNull(),
 		expiresAt: ts().notNull(),
@@ -910,9 +916,9 @@ export const visitReport = pgTable(
 		personId: uuid()
 			.notNull()
 			.references(() => person.id),
-		workerPersonId: uuid()
-			.notNull()
-			.references(() => person.id),
+		/** The link's worker; null for a link with nobody assigned, where reporterName says who reported. */
+		workerPersonId: uuid().references(() => person.id),
+		reporterName: text(),
 		/** What the worker sent: visitDate, outcomes, others, note, nextStep, nextStepDue, ledBy. */
 		report: jsonb().notNull(),
 		/** pending | approved | rejected */

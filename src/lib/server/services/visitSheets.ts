@@ -27,10 +27,6 @@ export const REPORT_CHECKS = ['Visited', 'Not home', OUTCOME_LABEL.left_card, OU
 
 const NOTES_MAX = 260;
 
-/** What a sheet's QR code holds for users: the stop in My visits. */
-export function stopUrl(personId: string) {
-	return `${(config.baseUrl || 'http://localhost:3000').replace(/\/$/, '')}/visits/mine?stop=${personId}`;
-}
 
 export async function qrSvg(text: string) {
 	return QRCode.toString(text, { type: 'svg', errorCorrectionLevel: 'M', margin: 0, color: { dark: '#000000', light: '#ffffff' } });
@@ -45,6 +41,8 @@ function age(birth: string | null, on: string) {
 
 export const sheetsQuerySchema = z.object({
 	people: z.preprocess((v) => (typeof v === 'string' ? v.split(',').filter(Boolean) : v), z.array(z.string().uuid()).max(200).default([])),
+	/** When the QR codes (visit links) stop working; see linksForPrint. */
+	expiresAt: z.string().optional(),
 	/** From the visitation night sheet: one sheet per stop, in route order, with the night sheet's filters. */
 	sheet: z.preprocess((v) => v === '1' || v === 'true' || v === true, z.boolean()).default(false),
 	team: z.string().optional(),
@@ -66,7 +64,6 @@ export interface StopData {
 	assignedTo: string | null;
 	notes: string | null;
 	spiritual: string | null;
-	qr: string;
 }
 
 /** What each stop needs, for the people given (in that order). Checks access for every person first. */
@@ -151,8 +148,7 @@ export async function stopData(actor: Actor | null, personIds: string[]): Promis
 				: null,
 			assignedTo: userName.get(p.followUpPersonId ?? p.followUpTeamId ?? '') ?? null,
 			notes: notes && notes.length > NOTES_MAX ? notes.slice(0, NOTES_MAX).replace(/\s+\S*$/, '') + '… more in MannaScript' : notes,
-			spiritual,
-			qr: stopUrl(id)
+			spiritual
 		});
 	}
 	return out;
