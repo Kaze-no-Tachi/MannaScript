@@ -37,6 +37,7 @@ import Search from '@lucide/svelte/icons/search';
 import Settings from '@lucide/svelte/icons/settings';
 import ShieldCheck from '@lucide/svelte/icons/shield-check';
 import Tag from '@lucide/svelte/icons/tag';
+import Trash2 from '@lucide/svelte/icons/trash-2';
 import Upload from '@lucide/svelte/icons/upload';
 import User from '@lucide/svelte/icons/user';
 import UserCheck from '@lucide/svelte/icons/user-check';
@@ -85,6 +86,7 @@ export const ICONS = {
 	plus: Plus,
 	printer: Printer,
 	ban: Ban,
+	trash: Trash2,
 	// controls
 	chevron: ChevronRight,
 	menu: Menu,

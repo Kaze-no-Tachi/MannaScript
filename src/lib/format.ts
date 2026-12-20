@@ -9,6 +9,14 @@ export function fmtDate(d: string | null | undefined, fallback = ''): string {
 	return `${MONTHS[m - 1]} ${day}, ${y}`;
 }
 
+/** "March 3, 1985": for sentences such as a delete confirmation. */
+export function fmtDateLong(d: string | null | undefined, fallback = ''): string {
+	if (!d) return fallback;
+	const [y, m, day] = d.slice(0, 10).split('-').map(Number);
+	if (!y || !m || !day) return fallback;
+	return `${MONTHS_LONG[m - 1]} ${day}, ${y}`;
+}
+
 export function monthName(m: number) {
 	return MONTHS_LONG[m - 1] ?? '';
 }

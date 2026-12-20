@@ -12,7 +12,9 @@
 	import { EVENT_LABEL, RECEIVED_TYPES, DISMISSED_TYPES } from '$lib/churchbook';
 
 	type Preselect = '' | 'spiritual' | 'saved' | 'baptized' | 'dismissed_letter' | (typeof RECEIVED_TYPES)[number];
-	let { open = $bindable(false), personId, personName, preselect = '', onsaved }: { open?: boolean; personId: string; personName: string; preselect?: Preselect; onsaved?: (r: Result) => void } = $props();
+	/** A salvation or baptism to edit: the dialog opens on that record's fields, prefilled, and saves with PATCH. */
+	type EditRecord = { id: string; type: string; eventDate: string | null; place: string | null; byWhom: string | null; notes: string | null; elsewhere: boolean };
+	let { open = $bindable(false), personId, personName, preselect = '', edit = null, onsaved }: { open?: boolean; personId: string; personName: string; preselect?: Preselect; edit?: EditRecord | null; onsaved?: (r: Result) => void } = $props();
 
 	type Context = { can: { people: boolean; spiritual: boolean }; salvation: { id: string; date: string | null } | null; baptismHere: { id: string; date: string | null } | null; anyBaptism: boolean };
 	type Result = { baptismPending: boolean; existingBaptism: { id: string; date: string | null } | null };
@@ -31,6 +33,11 @@
 		error = '';
 		pending = '';
 		ctx = null;
+		if (edit) {
+			kind = edit.type === 'salvation' ? 'saved' : 'baptized';
+			elsewhere = edit.elsewhere;
+			return;
+		}
 		call<Context>('GET', `/api/v1/people/${personId}/events/context`).then((c) => {
 			ctx = c;
 			kind = preselect === 'spiritual' ? (c.can.spiritual ? (c.salvation ? 'baptized' : 'saved') : '') : preselect || '';
@@ -45,6 +52,27 @@
 	] as const;
 	let isLetter = $derived(kind === 'received_letter' || kind === 'dismissed_letter' || kind === 'letter_requested');
 	let isMembership = $derived(kind !== '' && kind !== 'saved' && kind !== 'baptized');
+
+	async function saveEdit(e: SubmitEvent) {
+		e.preventDefault();
+		if (!edit) return;
+		error = '';
+		const fd = new FormData(e.currentTarget as HTMLFormElement);
+		const s = (k: string) => String(fd.get(k) ?? '');
+		const body: Record<string, unknown> = { eventDate: s('date'), byWhom: s('byWhom'), notes: s('notes') };
+		if (edit.type === 'salvation') body.place = s('place');
+		else Object.assign(body, { elsewhere, place: s('church') });
+		busy = true;
+		try {
+			await call('PATCH', `/api/v1/spiritual-records/${edit.id}`, body);
+			onsaved?.({ baptismPending: false, existingBaptism: null });
+			open = false;
+		} catch (err) {
+			error = (err as Error).message;
+		} finally {
+			busy = false;
+		}
+	}
 
 	async function save(e: SubmitEvent) {
 		e.preventDefault();
@@ -78,8 +106,33 @@
 	}
 </script>
 
-<Modal bind:open title="Record an event" subtitle="Adds a dated entry to {personName}'s record." icon="book" tint="gn">
-	{#if !ctx}
+<Modal bind:open title={edit ? (edit.type === 'salvation' ? 'Edit salvation' : 'Edit baptism') : 'Record an event'} subtitle={edit ? `Changes ${personName}'s record. The change is kept in the history.` : `Adds a dated entry to ${personName}'s record.`} icon={edit ? 'water' : 'book'} tint={edit ? 'gd' : 'gn'}>
+	{#if edit}
+		{#key edit.id}
+			<form onsubmit={saveEdit} novalidate data-testid="edit-spiritual">
+				{#if error}<p class="alert error" role="alert">{error}</p>{/if}
+				<div class="form-grid">
+					<div class="field mid"><label for="re-date">Date</label><input id="re-date" name="date" type="date" value={edit.eventDate ?? ''} /></div>
+				</div>
+				{#if edit.type === 'salvation'}
+					<div class="field wide"><label for="re-place">Place</label><input id="re-place" name="place" value={edit.place ?? ''} placeholder="for example Sunday evening service, visitation, home" /></div>
+					<div class="field"><label for="re-by">Led to the Lord by</label><input id="re-by" name="byWhom" value={edit.byWhom ?? ''} /></div>
+				{:else}
+					<fieldset>
+						<legend>Where</legend>
+						<div class="choicegrid">
+							<label class="choice"><input type="radio" name="where" checked={!elsewhere} onchange={() => (elsewhere = false)} /> At this church</label>
+							<label class="choice"><input type="radio" name="where" checked={elsewhere} onchange={() => (elsewhere = true)} /> At another church</label>
+						</div>
+					</fieldset>
+					<div class="field wide"><label for="re-church">Church</label><input id="re-church" name="church" value={edit.place ?? ''} /></div>
+					<div class="field"><label for="re-bby">Baptized by</label><input id="re-bby" name="byWhom" value={edit.byWhom ?? ''} /></div>
+				{/if}
+				<div class="field wide"><label for="re-notes">Notes</label><input id="re-notes" name="notes" value={edit.notes ?? ''} aria-describedby="re-notes-h" /><span class="hint" id="re-notes-h">Optional</span></div>
+				<div class="row foot"><button class="btn" type="button" onclick={() => (open = false)}>Cancel</button><button class="btn primary" type="submit" disabled={busy}>Save</button></div>
+			</form>
+		{/key}
+	{:else if !ctx}
 		<p class="muted">Loading…</p>
 	{:else if pending}
 		<p class="alert warn" role="status">{pending}</p>

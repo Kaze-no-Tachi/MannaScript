@@ -102,6 +102,7 @@ const ROUTES: Entry[] = [
 	{ method: 'DELETE', route: '/api/v1/people/[id]/photo', path: () => `/api/v1/people/${NONE}/photo`, any: peopleEdit },
 	{ method: 'PATCH', route: '/api/v1/membership-events/[id]', path: () => `/api/v1/membership-events/${NONE}`, any: peopleEdit, body: {} },
 	{ method: 'DELETE', route: '/api/v1/membership-events/[id]', path: () => `/api/v1/membership-events/${NONE}`, any: peopleEdit },
+	{ method: 'GET', route: '/api/v1/spiritual-records/[id]', path: () => `/api/v1/spiritual-records/${NONE}`, any: ['spiritual.view'] },
 	{ method: 'PATCH', route: '/api/v1/spiritual-records/[id]', path: () => `/api/v1/spiritual-records/${NONE}`, any: ['spiritual.edit'], body: {} },
 	{ method: 'DELETE', route: '/api/v1/spiritual-records/[id]', path: () => `/api/v1/spiritual-records/${NONE}`, any: ['spiritual.edit'] },
 	{ method: 'DELETE', route: '/api/v1/pastoral-notes/[id]', path: () => `/api/v1/pastoral-notes/${NONE}`, any: ['pastoral.edit'] },

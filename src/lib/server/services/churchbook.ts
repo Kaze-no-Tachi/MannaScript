@@ -171,14 +171,53 @@ export async function updateSpiritual(actor: Actor | null, id: string, input: un
 	});
 }
 
+/**
+ * What else points at a spiritual record: visits marked Saved that created it, and (for a baptism here)
+ * a "received by experience and baptism" entry in the church book. Deleting the record leaves those in
+ * place; the visits lose their link.
+ */
+async function spiritualLinks(q: Q, rec: typeof schema.spiritualRecord.$inferSelect) {
+	const visits = await q
+		.select({ id: schema.visit.id, visitDate: schema.visit.visitDate })
+		.from(schema.visit)
+		.where(and(eq(schema.visit.salvationRecordId, rec.id), isNull(schema.visit.deletedAt)));
+	const received =
+		rec.type === 'baptism' && !rec.elsewhere
+			? await q
+					.select({ id: schema.membershipEvent.id, eventDate: schema.membershipEvent.eventDate })
+					.from(schema.membershipEvent)
+					.where(and(eq(schema.membershipEvent.personId, rec.personId), eq(schema.membershipEvent.type, 'received_experience_baptism'), isNull(schema.membershipEvent.deletedAt)))
+			: [];
+	return { visits, receivedEntries: received };
+}
+
+/** One spiritual record with the person's name and what links to it (for the edit and delete dialogs). */
+export async function getSpiritual(actor: Actor | null, id: string) {
+	requireAny(actor, 'spiritual.view');
+	const [rec] = await db.select().from(schema.spiritualRecord).where(and(eq(schema.spiritualRecord.id, id), isNull(schema.spiritualRecord.deletedAt)));
+	if (!rec) error(404, 'Record not found.');
+	const [p] = await db.select({ firstName: schema.person.firstName, lastName: schema.person.lastName, preferredName: schema.person.preferredName }).from(schema.person).where(eq(schema.person.id, rec.personId));
+	return { record: rec, personName: p ? `${p.preferredName ?? p.firstName} ${p.lastName}` : '', links: await spiritualLinks(db, rec) };
+}
+
+/**
+ * Deletes only the spiritual record. A visit marked Saved that created it keeps its outcome but loses the
+ * link (one audit row per visit); a church book entry stays as it is. The audit row keeps the whole record.
+ */
 export async function deleteSpiritual(actor: Actor | null, id: string) {
 	const a = requireAny(actor, 'spiritual.edit');
 	return db.transaction(async (tx) => {
 		const [before] = await tx.select().from(schema.spiritualRecord).where(and(eq(schema.spiritualRecord.id, id), isNull(schema.spiritualRecord.deletedAt)));
 		if (!before) error(404, 'Record not found.');
+		const links = await spiritualLinks(tx, before);
+		for (const v of links.visits) {
+			const [vb] = await tx.select().from(schema.visit).where(eq(schema.visit.id, v.id));
+			const [va] = await tx.update(schema.visit).set({ salvationRecordId: null, updatedAt: new Date() }).where(eq(schema.visit.id, v.id)).returning();
+			await audit(tx, a, { action: 'update', entity: 'visit', entityId: v.id, before: vb, after: va, meta: { personId: before.personId, reason: 'salvation record deleted', spiritualRecordId: id } });
+		}
 		const [after] = await tx.update(schema.spiritualRecord).set({ deletedAt: new Date() }).where(eq(schema.spiritualRecord.id, id)).returning();
-		await audit(tx, a, { action: 'delete', entity: 'spiritual_record', entityId: id, before, after, meta: { personId: before.personId } });
-		return { ok: true };
+		await audit(tx, a, { action: 'delete', entity: 'spiritual_record', entityId: id, before, after, meta: { personId: before.personId, links } });
+		return { ok: true, visitsUnlinked: links.visits.length };
 	});
 }
 

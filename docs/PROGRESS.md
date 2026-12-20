@@ -154,3 +154,9 @@ Not done here, to do by hand:
 - **A laptop:** `age-keygen`, the public key into `.env`, the private key into two offline places.
 - **An uptime monitor** on `/healthz` every 5 minutes.
 
+
+## Demo fixes (prompts/demo-fixes.md)
+
+| # | Part | Status |
+| --- | --- | --- |
+| 1 | Edit and Delete on each salvation and baptism row (member page and Spiritual records list) for spiritual.edit; Edit reopens the Record an event dialog prefilled; Delete names the record ("Delete Caleb Demoford's baptism, March 3, 1985?"), says when a Saved visit or a received by experience and baptism entry points at it, deletes only the record, clears the visit's link (audited), and keeps the whole record in the audit row | Done |

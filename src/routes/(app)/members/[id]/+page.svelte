@@ -14,6 +14,7 @@
 	import GivingPanel from '$lib/components/GivingPanel.svelte';
 	import Section from '$lib/components/Section.svelte';
 	import RecordEvent from '$lib/components/RecordEvent.svelte';
+	import DeleteSpiritual from '$lib/components/DeleteSpiritual.svelte';
 	import TagEditor from '$lib/components/TagEditor.svelte';
 
 	let { data } = $props();
@@ -27,6 +28,15 @@
 	let canRecord = $derived(data.can.edit || data.can.spiritualEdit);
 	function recordEvent(pre: typeof preselect = '') {
 		preselect = pre;
+		editRecord = null;
+		show('event');
+	}
+	/** Edit and Delete on a salvation or baptism row (spiritual.edit). */
+	type SpiritualRow = NonNullable<typeof data.spiritual>[number];
+	let editRecord = $state<SpiritualRow | null>(null);
+	let deleteId = $state<string | null>(null);
+	function editSpiritual(r: SpiritualRow) {
+		editRecord = r;
 		show('event');
 	}
 	let linkQuery = $state('');
@@ -241,6 +251,7 @@
 							<div class="big">{fmtDate(s.eventDate, 'Date not known')}</div>
 							{#if s.place}<div>{s.place}</div>{/if}
 							{#if s.byWhom}<div class="small muted">Led to the Lord by {s.byWhom}</div>{/if}
+							{#if data.can.spiritualEdit}<div class="recact"><button class="linkbtn small" type="button" onclick={() => editSpiritual(s)} aria-label="Edit salvation">Edit</button><button class="linkbtn small" type="button" onclick={() => (deleteId = s.id)} aria-label="Delete salvation">Delete</button></div>{/if}
 						{:else}<div class="muted">Not recorded</div>{/each}
 					</div>
 					<div class="rec">
@@ -249,6 +260,7 @@
 							<div class="big">{fmtDate(b.eventDate, 'Date not known')}{#if b.elsewhere && !b.accepted}{' '}<span class="chip warn">Needs baptism here</span>{/if}</div>
 							{#if b.place}<div>{b.place}</div>{/if}
 							{#if b.byWhom}<div class="small muted">Baptized by {b.byWhom}</div>{/if}
+							{#if data.can.spiritualEdit}<div class="recact"><button class="linkbtn small" type="button" onclick={() => editSpiritual(b)} aria-label="Edit baptism">Edit</button><button class="linkbtn small" type="button" onclick={() => (deleteId = b.id)} aria-label="Delete baptism">Delete</button></div>{/if}
 							{#if b.elsewhere}
 								<div class="small muted">At another church{b.accepted ? ', accepted' : ', not accepted'}{#if data.can.spiritualEdit}{' · '}<button class="linkbtn small" type="button" onclick={() => act(() => call('PATCH', `/api/v1/spiritual-records/${b.id}`, { accepted: !b.accepted }))}>{b.accepted ? 'Needs baptism here' : 'Accept this baptism'}</button>{/if}</div>
 							{/if}
@@ -295,7 +307,8 @@
 	</div>
 </div>
 
-<RecordEvent bind:open={() => open === 'event', (v) => (open = v ? 'event' : '')} personId={p.id} personName={name} {preselect} onsaved={() => invalidateAll()} />
+<RecordEvent bind:open={() => open === 'event', (v) => (open = v ? 'event' : '')} personId={p.id} personName={name} {preselect} edit={editRecord} onsaved={() => invalidateAll()} />
+<DeleteSpiritual bind:id={deleteId} ondeleted={() => invalidateAll()} />
 
 <Modal icon="people" tint="nv" open={open === 'link'} onclose={() => (open = '')} title="Add a family link">
 	<form onsubmit={addLink}>
@@ -343,6 +356,7 @@
 
 <style>
 	.photo-btn { border: 0; padding: 0; background: none; cursor: pointer; border-radius: 1.5rem; }
+	.recact { display: flex; gap: .75rem; margin: 4px 0 10px; }
 	.divider { border-top: 1px solid var(--ln); margin: 16px 0 12px; }
 	.ev { display: flex; gap: 14px; }
 	.rail { display: flex; flex-direction: column; align-items: center; }

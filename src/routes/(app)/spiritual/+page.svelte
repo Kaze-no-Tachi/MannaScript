@@ -3,7 +3,13 @@
 	import { goto } from '$app/navigation';
 	import StatusChip from '$lib/components/StatusChip.svelte';
 	import { fmtDate } from '$lib/format';
+	import { invalidateAll } from '$app/navigation';
+	import RecordEvent from '$lib/components/RecordEvent.svelte';
+	import DeleteSpiritual from '$lib/components/DeleteSpiritual.svelte';
 	let { data } = $props();
+	type Row = (typeof data.records)[number];
+	let editing = $state<Row | null>(null);
+	let deleteId = $state<string | null>(null);
 	const years = Array.from({ length: 8 }, (_, i) => new Date().getFullYear() - i);
 </script>
 
@@ -31,12 +37,22 @@
 	{/snippet}
 	<div class="table-wrap">
 		<table class="t">
-			<thead><tr><th scope="col">Date</th><th scope="col">Name</th><th scope="col">Record</th><th scope="col">Where</th><th scope="col">By</th></tr></thead>
+			<thead><tr><th scope="col">Date</th><th scope="col">Name</th><th scope="col">Record</th><th scope="col">Where</th><th scope="col">By</th>{#if data.canEdit}<th scope="col"><span class="sr-only">Actions</span></th>{/if}</tr></thead>
 			<tbody>
 				{#each data.records as r (r.id)}
-					<tr><td>{fmtDate(r.date)}</td><th scope="row"><a href="/members/{r.personId}" style="text-decoration: none">{r.name}</a></th><td>{r.type === 'salvation' ? 'Salvation' : 'Baptism'}{#if r.elsewhere}{' '}(elsewhere){/if}</td><td>{r.place ?? ''}</td><td>{r.byWhom ?? ''}</td></tr>
-				{:else}<tr><td colspan="5" class="muted">None recorded this year.</td></tr>{/each}
+					<tr><td>{fmtDate(r.date)}</td><th scope="row"><a href="/members/{r.personId}" style="text-decoration: none">{r.name}</a></th><td>{r.type === 'salvation' ? 'Salvation' : 'Baptism'}{#if r.elsewhere}{' '}(elsewhere){/if}</td><td>{r.place ?? ''}</td><td>{r.byWhom ?? ''}</td>{#if data.canEdit}<td class="acts"><button class="linkbtn small" type="button" onclick={() => (editing = r)} aria-label="Edit {r.name}'s {r.type}">Edit</button> <button class="linkbtn small" type="button" onclick={() => (deleteId = r.id)} aria-label="Delete {r.name}'s {r.type}">Delete</button></td>{/if}</tr>
+				{:else}<tr><td colspan={data.canEdit ? 6 : 5} class="muted">None recorded this year.</td></tr>{/each}
 			</tbody>
 		</table>
 	</div>
 </Section>
+
+{#if editing}
+	<RecordEvent bind:open={() => !!editing, (v) => { if (!v) editing = null; }} personId={editing.personId} personName={editing.name} edit={{ id: editing.id, type: editing.type, eventDate: editing.date, place: editing.place, byWhom: editing.byWhom, notes: editing.notes, elsewhere: editing.elsewhere }} onsaved={() => invalidateAll()} />
+{/if}
+<DeleteSpiritual bind:id={deleteId} ondeleted={() => invalidateAll()} />
+
+<style>
+	.acts { white-space: nowrap; text-align: right; }
+	.acts .linkbtn + .linkbtn { margin-left: .5rem; }
+</style>

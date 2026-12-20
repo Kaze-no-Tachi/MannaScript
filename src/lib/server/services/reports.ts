@@ -195,13 +195,13 @@ export async function needsBaptism(actor: Actor | null) {
 
 export async function spiritualRecordsForYear(actor: Actor | null, year: number) {
 	requireAny(actor, 'spiritual.view');
-	const rows = await db.execute<{ id: string; person_id: string; type: string; event_date: string | null; place: string | null; by_whom: string | null; elsewhere: boolean; first_name: string; last_name: string; preferred_name: string | null }>(sql`
-		select s.id, s.person_id, s.type, s.event_date, s.place, s.by_whom, s.elsewhere, p.first_name, p.last_name, p.preferred_name
+	const rows = await db.execute<{ id: string; person_id: string; type: string; event_date: string | null; place: string | null; by_whom: string | null; notes: string | null; elsewhere: boolean; first_name: string; last_name: string; preferred_name: string | null }>(sql`
+		select s.id, s.person_id, s.type, s.event_date, s.place, s.by_whom, s.notes, s.elsewhere, p.first_name, p.last_name, p.preferred_name
 		from spiritual_record s join person p on p.id = s.person_id
 		where s.deleted_at is null and p.deleted_at is null and extract(year from s.event_date) = ${year}
 		order by s.event_date desc`);
 	return rows.rows.map((r) => ({
-		id: r.id, personId: r.person_id, type: r.type, date: r.event_date, place: r.place, byWhom: r.by_whom, elsewhere: r.elsewhere,
+		id: r.id, personId: r.person_id, type: r.type, date: r.event_date, place: r.place, byWhom: r.by_whom, notes: r.notes, elsewhere: r.elsewhere,
 		name: `${r.preferred_name ?? r.first_name} ${r.last_name}`
 	}));
 }

@@ -93,3 +93,4 @@ One set: **Lucide** (`@lucide/svelte`, ISC license), imported icon by icon from 
 | plus | plus | Record a gift, add buttons |
 | printer | printer | Print buttons |
 | ban | ban | Void and correct |
+| trash | trash-2 | Delete a record |
