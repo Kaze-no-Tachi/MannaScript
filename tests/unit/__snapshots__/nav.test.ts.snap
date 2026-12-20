@@ -9,7 +9,7 @@ exports[`the menu per role > renders the right tree for administrator 1`] = `
   "Visitation > My visits, Follow-up, Night sheet, Send visit link, Visit reports, Bus ministry, Plan a visitation night",
   "Reports > Reports, Custom reports",
   "Messages > Email and text",
-  "Settings > My account, Church details, Users, Roles and permissions, Tags, Custom fields, Import, Backups, Audit history",
+  "Settings > My account, Church details, Users, Passes, Roles and permissions, Tags, Custom fields, Import, Backups, Audit history",
 ]
 `;
 

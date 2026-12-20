@@ -155,6 +155,7 @@ export const NAV_TREE: NavEntry[] = [
 			{ href: '/settings/account', label: 'My account', icon: 'person', any: [], blurb: 'Colors, large print, two-factor and your data' },
 			{ href: '/settings/church', label: 'Church details', icon: 'home', any: ['admin.settings', 'giving.edit'], blurb: 'Name, address, visitation, sign-in policy and email' },
 			{ href: '/settings/users', label: 'Users', icon: 'idCard', any: ['admin.users'], blurb: 'Who can sign in, and their roles', count: 'users', countText: 'must set up two-factor' },
+			{ href: '/settings/passes', label: 'Passes', icon: 'key', any: ['admin.users'], blurb: 'Phones set up for ushers and teachers, without a sign-in' },
 			{ href: '/settings/roles', label: 'Roles and permissions', icon: 'key', any: ['admin.users'], blurb: 'What each role may see and change' },
 			{ href: '/settings/tags', label: 'Tags', icon: 'tag', any: ['people.view'], blurb: 'Every tag with its count; rename and merge' },
 			{ href: '/settings/fields', label: 'Custom fields', icon: 'list', any: ['admin.settings'], blurb: 'Extra fields on people' },

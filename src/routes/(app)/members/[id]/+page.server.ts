@@ -6,6 +6,7 @@ import { listVisits } from '#lib/server/services/visits';
 import { personGroups } from '#lib/server/services/groups';
 import { tagsFor } from '#lib/server/services/tags';
 import { givingForPerson } from '#lib/server/services/givingPanel';
+import { personPasses } from '#lib/server/pass';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, params }) => {
@@ -20,6 +21,8 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 		// Giving never reaches anyone without giving.view: the panel is not even loaded for them.
 		giving: can(a, 'giving.view') ? await givingForPerson(a, params.id) : null,
 		customFields: can(a, 'people.view') ? (await listCustomFields(a)).filter((f) => f.active) : [],
+		// The Usher switch and the person's pass devices: administrators who manage users.
+		passes: can(a, 'admin.users') ? await personPasses(a, params.id) : null,
 		can: {
 			edit: can(a, 'people.edit'),
 			spiritualEdit: can(a, 'spiritual.edit'),

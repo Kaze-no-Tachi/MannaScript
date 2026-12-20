@@ -26,6 +26,7 @@ const EXEMPT: Record<string, string> = {
 	'POST /api/v1/apps': 'needs MCP turned on; one create app_token row, without the token (mcp-oauth.test.ts)',
 	'DELETE /api/v1/apps/[id]': 'needs MCP turned on; one delete app_token row (mcp-oauth.test.ts)',
 	'DELETE /api/v1/visit-links/[id]': 'one revoke row (visit-links.test.ts)',
+	'DELETE /api/v1/passes/[id]': 'needs a phone set up with a pass; one delete pass_device row (passes.test.ts)',
 	'POST /api/v1/visit-links/[id]/email': 'needs email set up; writes one email row naming the address',
 	'POST /api/v1/visit-reports/[id]/approve': 'writes the visit, a Saved salvation and the report update (visit-links.test.ts checks every row)',
 	'POST /api/v1/visit-reports/[id]/reject': 'one update row (visit-links.test.ts)',
@@ -255,6 +256,14 @@ describe('audit log: one row per change', () => {
 		await step('/api/v1/roles/[id]', 'administrator', 'PATCH', `/api/v1/roles/${r.id}`, { idleTimeoutMinutes: 60 }, { entity: 'role', action: 'update', before: { idleTimeoutMinutes: 120 }, after: { idleTimeoutMinutes: 60 } });
 		await step('/api/v1/roles/[id]', 'administrator', 'DELETE', `/api/v1/roles/${r.id}`, undefined, { entity: 'role', action: 'delete', after: null });
 		await step('/api/v1/backups', 'administrator', 'POST', '/api/v1/backups', undefined, { entity: 'backup', action: 'backup' });
+	});
+
+	it('records ushers, in-person pass links and the pass hours', async () => {
+		const usher = (await (await as('clerk')).post('/api/v1/people', { firstName: 'Usher', lastName: fake('Audit') })).body;
+		await step('/api/v1/people/[id]/usher', 'administrator', 'PUT', `/api/v1/people/${usher.id}/usher`, { usher: true }, { entity: 'person', action: 'update', entityId: usher.id, before: { usher: false }, after: { usher: true } });
+		await step('/api/v1/people/[id]/pass-link', 'administrator', 'POST', `/api/v1/people/${usher.id}/pass-link`, undefined, { entity: 'pass_login', action: 'create' });
+		await step('/api/v1/settings/passes', 'administrator', 'PATCH', '/api/v1/settings/passes', { minutesBefore: 60, minutesAfter: 120 }, { entity: 'setting', action: 'update', entityId: 'passes', after: { minutesBefore: 60, minutesAfter: 120 } });
+		await (await as('administrator')).patch('/api/v1/settings/passes', { minutesBefore: 90, minutesAfter: 180 });
 	});
 
 	it('cannot be changed or removed through the API by any role', async () => {

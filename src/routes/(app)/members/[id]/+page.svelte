@@ -45,6 +45,31 @@
 			error = (e as Error).message;
 		}
 	}
+	/** The Usher switch (admin.users): an usher can be given a pass for the head count. */
+	let usherSaved = $state(false);
+	async function setUsher(on: boolean) {
+		usherSaved = false;
+		try {
+			await call('PUT', `/api/v1/people/${p.id}/usher`, { usher: on });
+			usherSaved = true;
+			await invalidateAll();
+		} catch (e) {
+			error = (e as Error).message;
+		}
+	}
+	/** "Set up a phone in person": a one-time QR code, shown once. */
+	let passQr = $state<{ url: string; qr: string; expiresAt: string } | null>(null);
+	async function setUpPhone() {
+		error = '';
+		try {
+			passQr = await call('POST', `/api/v1/people/${p.id}/pass-link`);
+		} catch (e) {
+			error = (e as Error).message;
+		}
+	}
+	function revokeDevice(id: string, label: string) {
+		if (confirm(`Stop the pass on ${label}? It stops working at once.`)) act(() => call('DELETE', `/api/v1/passes/${id}`));
+	}
 	/** Edit and Delete on a salvation or baptism row (spiritual.edit). */
 	type SpiritualRow = NonNullable<typeof data.spiritual>[number];
 	let editRecord = $state<SpiritualRow | null>(null);
@@ -296,6 +321,9 @@
 				{#if data.can.edit && canBeWorker}
 					<label class="switch" title="Shown first when visits are assigned"><input type="checkbox" role="switch" checked={Boolean(p.visitationWorker)} onchange={(e) => setWorker((e.currentTarget as HTMLInputElement).checked)} /> Visitation worker{#if workerSaved}<span class="small ok" role="status"> Saved</span>{/if}</label>
 				{/if}
+				{#if data.passes && canBeWorker}
+					<label class="switch" title="An usher can record service head counts from a pass on their phone"><input type="checkbox" role="switch" checked={Boolean(p.usher)} onchange={(e) => setUsher((e.currentTarget as HTMLInputElement).checked)} /> Usher{#if usherSaved}<span class="small ok" role="status"> Saved</span>{/if}</label>
+				{/if}
 				{#if data.can.cards}<PrintVisitSheets small people={[p.id]} label="Visit sheet" />{/if}{#if data.can.visit}<a class="btn small" href="/visits/new?person={p.id}">Record a visit</a>{/if}
 			{/snippet}
 			{#each data.visits as v (v.id)}
@@ -313,6 +341,22 @@
 				<p class="muted">No visits recorded.</p>
 			{/each}
 		</Section>
+
+		{#if data.passes && (data.passes.eligible || data.passes.devices.length)}
+			{@const jobs = [...(data.passes.jobs.usher ? ['Usher'] : []), ...data.passes.jobs.classes.map((c) => `Teaches ${c.name}`)]}
+			<Section title="Pass" subtitle={jobs.length ? jobs.join(', ') : 'No usher or teaching job'} icon="key" tint="gy" open={data.passes.devices.length > 0}>
+				{#snippet actions()}{#if jobs.length}<button class="btn small" type="button" onclick={setUpPhone}>Set up a phone in person</button>{/if}{/snippet}
+				{#if !jobs.length}<p class="muted">Make them an usher, or a teacher or helper of a class, to give them a pass.</p>
+				{:else if !data.passes.hasEmail}<p class="muted">No email on file, so they can't ask for a link themselves. Set up their phone in person.</p>
+				{:else}<p class="muted">They can set up their own phone at /pass with the email on file.</p>{/if}
+				{#each data.passes.devices as d (d.id)}
+					<div class="row" style="gap: .5rem; justify-content: space-between" data-testid="person-pass-device">
+						<div><strong>{d.label}</strong><div class="small muted">Set up {fmtDateTime(d.createdAt)}{#if d.lastUsedAt}, last used {fmtDateTime(d.lastUsedAt)}{/if}</div></div>
+						<button class="btn small" type="button" onclick={() => revokeDevice(d.id, d.label)}>Revoke</button>
+					</div>
+				{/each}
+			</Section>
+		{/if}
 
 		<!-- Pastoral notes only for those who may read them: no locked card for anyone else. -->
 		{#if data.pastoral}
@@ -334,6 +378,14 @@
 
 <RecordEvent bind:open={() => open === 'event', (v) => (open = v ? 'event' : '')} personId={p.id} personName={name} {preselect} edit={editRecord} onsaved={() => invalidateAll()} />
 <DeleteSpiritual bind:id={deleteId} ondeleted={() => invalidateAll()} />
+
+<Modal icon="key" tint="gy" open={passQr !== null} onclose={() => (passQr = null)} title="Set up {name}'s phone">
+	{#if passQr}
+		<p>Have {name} scan this with the phone they will use at church, then tap Use this phone. It works once, until {new Date(passQr.expiresAt).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}.</p>
+		<div class="passqr" aria-label="QR code to set up the phone" data-testid="pass-qr">{@html passQr.qr}</div>
+		<div class="row foot"><button class="btn" type="button" data-close onclick={() => (passQr = null)}>Done</button></div>
+	{/if}
+</Modal>
 
 <Modal icon="people" tint="nv" open={open === 'link'} onclose={() => (open = '')} title="Add a family link">
 	<form onsubmit={addLink}>
@@ -407,4 +459,6 @@
 	.visit { border-top: 1px solid var(--ln); padding: .75rem 0; }
 	.visit:first-of-type { border-top: 0; padding-top: 0; }
 	.note { background: var(--sf2); border-radius: .875rem; padding: .75rem .875rem; }
+	.passqr { width: 240px; height: 240px; background: #fff; padding: 8px; border-radius: .5rem; margin: .75rem 0; }
+	.passqr :global(svg) { width: 100%; height: 100%; }
 </style>
