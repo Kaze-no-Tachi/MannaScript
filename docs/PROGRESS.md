@@ -266,3 +266,17 @@ Tests: `visit-sheets.test.ts` (links in the PDF, reuse, worker-less link and "Yo
 
 Tests: `tests/unit/searchQuery.test.ts`, `tests/integration/search.test.ts`, the permission matrix, and `tests/e2e/global-search.spec.ts`. Note for the MCP pass: expose `search()` as the `search` read tool. Left out: maiden name (no such field; see DECISIONS).
 
+## Coming soon (prompts/coming-soon.md)
+
+| # | Item | Status |
+| --- | --- | --- |
+| 1 | Planned items in `NAV_TREE` with `soon: true`, a blurb and a summary: Services and events (Attendance, Events, Check-in), People (Serving schedule, Prayer list, Member portal), Visitation (Bus ministry, Plan a visitation night), Giving (Missionaries), Reports (now a group: Reports, Custom reports), Messages (Email and text), each with the permissions in the prompt | Done |
+| 2 | Sidebar: Soon links muted (sidebar secondary text color), an outline "Soon" pill where a count would go, read as "Attendance, coming soon"; an all-Soon group shows the pill on its heading | Done |
+| 3 | `/soon/<slug>`: icon, name, "Coming soon", the summary, "Back to the dashboard"; nothing to fill in. The normal 404 for an item the user could not see, an unknown slug, or with the setting off; SHIPPED in nav.ts redirects shipped slugs | Done |
+| 4 | `visibleNav`: Soon links come last, do not count toward the one-link rule, and never make an empty group visible unless the whole group is Soon (Reports keeps its group, see DECISIONS) | Done |
+| 5 | Landing pages list Soon items in their own "Coming soon" section (new /services and /messages pages; /people and /visitation still redirect) | Done |
+| 6 | Never counted in a badge; not in global search or MCP (neither reads the Soon items) | Done |
+| 7 | Settings, Church details, Menu: "Show coming soon features in the menu" (on by default, admin.settings, saved in the church settings as `showSoon`, audited like other church settings) | Done |
+| 8 | A note at the top of nav.ts on what to do when a feature ships | Done |
+
+Tests: `tests/unit/nav.test.ts` (Soon links last, the one-link rule, all-Soon groups, Reports, the setting, permissions, no badges; per-role menu snapshots updated), `tests/integration/coming-soon.test.ts` (the page, 404s, landing sections, the setting), the permission matrix (/services, /messages, /soon/[slug]), and `tests/e2e/coming-soon.spec.ts` (pill and screen-reader name, the page, setting off hides links and gives a 404). Screenshots: `docs/screenshots/navigation/sidebar-soon.png`, `soon-attendance.png`.

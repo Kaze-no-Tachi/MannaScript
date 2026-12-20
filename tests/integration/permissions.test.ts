@@ -288,6 +288,10 @@ const PAGES: Page[] = [
 	{ route: '/settings/account', path: () => '/settings/account', any: 'signedIn' },
 	{ route: '/people', path: () => '/people', any: ['people.view', 'people.class', 'people.names'], okAs: [303] },
 	{ route: '/church-book', path: () => '/church-book', any: ['people.view', 'spiritual.view'] },
+	// Planned features (Soon): a page the user could not see in the menu is the normal 404.
+	{ route: '/services', path: () => '/services', any: ['people.view', 'ss.class'], deniedAs: [404] },
+	{ route: '/messages', path: () => '/messages', any: ['people.view'], deniedAs: [404] },
+	{ route: '/soon/[slug]', path: () => '/soon/attendance', any: ['people.view', 'ss.class'], deniedAs: [404] },
 	{ route: '/visitation', path: () => '/visitation', any: ['people.view', 'visitation.log'], okAs: [303] },
 	{ route: '/visits', path: () => '/visits', any: ['people.view', 'visitation.log'], okAs: [303] },
 	// Any address no page answers: a 404 inside the layout, for everyone signed in.

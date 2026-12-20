@@ -27,7 +27,9 @@ export const churchSettingsSchema = z.object({
 	primaryColor: z.union([z.literal(''), z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Use a color like #1F4E79.')]).default(''),
 	accentColor: z.union([z.literal(''), z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Use a color like #B07A1F.')]).default(''),
 	/** Set by the logo upload, never typed. */
-	logoKey: z.string().regex(/^[0-9a-f-]{36}$/).nullable().default(null)
+	logoKey: z.string().regex(/^[0-9a-f-]{36}$/).nullable().default(null),
+	/** Planned features in the menu, marked Soon (see src/lib/nav.ts). Off hides them and /soon/* is a 404. */
+	showSoon: z.boolean().default(true)
 });
 export type ChurchSettings = z.infer<typeof churchSettingsSchema>;
 

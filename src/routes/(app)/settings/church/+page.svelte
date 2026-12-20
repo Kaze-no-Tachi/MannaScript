@@ -199,6 +199,12 @@
 	</form>
 </Section>
 
+<Section title="Menu" subtitle="Planned features, marked Soon, so the church sees what is coming" icon="list" tint="nv">
+	{#if msg.menu}<p class="alert ok" role="status">{msg.menu}</p>{/if}
+	{#if err.menu}<p class="alert error" role="alert">{err.menu}</p>{/if}
+	<label class="checkbox"><input type="checkbox" checked={s.showSoon} onchange={(e) => run('menu', () => call('PATCH', '/api/v1/settings/church', { showSoon: (e.currentTarget as HTMLInputElement).checked }))} /> Show coming soon features in the menu</label>
+</Section>
+
 <Section title="Two-factor sign-in" subtitle="A 6-digit code from a phone app at each sign-in" icon="shield" tint="nv">
 	<p class="muted" style="margin-bottom: 1rem">Anyone can turn it on in their own Settings. Here you decide who must use it. You can also require it for one person in Users.</p>
 	{#if msg.security}<p class="alert ok" role="status">{msg.security}</p>{/if}
