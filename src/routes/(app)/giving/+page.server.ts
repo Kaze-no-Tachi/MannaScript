@@ -1,7 +1,7 @@
 import { redirect } from '@sveltejs/kit';
-import { can, canAny, requireAny } from '$lib/server/actor';
-import { listUnits } from '$lib/server/services/giving';
-import { listHouseholds } from '$lib/server/services/households';
+import { can, canAny, requireAny } from '#lib/server/actor';
+import { listUnits } from '#lib/server/services/giving';
+import { listHouseholds } from '#lib/server/services/households';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url }) => {

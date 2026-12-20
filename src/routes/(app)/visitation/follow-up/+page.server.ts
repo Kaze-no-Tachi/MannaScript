@@ -1,5 +1,5 @@
-import { can, requireAny } from '$lib/server/actor';
-import { listVisitors, staleDays } from '$lib/server/services/visits';
+import { can, requireAny } from '#lib/server/actor';
+import { listVisitors, staleDays } from '#lib/server/services/visits';
 import type { PageServerLoad } from './$types';
 
 /** Visits and follow-up: the follow-up lists from the Visitors page and the dashboard, in one place. */

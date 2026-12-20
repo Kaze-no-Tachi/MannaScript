@@ -5,7 +5,7 @@ import { db, schema, type Q } from '../db';
 import { audit } from '../audit';
 import { can, classPersonIds, peopleScope, requireAny, requirePersonVisible, type Actor } from '../actor';
 import { validateCustom } from './customFields';
-import { splitTagSearch, parseTagParam } from '$lib/tags';
+import { splitTagSearch, parseTagParam } from '#lib/tags';
 import { tagFilterSql, tagsFor } from './tags';
 import { STATUS_GROUPS, baptismStatusSql, defined, isoDate, optDate, optText, reqText, statusSql, today, type PersonStatus } from './common';
 

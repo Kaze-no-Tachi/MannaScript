@@ -20,7 +20,7 @@ import { can, canAny, requireAny, type Actor } from '../actor';
 import { config } from '../config';
 import { today } from './common';
 import { visitationSheet } from './visits';
-import { OUTCOME_LABEL, type Outcome } from '$lib/visitation';
+import { OUTCOME_LABEL, type Outcome } from '#lib/visitation';
 
 /** The checkboxes in the report, matching the visit outcomes (phone calls are not visits on foot). */
 export const REPORT_CHECKS = ['Visited', 'Not home', OUTCOME_LABEL.left_card, OUTCOME_LABEL.gospel_presented, 'Saved', 'Assurance', OUTCOME_LABEL.invited, OUTCOME_LABEL.prayed_with, 'Asked for another visit'];

@@ -1,7 +1,7 @@
-import { requireAny } from '$lib/server/actor';
-import { getPerson } from '$lib/server/services/people';
-import { visitationWorkers } from '$lib/server/services/visits';
-import { myPersonId, myTeamIds } from '$lib/server/services/workers';
+import { requireAny } from '#lib/server/actor';
+import { getPerson } from '#lib/server/services/people';
+import { visitationWorkers } from '#lib/server/services/visits';
+import { myPersonId, myTeamIds } from '#lib/server/services/workers';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url }) => {
@@ -10,7 +10,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	let person = null;
 	if (personId) {
 		const p = await getPerson(a, personId);
-		const saved = await import('$lib/server/db').then(async ({ db, schema }) => {
+		const saved = await import('#lib/server/db').then(async ({ db, schema }) => {
 			const { and, eq, isNull } = await import('drizzle-orm');
 			const [s] = await db
 				.select({ eventDate: schema.spiritualRecord.eventDate })

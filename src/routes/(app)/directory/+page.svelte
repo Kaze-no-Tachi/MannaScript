@@ -1,5 +1,5 @@
 <script lang="ts">
-	import Avatar from '$lib/components/Avatar.svelte';
+	import Avatar from '#lib/components/Avatar.svelte';
 	let { data } = $props();
 	let q = $state('');
 	let shown = $derived(q ? data.households.filter((h) => (h.name + ' ' + h.people.map((p) => p.name).join(' ')).toLowerCase().includes(q.toLowerCase())) : data.households);

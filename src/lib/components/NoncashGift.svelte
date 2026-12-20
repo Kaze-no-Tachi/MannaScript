@@ -1,9 +1,9 @@
 <script lang="ts">
 	/** Record a noncash gift for one giving unit (Treasurer). The church describes it and assigns no value. */
 	import Modal from './Modal.svelte';
-	import { call } from '$lib/api';
-	import { todayIso } from '$lib/format';
-	import { NONCASH_ESTIMATES, NONCASH_ESTIMATE_LABEL, noncashNote } from '$lib/givingRules';
+	import { call } from '#lib/api';
+	import { todayIso } from '#lib/format';
+	import { NONCASH_ESTIMATES, NONCASH_ESTIMATE_LABEL, noncashNote } from '#lib/givingRules';
 	let { open = $bindable(false), unitId, onsaved }: { open?: boolean; unitId: string; onsaved?: () => void } = $props();
 	let funds = $state<{ id: string; name: string }[]>([]);
 	let estimate = $state('');

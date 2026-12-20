@@ -11,7 +11,7 @@ import {
 	type Permission,
 	hasGivingPermission,
 	defaultIdleMinutes
-} from '$lib/permissions';
+} from '#lib/permissions';
 
 export interface Actor {
 	userId: string;

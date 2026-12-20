@@ -1,12 +1,12 @@
 <script lang="ts">
-	import Section from '$lib/components/Section.svelte';
-	import { call } from '$lib/api';
+	import Section from '#lib/components/Section.svelte';
+	import { call } from '#lib/api';
 	let { data } = $props();
 	type Result = { dryRun: boolean; rows: number; counts: Record<string, { create: number; update: number; unchanged: number }>; errors: { row: number; message: string }[]; warnings: string[] };
 
-	const initialPreset = data.options.presets.find((p) => p.id === data.preset);
-	let target = $state(initialPreset?.target ?? data.target ?? data.options.targets[0]?.target ?? 'people');
-	let presetId = $state(initialPreset?.id ?? '');
+	const initialPreset = $derived(data.options.presets.find((p) => p.id === data.preset));
+	let target = $derived(initialPreset?.target ?? data.target ?? data.options.targets[0]?.target ?? 'people');
+	let presetId = $derived(initialPreset?.id ?? '');
 	let file: File | null = $state(null);
 	let headers = $state<string[]>([]);
 	let sample = $state<Record<string, string>[]>([]);

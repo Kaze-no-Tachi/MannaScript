@@ -1,8 +1,8 @@
-import { can } from '$lib/server/actor';
-import { getHousehold } from '$lib/server/services/households';
-import { givingForHousehold } from '$lib/server/services/givingPanel';
-import { personGroups } from '$lib/server/services/groups';
-import { tagsFor } from '$lib/server/services/tags';
+import { can } from '#lib/server/actor';
+import { getHousehold } from '#lib/server/services/households';
+import { givingForHousehold } from '#lib/server/services/givingPanel';
+import { personGroups } from '#lib/server/services/groups';
+import { tagsFor } from '#lib/server/services/tags';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, params }) => {

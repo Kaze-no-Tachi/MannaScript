@@ -4,8 +4,8 @@
 	 * it: a visit marked Saved (it keeps its outcome and loses the link) or a church book entry (it stays).
 	 */
 	import Modal from './Modal.svelte';
-	import { call } from '$lib/api';
-	import { fmtDate, fmtDateLong } from '$lib/format';
+	import { call } from '#lib/api';
+	import { fmtDate, fmtDateLong } from '#lib/format';
 
 	let { id = $bindable(null), ondeleted }: { id?: string | null; ondeleted?: () => void } = $props();
 	type Info = {

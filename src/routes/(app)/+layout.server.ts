@@ -1,6 +1,6 @@
 import { redirect } from '@sveltejs/kit';
-import { getChurch } from '$lib/server/services/settings';
-import { navCounts } from '$lib/server/services/navCounts';
+import { getChurch } from '#lib/server/services/settings';
+import { navCounts } from '#lib/server/services/navCounts';
 import type { LayoutServerLoad } from './$types';
 
 export const load: LayoutServerLoad = async ({ locals, url }) => {

@@ -2,7 +2,7 @@
 	/** "Record an offering": enter the counted cash and checks for one service's offering, then go to the entry screen. */
 	import { goto } from '$app/navigation';
 	import Modal from './Modal.svelte';
-	import { call } from '$lib/api';
+	import { call } from '#lib/api';
 	let { open = $bindable(false), title = 'Record an offering' }: { open?: boolean; title?: string } = $props();
 	let error = $state('');
 	const now = new Date();

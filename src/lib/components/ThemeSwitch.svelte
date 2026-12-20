@@ -1,14 +1,15 @@
 <script lang="ts">
-	import Icon from '$lib/components/Icon.svelte';
+	import Icon from '#lib/components/Icon.svelte';
 	/**
 	 * Flips between light and dark and saves it. A plain form post without JavaScript; with it, the page
 	 * changes at once and the choice is saved in the background.
 	 */
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
-	import { call } from '$lib/api';
+	import { call } from '#lib/api';
 	let { theme }: { theme: 'system' | 'light' | 'dark' } = $props();
-	let dark = $state(theme === 'dark');
+	// Follows the saved choice; flipping it here overrides it until the next one comes in.
+	let dark = $derived(theme === 'dark');
 	onMount(() => {
 		dark = document.documentElement.getAttribute('data-theme') === 'dark';
 	});

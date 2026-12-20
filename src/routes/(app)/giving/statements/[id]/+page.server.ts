@@ -1,6 +1,6 @@
-import { can, requireAny } from '$lib/server/actor';
-import { isMailConfigured } from '$lib/server/mail';
-import { getRun } from '$lib/server/services/statements';
+import { can, requireAny } from '#lib/server/actor';
+import { isMailConfigured } from '#lib/server/mail';
+import { getRun } from '#lib/server/services/statements';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, params }) => {

@@ -1,13 +1,13 @@
 <script lang="ts">
-	import TwoFactorRisk from '$lib/components/TwoFactorRisk.svelte';
+	import TwoFactorRisk from '#lib/components/TwoFactorRisk.svelte';
 	import { invalidateAll } from '$app/navigation';
-	import { call, formObject } from '$lib/api';
-	import Section from '$lib/components/Section.svelte';
-	import { tooLightOnWhite } from '$lib/color';
+	import { call, formObject } from '#lib/api';
+	import Section from '#lib/components/Section.svelte';
+	import { tooLightOnWhite } from '#lib/color';
 	let { data } = $props();
 	let msg = $state<Record<string, string>>({});
 	let err = $state<Record<string, string>>({});
-	let testTo = $state(data.myEmail);
+	let testTo = $derived(data.myEmail);
 	let busy = $state(false);
 
 	async function run(section: string, fn: () => Promise<unknown>, ok = 'Saved.') {
@@ -56,13 +56,13 @@
 	// Only the administrator's sections use these; the Giving section alone needs none of them.
 	const s = $derived(data.settings!);
 	// Branding
-	let shortName = $state(data.settings?.shortName ?? '');
-	let tagline = $state(data.settings?.tagline ?? '');
-	let times = $state((data.settings?.serviceTimes ?? []).join('\n'));
-	let primary = $state(data.settings?.primaryColor || '#14304D');
-	let accent = $state(data.settings?.accentColor || '#1F4E79');
-	let usePrimary = $state(!!data.settings?.primaryColor);
-	let useAccent = $state(!!data.settings?.accentColor);
+	let shortName = $derived(data.settings?.shortName ?? '');
+	let tagline = $derived(data.settings?.tagline ?? '');
+	let times = $derived((data.settings?.serviceTimes ?? []).join('\n'));
+	let primary = $derived(data.settings?.primaryColor || '#14304D');
+	let accent = $derived(data.settings?.accentColor || '#1F4E79');
+	let usePrimary = $derived(!!data.settings?.primaryColor);
+	let useAccent = $derived(!!data.settings?.accentColor);
 	const hexOk = (h: string) => /^#[0-9a-fA-F]{6}$/.test(h);
 	const lightWarn = $derived(usePrimary && tooLightOnWhite(primary));
 	let logoInput: HTMLInputElement | undefined = $state();

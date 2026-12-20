@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { STATUS_LABEL, STATUS_TONE } from '$lib/churchbook';
+	import { STATUS_LABEL, STATUS_TONE } from '#lib/churchbook';
 	let { status }: { status: string } = $props();
 </script>
 

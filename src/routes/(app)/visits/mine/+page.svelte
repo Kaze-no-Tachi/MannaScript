@@ -6,9 +6,9 @@
 	 * leaves them out otherwise).
 	 */
 	import { onMount } from 'svelte';
-	import { fmtDate } from '$lib/format';
-	import Icon from '$lib/components/Icon.svelte';
-	import PrintVisitSheets from '$lib/components/PrintVisitSheets.svelte';
+	import { fmtDate } from '#lib/format';
+	import Icon from '#lib/components/Icon.svelte';
+	import PrintVisitSheets from '#lib/components/PrintVisitSheets.svelte';
 
 	let { data } = $props();
 	const ORDER = ['scanned', 'overdue', 'tonight', 'week', 'later'] as const;

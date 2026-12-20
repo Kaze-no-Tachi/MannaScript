@@ -1,13 +1,13 @@
 <script lang="ts">
-	import Section from '$lib/components/Section.svelte';
-	import PrintVisitSheets from '$lib/components/PrintVisitSheets.svelte';
+	import Section from '#lib/components/Section.svelte';
+	import PrintVisitSheets from '#lib/components/PrintVisitSheets.svelte';
 	import { goto } from '$app/navigation';
-	import { fmtDate } from '$lib/format';
-	import { OUTCOME_LABEL } from '$lib/visitation';
+	import { fmtDate } from '#lib/format';
+	import { OUTCOME_LABEL } from '#lib/visitation';
 
 	let { data } = $props();
-	let team = $state<string[]>(data.sheet.filters.team);
-	let zip = $state(data.sheet.filters.zip ?? '');
+	let team = $derived<string[]>(data.sheet.filters.team);
+	let zip = $derived(data.sheet.filters.zip ?? '');
 	let count = $derived(data.sheet.groups.reduce((n, g) => n + g.entries.length, 0));
 	function apply(e: SubmitEvent) {
 		e.preventDefault();
@@ -46,7 +46,7 @@
 
 <p class="small muted">{count} {count === 1 ? 'stop' : 'stops'}.</p>
 {#each data.sheet.groups as g (g.assigneeId)}
-	<Section title="{g.assignee}" icon="walk" tint="nv">
+	<Section title={g.assignee} icon="walk" tint="nv">
 		{#each g.entries as e (e.key)}
 			<div class="stop">
 				<div>

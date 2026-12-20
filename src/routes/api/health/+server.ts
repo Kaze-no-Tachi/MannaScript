@@ -1,6 +1,6 @@
 import { json } from '@sveltejs/kit';
 import { sql } from 'drizzle-orm';
-import { db } from '$lib/server/db';
+import { db } from '#lib/server/db';
 
 /** Liveness and database check, used by the Docker health check. */
 export async function GET() {

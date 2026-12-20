@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { invalidateAll } from '$app/navigation';
-	import Modal from '$lib/components/Modal.svelte';
-	import Icon from '$lib/components/Icon.svelte';
-	import { call } from '$lib/api';
+	import Modal from '#lib/components/Modal.svelte';
+	import Icon from '#lib/components/Icon.svelte';
+	import { call } from '#lib/api';
 	let { data } = $props();
 	let editing = $state<{ id: string; name: string } | null>(null);
 	let mode = $state<'rename' | 'merge'>('rename');

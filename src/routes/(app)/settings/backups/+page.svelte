@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { goto, invalidateAll } from '$app/navigation';
-	import Modal from '$lib/components/Modal.svelte';
-	import { fmtDateTime } from '$lib/format';
-	import { call } from '$lib/api';
+	import Modal from '#lib/components/Modal.svelte';
+	import { fmtDateTime } from '#lib/format';
+	import { call } from '#lib/api';
 	let { data } = $props();
 	let busy = $state(false);
 	let error = $state('');

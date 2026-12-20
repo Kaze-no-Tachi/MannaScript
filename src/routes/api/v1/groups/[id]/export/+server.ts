@@ -1,5 +1,5 @@
-import { api } from '$lib/server/http';
-import { rosterCsv } from '$lib/server/services/groups';
+import { api } from '#lib/server/http';
+import { rosterCsv } from '#lib/server/services/groups';
 
 export const GET = api(async ({ locals, params }) => {
 	const r = await rosterCsv(locals.actor, params.id!);

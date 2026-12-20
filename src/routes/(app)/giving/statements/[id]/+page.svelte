@@ -1,9 +1,9 @@
 <script lang="ts">
-	import Icon from '$lib/components/Icon.svelte';
+	import Icon from '#lib/components/Icon.svelte';
 	import { invalidateAll } from '$app/navigation';
 	import { onDestroy } from 'svelte';
-	import { fmtDate, fmtDateTime, fmtMoney } from '$lib/format';
-	import { call } from '$lib/api';
+	import { fmtDate, fmtDateTime, fmtMoney } from '#lib/format';
+	import { call } from '#lib/api';
 	let { data } = $props();
 	let r = $derived(data.run);
 	let error = $state('');

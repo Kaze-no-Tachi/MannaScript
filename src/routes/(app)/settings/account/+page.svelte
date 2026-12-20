@@ -1,11 +1,11 @@
 <script lang="ts">
 	import { invalidateAll } from '$app/navigation';
 	import { page } from '$app/state';
-	import { call } from '$lib/api';
-	import Section from '$lib/components/Section.svelte';
+	import { call } from '#lib/api';
+	import Section from '#lib/components/Section.svelte';
 	import { browserSupportsWebAuthn, startRegistration } from '@simplewebauthn/browser';
 	import { onMount } from 'svelte';
-	import { fmtDate } from '$lib/format';
+	import { fmtDate } from '#lib/format';
 	let { data, form } = $props();
 	let canPasskey = $state(false);
 	onMount(() => (canPasskey = browserSupportsWebAuthn()));
@@ -35,7 +35,7 @@
 	const renamePasskey = (id: string, name: string) => signInStep(() => call('PATCH', `/api/v1/me/passkeys/${id}`, { name }), 'Saved.');
 	const disconnectGoogle = () => signInStep(() => call('DELETE', '/api/v1/me/google'), 'Google is disconnected.');
 	const GOOGLE_MSG: Record<string, string> = { connected: 'Google is connected. You can now sign in with Google.', mismatch: 'That Google account uses a different email address from your MannaScript account, so it was not connected.', expired: 'That took too long. Try connecting Google again.', failed: 'Google could not be reached. Try again.', cancelled: 'Connecting Google was cancelled.' };
-	let theme = $state(data.me.theme);
+	let theme = $derived(data.me.theme);
 	/** With JavaScript the theme changes at once; without it the form posts and the page reloads. */
 	async function pickTheme(t: 'system' | 'light' | 'dark') {
 		theme = t;
@@ -45,7 +45,7 @@
 		else d.setAttribute('data-theme', t);
 		await call('PATCH', '/api/v1/me/preferences', { theme: t });
 	}
-	let large = $state(data.me.largeType);
+	let large = $derived(data.me.largeType);
 	let turningOff = $state(false);
 	async function toggle() {
 		large = !large;
@@ -53,8 +53,8 @@
 		document.documentElement.classList.toggle('large-type', large);
 		await invalidateAll();
 	}
-	const canExport = (data.me.perms as string[]).includes('people.view') || (data.me.perms as string[]).includes('giving.view');
-	const seesGiving = (data.me.perms as string[]).some((p) => p.startsWith('giving.'));
+	const canExport = $derived((data.me.perms as string[]).includes('people.view') || (data.me.perms as string[]).includes('giving.view'));
+	const seesGiving = $derived((data.me.perms as string[]).some((p) => p.startsWith('giving.')));
 </script>
 
 <svelte:head><title>Settings · MannaScript</title></svelte:head>

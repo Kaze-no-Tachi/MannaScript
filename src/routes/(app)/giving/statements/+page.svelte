@@ -1,8 +1,8 @@
 <script lang="ts">
-	import Section from '$lib/components/Section.svelte';
+	import Section from '#lib/components/Section.svelte';
 	import { goto, invalidateAll } from '$app/navigation';
-	import { fmtDate, fmtDateTime, fmtMoney } from '$lib/format';
-	import { call } from '$lib/api';
+	import { fmtDate, fmtDateTime, fmtMoney } from '#lib/format';
+	import { call } from '#lib/api';
 	let { data } = $props();
 	let o = $derived(data.overview);
 	let period = $state('year');

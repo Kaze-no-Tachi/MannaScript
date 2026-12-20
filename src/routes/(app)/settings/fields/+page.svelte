@@ -1,7 +1,7 @@
 <script lang="ts">
-	import Section from '$lib/components/Section.svelte';
+	import Section from '#lib/components/Section.svelte';
 	import { invalidateAll } from '$app/navigation';
-	import { call } from '$lib/api';
+	import { call } from '#lib/api';
 	let { data } = $props();
 	let type = $state('text');
 	let error = $state('');

@@ -1,5 +1,5 @@
-import { api } from '$lib/server/http';
-import { exportZip } from '$lib/server/services/export';
+import { api } from '#lib/server/http';
+import { exportZip } from '#lib/server/services/export';
 
 export const GET = api(async ({ locals }) => {
 	const { stream, fileName } = await exportZip(locals.actor);

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { fmtDateTime } from '$lib/format';
+	import { fmtDateTime } from '#lib/format';
 	type Row = { id: number; at: string | Date; userName: string | null; action: string; entity: string; entityId: string | null; before: unknown; after: unknown; meta: unknown; ip?: string | null };
 	let { rows, showEntity = false }: { rows: Row[]; showEntity?: boolean } = $props();
 	const SKIP = new Set(['updatedAt', 'createdAt', 'deletedAt', 'id']);

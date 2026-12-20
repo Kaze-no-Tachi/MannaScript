@@ -1,23 +1,31 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { goto, invalidateAll } from '$app/navigation';
 	import { page } from '$app/state';
-	import Avatar from '$lib/components/Avatar.svelte';
-	import StatusChip from '$lib/components/StatusChip.svelte';
-	import Modal from '$lib/components/Modal.svelte';
-	import RecordEvent from '$lib/components/RecordEvent.svelte';
-	import TagBar from '$lib/components/TagBar.svelte';
-	import PrintVisitSheets from '$lib/components/PrintVisitSheets.svelte';
+	import Avatar from '#lib/components/Avatar.svelte';
+	import StatusChip from '#lib/components/StatusChip.svelte';
+	import Modal from '#lib/components/Modal.svelte';
+	import RecordEvent from '#lib/components/RecordEvent.svelte';
+	import TagBar from '#lib/components/TagBar.svelte';
+	import PrintVisitSheets from '#lib/components/PrintVisitSheets.svelte';
 	let selected = $state<string[]>([]);
 	let recording = $state<{ id: string; name: string } | null>(null);
-	import { fmtDate, householdShort } from '$lib/format';
-	import { call } from '$lib/api';
-	import { OUTCOME_LABEL, SOURCES, SOURCE_LABEL } from '$lib/visitation';
+	import { fmtDate, householdShort } from '#lib/format';
+	import { call } from '#lib/api';
+	import { OUTCOME_LABEL, SOURCES, SOURCE_LABEL } from '#lib/visitation';
 
-	import AssigneeSelect from '$lib/components/AssigneeSelect.svelte';
-	import RowMenu from '$lib/components/RowMenu.svelte';
-	import { parseTagParam } from '$lib/tags';
+	import AssigneeSelect from '#lib/components/AssigneeSelect.svelte';
+	import RowMenu from '#lib/components/RowMenu.svelte';
+	import { parseTagParam } from '#lib/tags';
 	let { data } = $props();
-	let q = $state(data.params.q ?? '');
+	let q = $state(untrack(() => data.params.q ?? ''));
+	// Back, Forward or Clear all change the search in the address: show it, unless someone is typing in the box.
+	$effect.pre(() => {
+		const v = data.params.q ?? '';
+		untrack(() => {
+			if (document.activeElement?.id !== 'vq') q = v;
+		});
+	});
 	let timer: ReturnType<typeof setTimeout>;
 	let assigning = $state<{ id: string; name: string; assignee: string | null; nextStep: string | null; nextStepDue: string | null } | null>(null);
 	let error = $state('');

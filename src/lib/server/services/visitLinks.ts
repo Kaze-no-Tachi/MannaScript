@@ -24,7 +24,7 @@ import { isMailConfigured, sendMail } from '../mail';
 import { isoDate, optDate, optText, today } from './common';
 import { createVisitIn } from './visits';
 import { isWorkerSql } from './workers';
-import { OUTCOMES } from '$lib/visitation';
+import { OUTCOMES } from '#lib/visitation';
 
 const MAX_DAYS = 7;
 

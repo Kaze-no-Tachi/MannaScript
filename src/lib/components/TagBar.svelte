@@ -5,8 +5,8 @@
 	 */
 	import { goto, invalidateAll } from '$app/navigation';
 	import { page } from '$app/state';
-	import { call } from '$lib/api';
-	import { parseTagParam } from '$lib/tags';
+	import { call } from '#lib/api';
+	import { parseTagParam } from '#lib/tags';
 	let {
 		kind,
 		known,
@@ -19,7 +19,7 @@
 	let bulkName = $state('');
 	let msg = $state('');
 	let error = $state('');
-	const listId = `tagbar-${kind}`;
+	const listId = $derived(`tagbar-${kind}`);
 	function setFilter(tags: string[], m = mode) {
 		const u = new URL(page.url.href);
 		if (tags.length) u.searchParams.set('tags', tags.join(','));

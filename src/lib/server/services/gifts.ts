@@ -14,7 +14,7 @@ import { requireAny, type Actor } from '../actor';
 import { isoDate, optText } from './common';
 import { envelopeOn } from './giving';
 import { benefitSchema, entryMethod, giftLinesSchema } from './batches';
-import { benefitStatus } from '$lib/givingRules';
+import { benefitStatus } from '#lib/givingRules';
 
 export const giftSchema = z
 	.object({

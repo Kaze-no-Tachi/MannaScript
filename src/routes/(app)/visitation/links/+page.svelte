@@ -5,9 +5,9 @@
 	 * links can be revoked at any time.
 	 */
 	import { invalidateAll } from '$app/navigation';
-	import { call } from '$lib/api';
-	import { fmtDate } from '$lib/format';
-	import Section from '$lib/components/Section.svelte';
+	import { call } from '#lib/api';
+	import { fmtDate } from '#lib/format';
+	import Section from '#lib/components/Section.svelte';
 
 	let { data } = $props();
 	type Assignment = { id: string; name: string; household: string | null; step: string | null; due: string | null };

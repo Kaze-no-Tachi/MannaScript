@@ -1,5 +1,5 @@
-import { can } from '$lib/server/actor';
-import { directory } from '$lib/server/services/reports';
+import { can } from '#lib/server/actor';
+import { directory } from '#lib/server/services/reports';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url }) => ({

@@ -19,7 +19,7 @@ import { isMailConfigured, sendMailDetailed } from '../mail';
 import { getChurch, type ChurchSettings } from './settings';
 import { COUNTED, envelopeOn, unitMailing } from './giving';
 import { isoDate, today } from './common';
-import { benefitStatus } from '$lib/givingRules';
+import { benefitStatus } from '#lib/givingRules';
 
 // ---------------------------------------------------------------------------
 // Settings: the wording on every statement

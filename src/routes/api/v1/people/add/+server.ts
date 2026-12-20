@@ -1,7 +1,7 @@
 import { json } from '@sveltejs/kit';
-import { api } from '$lib/server/http';
-import { requireAny } from '$lib/server/actor';
-import { addPerson } from '$lib/server/services/addPerson';
+import { api } from '#lib/server/http';
+import { requireAny } from '#lib/server/actor';
+import { addPerson } from '#lib/server/services/addPerson';
 
 /**
  * Adds a person with their household, how they are joining, and an optional photo, in one save.

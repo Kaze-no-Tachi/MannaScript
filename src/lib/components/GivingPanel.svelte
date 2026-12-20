@@ -1,11 +1,11 @@
 <script lang="ts">
-	import Icon from '$lib/components/Icon.svelte';
+	import Icon from '#lib/components/Icon.svelte';
 	/**
 	 * The Giving panel on member and household pages. The server sends it only to giving.view holders;
 	 * each action shows only with the permission it needs on the giving unit page.
 	 */
 	import { invalidateAll } from '$app/navigation';
-	import { fmtDate, fmtMoney } from '$lib/format';
+	import { fmtDate, fmtMoney } from '#lib/format';
 	import RecordGift from './RecordGift.svelte';
 	import NoncashGift from './NoncashGift.svelte';
 	import NewEnvelope from './NewEnvelope.svelte';

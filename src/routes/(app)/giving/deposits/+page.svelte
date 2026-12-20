@@ -1,14 +1,14 @@
 <script lang="ts">
 	import { goto, invalidateAll } from '$app/navigation';
-	import Section from '$lib/components/Section.svelte';
-	import Modal from '$lib/components/Modal.svelte';
-	import Icon from '$lib/components/Icon.svelte';
-	import { call } from '$lib/api';
-	import { fmtDate, fmtMoney, monthName, todayIso } from '$lib/format';
+	import Section from '#lib/components/Section.svelte';
+	import Modal from '#lib/components/Modal.svelte';
+	import Icon from '#lib/components/Icon.svelte';
+	import { call } from '#lib/api';
+	import { fmtDate, fmtMoney, monthName, todayIso } from '#lib/format';
 	let { data } = $props();
 	let starting = $state(false);
 	let error = $state('');
-	let accountsText = $state(data.accounts.join('\n'));
+	let accountsText = $derived(data.accounts.join('\n'));
 	let saved = $state('');
 	async function start(e: SubmitEvent) {
 		e.preventDefault();
@@ -27,7 +27,7 @@
 		saved = 'Saved.';
 		await invalidateAll();
 	}
-	const year = data.list.year;
+	const year = $derived(data.list.year);
 </script>
 
 <svelte:head><title>Deposits · Giving · MannaScript</title></svelte:head>

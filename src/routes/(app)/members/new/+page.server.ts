@@ -1,6 +1,6 @@
-import { requireAny } from '$lib/server/actor';
-import { listHouseholds } from '$lib/server/services/households';
-import { listCustomFields } from '$lib/server/services/customFields';
+import { requireAny } from '#lib/server/actor';
+import { listHouseholds } from '#lib/server/services/households';
+import { listCustomFields } from '#lib/server/services/customFields';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url }) => {

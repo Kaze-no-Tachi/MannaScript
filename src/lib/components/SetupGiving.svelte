@@ -1,7 +1,7 @@
 <script lang="ts">
 	/** Set up giving for a household or a person: creates the giving unit with a suggested envelope number. */
 	import Modal from './Modal.svelte';
-	import { call } from '$lib/api';
+	import { call } from '#lib/api';
 	type Setup = { suggestedEnvelope: string; household: { id: string; name: string } | null; individual: { personId: string; name: string } | null };
 	let { open = $bindable(false), setup, onsaved }: { open?: boolean; setup: Setup; onsaved?: () => void } = $props();
 	let as = $state<'household' | 'individual'>('household');

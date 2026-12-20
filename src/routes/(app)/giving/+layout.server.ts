@@ -1,4 +1,4 @@
-import { requireAny } from '$lib/server/actor';
+import { requireAny } from '#lib/server/actor';
 import type { LayoutServerLoad } from './$types';
 
 export const load: LayoutServerLoad = async ({ locals }) => {

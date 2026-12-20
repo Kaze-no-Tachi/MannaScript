@@ -1,7 +1,7 @@
 import { json } from '@sveltejs/kit';
-import { api } from '$lib/server/http';
-import { requireAny } from '$lib/server/actor';
-import { roleLabels, updateRoleLabels } from '$lib/server/services/groups';
+import { api } from '#lib/server/http';
+import { requireAny } from '#lib/server/actor';
+import { roleLabels, updateRoleLabels } from '#lib/server/services/groups';
 
 /** What the church calls group roles (leader, assistant, member). */
 export const GET = api(async ({ locals }) => {

@@ -5,7 +5,7 @@
 import { and, desc, eq, lt, notInArray, sql, type SQL } from 'drizzle-orm';
 import { db, schema, type Q } from './db';
 import { can, requireAny, type Actor } from './actor';
-import type { Permission } from '$lib/permissions';
+import type { Permission } from '#lib/permissions';
 
 export type AuditAction =
 	| 'create'

@@ -1,6 +1,6 @@
-import { can } from '$lib/server/actor';
-import { listHouseholds } from '$lib/server/services/households';
-import { listTags } from '$lib/server/services/tags';
+import { can } from '#lib/server/actor';
+import { listHouseholds } from '#lib/server/services/households';
+import { listTags } from '#lib/server/services/tags';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url }) => ({

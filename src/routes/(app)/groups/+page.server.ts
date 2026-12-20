@@ -1,5 +1,5 @@
-import { can, requireAny } from '$lib/server/actor';
-import { KIND_LABEL, listGroups } from '$lib/server/services/groups';
+import { can, requireAny } from '#lib/server/actor';
+import { KIND_LABEL, listGroups } from '#lib/server/services/groups';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url }) => {

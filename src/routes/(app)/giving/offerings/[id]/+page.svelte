@@ -1,10 +1,10 @@
 <script lang="ts">
-	import Section from '$lib/components/Section.svelte';
+	import Section from '#lib/components/Section.svelte';
 	import { goto, invalidateAll } from '$app/navigation';
 	import { tick } from 'svelte';
-	import Modal from '$lib/components/Modal.svelte';
-	import { fmtDate, fmtMoney } from '$lib/format';
-	import { call, fieldError, type ApiError } from '$lib/api';
+	import Modal from '#lib/components/Modal.svelte';
+	import { fmtDate, fmtMoney } from '#lib/format';
+	import { call, fieldError, type ApiError } from '#lib/api';
 
 	let { data } = $props();
 	let b = $derived(data.batch);

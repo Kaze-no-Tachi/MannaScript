@@ -1,11 +1,11 @@
 <script lang="ts">
-	import TwoFactorRisk from '$lib/components/TwoFactorRisk.svelte';
-	import Icon from '$lib/components/Icon.svelte';
-	import Section from '$lib/components/Section.svelte';
+	import TwoFactorRisk from '#lib/components/TwoFactorRisk.svelte';
+	import Icon from '#lib/components/Icon.svelte';
+	import Section from '#lib/components/Section.svelte';
 	import { page } from '$app/state';
-	import { fmtDateTime, fmtMoney, monthName } from '$lib/format';
-	import StartBatch from '$lib/components/StartBatch.svelte';
-	import RecordGift from '$lib/components/RecordGift.svelte';
+	import { fmtDateTime, fmtMoney, monthName } from '#lib/format';
+	import StartBatch from '#lib/components/StartBatch.svelte';
+	import RecordGift from '#lib/components/RecordGift.svelte';
 	let recording = $state(false);
 	let gift = $state(false);
 	let { data } = $props();

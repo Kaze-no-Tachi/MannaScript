@@ -9,7 +9,7 @@ import { z } from 'zod';
 import { db, schema, type Q } from '../db';
 import { audit } from '../audit';
 import { requireAny, type Actor } from '../actor';
-import { cleanTagName, tagKey } from '$lib/tags';
+import { cleanTagName, tagKey } from '#lib/tags';
 
 const tagName = z.string().transform(cleanTagName).pipe(z.string().min(1, 'Type a tag.').max(40, 'Keep tags under 40 characters.'));
 

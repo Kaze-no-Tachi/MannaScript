@@ -1,5 +1,5 @@
 import { error } from '@sveltejs/kit';
-import { splitTagSearch, parseTagParam } from '$lib/tags';
+import { splitTagSearch, parseTagParam } from '#lib/tags';
 import { tagFilterSql, tagsFor } from './tags';
 import { and, eq, isNull, sql } from 'drizzle-orm';
 import { z } from 'zod';

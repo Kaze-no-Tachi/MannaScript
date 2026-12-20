@@ -1,5 +1,5 @@
-import { can, canAny, requireAny } from '$lib/server/actor';
-import { depositAccounts, listDeposits, undeposited } from '$lib/server/services/deposits';
+import { can, canAny, requireAny } from '#lib/server/actor';
+import { depositAccounts, listDeposits, undeposited } from '#lib/server/services/deposits';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url }) => {

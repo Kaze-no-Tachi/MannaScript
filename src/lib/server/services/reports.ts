@@ -6,7 +6,7 @@ import { audit } from '../audit';
 import { can, classPersonIds, requireAny, type Actor } from '../actor';
 import { baptismStatusSql, isoDate, statusSql, today } from './common';
 import { listFiltersSchema } from './people';
-import { DISMISSED_TYPES, RECEIVED_TYPES } from '$lib/churchbook';
+import { DISMISSED_TYPES, RECEIVED_TYPES } from '#lib/churchbook';
 
 // ---------------------------------------------------------------------------
 // Church roll as of any date: computed from membership events, never stored.

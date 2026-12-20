@@ -9,7 +9,7 @@ import { db, schema, type Q } from '../db';
 import { audit } from '../audit';
 import { requireAny, type Actor } from '../actor';
 import { isoDate, optText } from './common';
-import { benefitStatus, NONCASH_ESTIMATES, noncashNote } from '$lib/givingRules';
+import { benefitStatus, NONCASH_ESTIMATES, noncashNote } from '#lib/givingRules';
 
 function dayBefore(d: string) {
 	const t = new Date(d + 'T00:00:00Z');

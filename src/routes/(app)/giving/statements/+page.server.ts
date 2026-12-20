@@ -1,5 +1,5 @@
-import { requireAny } from '$lib/server/actor';
-import { getStatementSettings, listRuns, statementsOverview } from '$lib/server/services/statements';
+import { requireAny } from '#lib/server/actor';
+import { getStatementSettings, listRuns, statementsOverview } from '#lib/server/services/statements';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url }) => {

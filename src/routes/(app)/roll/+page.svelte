@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import { EVENT_SHORT } from '$lib/churchbook';
-	import { fmtDate } from '$lib/format';
+	import { EVENT_SHORT } from '#lib/churchbook';
+	import { fmtDate } from '#lib/format';
 	let { data } = $props();
-	let date = $state(data.roll.asOf);
+	let date = $derived(data.roll.asOf);
 </script>
 
 <svelte:head><title>Church roll · MannaScript</title></svelte:head>

@@ -1,14 +1,14 @@
 import { json, redirect } from '@sveltejs/kit';
 import type { Handle, ServerInit } from '@sveltejs/kit/hooks';
 import { eq } from 'drizzle-orm';
-import { startup } from '$lib/server/startup';
-import { getAuth } from '$lib/server/auth';
-import { loadActor } from '$lib/server/actor';
-import { db, schema } from '$lib/server/db';
-import { clearNavCounts } from '$lib/server/services/navCounts';
-import { realClientIp } from '$lib/server/clientIp';
-import { config } from '$lib/server/config';
-import { linkRequestLimited } from '$lib/server/linkLimit';
+import { startup } from '#lib/server/startup';
+import { getAuth } from '#lib/server/auth';
+import { loadActor } from '#lib/server/actor';
+import { db, schema } from '#lib/server/db';
+import { clearNavCounts } from '#lib/server/services/navCounts';
+import { realClientIp } from '#lib/server/clientIp';
+import { config } from '#lib/server/config';
+import { linkRequestLimited } from '#lib/server/linkLimit';
 
 export const init: ServerInit = async () => {
 	await startup();

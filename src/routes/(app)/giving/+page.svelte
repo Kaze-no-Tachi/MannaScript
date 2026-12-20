@@ -1,13 +1,14 @@
 <script lang="ts">
-	import Icon from '$lib/components/Icon.svelte';
+	import { untrack } from 'svelte';
+	import Icon from '#lib/components/Icon.svelte';
 	import { goto } from '$app/navigation';
-	import Modal from '$lib/components/Modal.svelte';
-	import StartBatch from '$lib/components/StartBatch.svelte';
-	import RecordGift from '$lib/components/RecordGift.svelte';
+	import Modal from '#lib/components/Modal.svelte';
+	import StartBatch from '#lib/components/StartBatch.svelte';
+	import RecordGift from '#lib/components/RecordGift.svelte';
 	import { invalidateAll as refreshAll } from '$app/navigation';
 	let gift = $state(false);
-	import { fmtMoney } from '$lib/format';
-	import { call } from '$lib/api';
+	import { fmtMoney } from '#lib/format';
+	import { call } from '#lib/api';
 	let { data } = $props();
 	/** Kind is shown only when the list mixes households and individuals. */
 	let showKind = $derived(new Set(data.units.map((u) => u.kind)).size > 1);
@@ -16,7 +17,14 @@
 	function search() {
 		goto(`/giving?year=${data.year}${q ? '&q=' + encodeURIComponent(q) : ''}`, { reset: false, replace: true });
 	}
-	let q = $state(data.q);
+	let q = $state(untrack(() => data.q ?? ''));
+	// Back, Forward or Clear all change the search in the address: show it, unless someone is typing in the box.
+	$effect.pre(() => {
+		const v = data.q ?? '';
+		untrack(() => {
+			if (document.activeElement?.id !== 'gq') q = v;
+		});
+	});
 	let open = $state(false);
 	let recording = $state(false);
 	let kind = $state<'household' | 'individual'>('household');

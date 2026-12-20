@@ -1,10 +1,10 @@
 <script lang="ts">
-	import Section from '$lib/components/Section.svelte';
+	import Section from '#lib/components/Section.svelte';
 	import { goto, invalidateAll } from '$app/navigation';
 	import { page } from '$app/state';
-	import { EVENT_LABEL, RECEIVED_TYPES, DISMISSED_TYPES } from '$lib/churchbook';
-	import { fmtDate, fmtMoney, monthName } from '$lib/format';
-	import { call } from '$lib/api';
+	import { EVENT_LABEL, RECEIVED_TYPES, DISMISSED_TYPES } from '#lib/churchbook';
+	import { fmtDate, fmtMoney, monthName } from '#lib/format';
+	import { call } from '#lib/api';
 	let { data } = $props();
 	const thisYear = new Date().getFullYear();
 	const years = Array.from({ length: 12 }, (_, i) => thisYear - i);

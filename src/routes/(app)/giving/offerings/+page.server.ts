@@ -1,5 +1,5 @@
-import { can, canAny, requireAny } from '$lib/server/actor';
-import { getGivingSettings, listBatches } from '$lib/server/services/batches';
+import { can, canAny, requireAny } from '#lib/server/actor';
+import { getGivingSettings, listBatches } from '#lib/server/services/batches';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals }) => {

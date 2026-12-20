@@ -7,7 +7,7 @@
 	 * Type-ahead search for a household, with "Start a new household" as the last choice. The choice is
 	 * bound: { id, name } for an existing household, { newName } for a new one, or null.
 	 */
-	import { call } from '$lib/api';
+	import { call } from '#lib/api';
 	let { value = $bindable(null), exclude = null, suggestedName = '', id = 'hp' }: { value?: HouseholdChoice; exclude?: string | null; suggestedName?: string; id?: string } = $props();
 
 	type Row = { id: string; name: string; city: string | null; people: { id: string; name: string }[] };

@@ -1,5 +1,5 @@
-import { baptismNotRecorded, spiritualRecordsForYear } from '$lib/server/services/reports';
-import { can } from '$lib/server/actor';
+import { baptismNotRecorded, spiritualRecordsForYear } from '#lib/server/services/reports';
+import { can } from '#lib/server/actor';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url }) => {

@@ -1,7 +1,7 @@
 import { json } from '@sveltejs/kit';
-import { api } from '$lib/server/http';
-import { deleteSavedList, getSavedList } from '$lib/server/services/reports';
-import { listPeople } from '$lib/server/services/people';
+import { api } from '#lib/server/http';
+import { deleteSavedList, getSavedList } from '#lib/server/services/reports';
+import { listPeople } from '#lib/server/services/people';
 
 export const GET = api(async ({ locals, params }) => {
 	const list = await getSavedList(locals.actor, params.id!);

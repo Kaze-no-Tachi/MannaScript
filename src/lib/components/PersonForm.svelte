@@ -5,8 +5,8 @@
 	 * attender, visitor or prospect.
 	 */
 	import Section from './Section.svelte';
-	import { fmtDate } from '$lib/format';
-	import { STATUS_LABEL } from '$lib/churchbook';
+	import { fmtDate } from '#lib/format';
+	import { STATUS_LABEL } from '#lib/churchbook';
 	type CustomField = { key: string; label: string; type: string; choices: string[] };
 	let {
 		person = {},

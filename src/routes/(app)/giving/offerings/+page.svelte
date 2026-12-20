@@ -1,9 +1,9 @@
 <script lang="ts">
-	import Icon from '$lib/components/Icon.svelte';
-	import StartBatch from '$lib/components/StartBatch.svelte';
-	import RecordGift from '$lib/components/RecordGift.svelte';
+	import Icon from '#lib/components/Icon.svelte';
+	import StartBatch from '#lib/components/StartBatch.svelte';
+	import RecordGift from '#lib/components/RecordGift.svelte';
 	let gift = $state(false);
-	import { fmtDate, fmtMoney } from '$lib/format';
+	import { fmtDate, fmtMoney } from '#lib/format';
 	let { data } = $props();
 	let open = $state(false);
 </script>

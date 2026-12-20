@@ -1,6 +1,6 @@
 import { error, fail, isHttpError, redirect } from '@sveltejs/kit';
-import { findResetToken, resetPassword } from '$lib/server/services/users';
-import { clientIp } from '$lib/server/signin';
+import { findResetToken, resetPassword } from '#lib/server/services/users';
+import { clientIp } from '#lib/server/signin';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ params }) => {

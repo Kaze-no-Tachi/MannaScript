@@ -211,4 +211,9 @@ Before and after screenshots: `docs/screenshots/polish/` (`before-*` from the co
 | 16 | The member page shows Pastoral notes only to those who can read them; no locked card | Done |
 | 17 | Letter of transfer shows only when there is a dismissal by letter (no dimmed button) | Done |
 | 18 | Dashboard counts: the stale and My follow-ups cards were already links to their filtered Visitors lists, and Saved but not yet baptized links from its title; checked, no change needed (polish-pass-2 item 5 adds names to every card) | Done |
+| 19 | All Svelte "state_referenced_locally" warnings fixed: values copied from `data` or props once are now `$derived` (writable, so forms still edit them, and they reset when the page's data changes, still rendered on the server); search boxes take the address's search on Back, Forward or Clear all unless someone is typing in them; the quoted attribute and the unused `.divider` CSS are gone. `tests/e2e/form-state.spec.ts` goes from one member's edit page to another's without a reload and checks the fields | Done |
+| 20 | `config.alias` removed: `#lib/...` subpath imports everywhere (package.json `imports`, tsconfig `paths` for the type checker, and Vite's own `resolve.alias` so the client build resolves them too) | Done |
+| 21 | The build is clean: `pnpm check` runs svelte-check with `--fail-on-warnings`, and `pnpm build:check` (`scripts/build-check.mjs`) fails on any warning in the build log; both run in `scripts/test.sh check` and `all` | Done |
+
+**Polish pass: left out.** Nothing moved to OPEN-ITEMS: every item was fixed. Item 18 needed no change (the cards already linked).
 

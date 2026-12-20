@@ -1,5 +1,5 @@
-import { api } from '$lib/server/http';
-import { readLogo, type LogoStyle } from '$lib/server/services/branding';
+import { api } from '#lib/server/http';
+import { readLogo, type LogoStyle } from '#lib/server/services/branding';
 
 /** The church logo, for signed-in users. ?style=web (default), bw or print. */
 export const GET = api(async ({ locals, params, url }) => {

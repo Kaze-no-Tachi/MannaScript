@@ -1,6 +1,6 @@
 import { json } from '@sveltejs/kit';
-import { api } from '$lib/server/http';
-import { addPasskey, listPasskeys } from '$lib/server/passkeys';
+import { api } from '#lib/server/http';
+import { addPasskey, listPasskeys } from '#lib/server/passkeys';
 
 export const GET = api(async ({ locals }) => json(await listPasskeys(locals.actor)));
 /** { name, response } from the browser after registration options. */

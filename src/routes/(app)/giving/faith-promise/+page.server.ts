@@ -1,5 +1,5 @@
-import { requireAny } from '$lib/server/actor';
-import { faithPromiseReport } from '$lib/server/services/faithPromise';
+import { requireAny } from '#lib/server/actor';
+import { faithPromiseReport } from '#lib/server/services/faithPromise';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url }) => {

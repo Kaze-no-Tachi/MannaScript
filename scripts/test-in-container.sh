@@ -17,9 +17,13 @@ case "$group" in
 	unit) pnpm exec vitest run --project unit "$@" ;;
 	integration) pnpm exec vitest run --project integration "$@" ;;
 	e2e) run_e2e "$@" ;;
-	check) pnpm run check ;;
+	check)
+		pnpm run check
+		pnpm run build:check
+		;;
 	all)
 		pnpm run check
+		pnpm run build:check
 		pnpm exec vitest run
 		run_e2e
 		;;

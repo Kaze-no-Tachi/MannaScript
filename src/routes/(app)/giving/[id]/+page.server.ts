@@ -1,7 +1,7 @@
-import { can } from '$lib/server/actor';
-import { getUnit, listFunds } from '$lib/server/services/giving';
-import { unitStatements } from '$lib/server/services/statements';
-import { unitFaithPromise } from '$lib/server/services/faithPromise';
+import { can } from '#lib/server/actor';
+import { getUnit, listFunds } from '#lib/server/services/giving';
+import { unitStatements } from '#lib/server/services/statements';
+import { unitFaithPromise } from '#lib/server/services/faithPromise';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, params, url }) => {

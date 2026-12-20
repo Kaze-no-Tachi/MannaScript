@@ -9,11 +9,11 @@ import { and, desc, eq, inArray, isNull, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { db, schema, type Q } from '../db';
 import { audit } from '../audit';
-import { splitTagSearch, parseTagParam } from '$lib/tags';
+import { splitTagSearch, parseTagParam } from '#lib/tags';
 import { tagFilterSql, tagsFor } from './tags';
 import { classPersonIds, requireAny, requirePersonVisible, type Actor } from '../actor';
 import { baptismStatusSql, isoDate, optDate, optText, statusSql, today } from './common';
-import { OUTCOMES, SOURCES } from '$lib/visitation';
+import { OUTCOMES, SOURCES } from '#lib/visitation';
 import { assigneeNames, checkAssignee, myPersonId, myTeamIds, parseAssignee } from './workers';
 
 /** An assignee as forms send it: "person:<id>", "team:<id>", or empty for nobody. */

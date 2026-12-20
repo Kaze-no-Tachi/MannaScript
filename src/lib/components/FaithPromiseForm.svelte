@@ -1,8 +1,8 @@
 <script lang="ts">
 	/** Set or change a unit's faith promise for a year; 0 removes it. */
 	import Modal from './Modal.svelte';
-	import { call } from '$lib/api';
-	import { toCents } from '$lib/format';
+	import { call } from '#lib/api';
+	import { toCents } from '#lib/format';
 	type FP = { fundName: string; promisedCents: number; notes: string | null };
 	let { open = $bindable(false), unitId, unitName, year, current = null, onsaved }: { open?: boolean; unitId: string; unitName: string; year: number; current?: FP | null; onsaved?: () => void } = $props();
 	let error = $state('');

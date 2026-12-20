@@ -1,6 +1,6 @@
-import { can, requireAny } from '$lib/server/actor';
-import { birthdaysAndAnniversaries, clerkReport, listSavedLists } from '$lib/server/services/reports';
-import { fundReport } from '$lib/server/services/giving';
+import { can, requireAny } from '#lib/server/actor';
+import { birthdaysAndAnniversaries, clerkReport, listSavedLists } from '#lib/server/services/reports';
+import { fundReport } from '#lib/server/services/giving';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url }) => {

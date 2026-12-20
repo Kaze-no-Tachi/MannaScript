@@ -7,7 +7,7 @@
 	 */
 	import type { Snippet } from 'svelte';
 	import Icon from './Icon.svelte';
-	import type { IconName, Tint } from '$lib/icons';
+	import type { IconName, Tint } from '#lib/icons';
 	let {
 		title,
 		subtitle = '',

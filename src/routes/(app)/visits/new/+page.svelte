@@ -1,16 +1,17 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import { call, fieldError } from '$lib/api';
-	import { OUTCOMES, OUTCOME_LABEL, SOURCES, SOURCE_LABEL } from '$lib/visitation';
-	import { fmtDate } from '$lib/format';
-	import AssigneeSelect from '$lib/components/AssigneeSelect.svelte';
+	import { call, fieldError } from '#lib/api';
+	import { OUTCOMES, OUTCOME_LABEL, SOURCES, SOURCE_LABEL } from '#lib/visitation';
+	import { fmtDate } from '#lib/format';
+	import AssigneeSelect from '#lib/components/AssigneeSelect.svelte';
 
 	let { data } = $props();
 	const todayIso = (() => {
 		const d = new Date();
 		return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 	})();
-	let person = $state(data.person);
+	// The person this visit is for: the page's, until Change clears it to pick someone else.
+	let person = $derived(data.person);
 	let query = $state('');
 	let results = $state<{ id: string; firstName: string; lastName: string; preferredName: string | null; householdName?: string | null }[]>([]);
 	let outcomes = $state<string[]>([]);
@@ -82,9 +83,6 @@
 			saving = false;
 		}
 	}
-	$effect(() => {
-		person = data.person;
-	});
 </script>
 
 <svelte:head><title>Record a visit · MannaScript</title></svelte:head>

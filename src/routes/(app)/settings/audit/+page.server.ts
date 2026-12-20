@@ -1,4 +1,4 @@
-import { listAudit } from '$lib/server/audit';
+import { listAudit } from '#lib/server/audit';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url }) => {

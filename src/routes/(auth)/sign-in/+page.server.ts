@@ -1,10 +1,10 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { APIError } from 'better-auth/api';
-import { getAuth } from '$lib/server/auth';
-import { equalTimePasswordCheck, findUserByEmail, logSignIn, safeNext, signInBlocked } from '$lib/server/signin';
-import { getChurch } from '$lib/server/services/settings';
-import { logoDataUrl } from '$lib/server/services/branding';
-import { googleEnabled } from '$lib/server/google';
+import { getAuth } from '#lib/server/auth';
+import { equalTimePasswordCheck, findUserByEmail, logSignIn, safeNext, signInBlocked } from '#lib/server/signin';
+import { getChurch } from '#lib/server/services/settings';
+import { logoDataUrl } from '#lib/server/services/branding';
+import { googleEnabled } from '#lib/server/google';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url }) => {

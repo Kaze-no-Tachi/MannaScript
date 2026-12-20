@@ -1,9 +1,9 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { APIError } from 'better-auth/api';
 import { eq } from 'drizzle-orm';
-import { getAuth } from '$lib/server/auth';
-import { db, schema } from '$lib/server/db';
-import { logSignIn, safeNext, signInBlocked } from '$lib/server/signin';
+import { getAuth } from '#lib/server/auth';
+import { db, schema } from '#lib/server/db';
+import { logSignIn, safeNext, signInBlocked } from '#lib/server/signin';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url }) => {

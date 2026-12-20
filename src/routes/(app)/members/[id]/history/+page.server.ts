@@ -1,5 +1,5 @@
-import { listAudit } from '$lib/server/audit';
-import { getPerson } from '$lib/server/services/people';
+import { listAudit } from '#lib/server/audit';
+import { getPerson } from '#lib/server/services/people';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, params }) => {

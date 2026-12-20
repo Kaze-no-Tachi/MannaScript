@@ -1,5 +1,5 @@
-import { getBatch } from '$lib/server/services/batches';
-import { listFunds } from '$lib/server/services/giving';
+import { getBatch } from '#lib/server/services/batches';
+import { listFunds } from '#lib/server/services/giving';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, params }) => {

@@ -1,7 +1,7 @@
 <script lang="ts">
-	import Section from '$lib/components/Section.svelte';
-	import PrintVisitSheets from '$lib/components/PrintVisitSheets.svelte';
-	import { fmtDate } from '$lib/format';
+	import Section from '#lib/components/Section.svelte';
+	import PrintVisitSheets from '#lib/components/PrintVisitSheets.svelte';
+	import { fmtDate } from '#lib/format';
 	let { data } = $props();
 	type Row = (typeof data.overdue)[number];
 	const name = (p: Row) => `${p.preferredName ?? p.firstName} ${p.lastName}`;

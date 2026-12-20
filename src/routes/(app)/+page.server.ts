@@ -1,9 +1,9 @@
 import { redirect } from '@sveltejs/kit';
-import { twoFactorRisk } from '$lib/server/services/settings';
-import { can } from '$lib/server/actor';
-import { birthdaysAndAnniversaries, churchRoll, recentChanges } from '$lib/server/services/reports';
-import { listUnits } from '$lib/server/services/giving';
-import { followUpSummary } from '$lib/server/services/visits';
+import { twoFactorRisk } from '#lib/server/services/settings';
+import { can } from '#lib/server/actor';
+import { birthdaysAndAnniversaries, churchRoll, recentChanges } from '#lib/server/services/reports';
+import { listUnits } from '#lib/server/services/giving';
+import { followUpSummary } from '#lib/server/services/visits';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals }) => {

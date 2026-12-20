@@ -22,8 +22,8 @@ import { verifyPassword } from '../password';
 import { getAuth } from '../auth';
 import { isoDate, optText } from './common';
 import { unitForEnvelope } from './giving';
-import { hasGivingPermission } from '$lib/permissions';
-import { benefitStatus } from '$lib/givingRules';
+import { hasGivingPermission } from '#lib/permissions';
+import { benefitStatus } from '#lib/givingRules';
 
 type Batch = typeof schema.givingBatch.$inferSelect;
 

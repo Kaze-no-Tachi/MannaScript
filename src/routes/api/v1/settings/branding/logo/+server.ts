@@ -1,6 +1,6 @@
 import { json } from '@sveltejs/kit';
-import { api } from '$lib/server/http';
-import { removeLogo, uploadLogo } from '$lib/server/services/branding';
+import { api } from '#lib/server/http';
+import { removeLogo, uploadLogo } from '#lib/server/services/branding';
 
 /** Upload the church logo (multipart field "file"): PNG, JPG or a safe SVG, up to 2 MB. */
 export const POST = api(async ({ locals, request }) => {

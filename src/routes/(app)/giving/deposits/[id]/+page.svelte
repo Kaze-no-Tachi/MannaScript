@@ -1,15 +1,15 @@
 <script lang="ts">
 	import { goto, invalidateAll } from '$app/navigation';
-	import Section from '$lib/components/Section.svelte';
-	import Modal from '$lib/components/Modal.svelte';
-	import Icon from '$lib/components/Icon.svelte';
-	import { call } from '$lib/api';
-	import { fmtDate, fmtMoney, todayIso } from '$lib/format';
+	import Section from '#lib/components/Section.svelte';
+	import Modal from '#lib/components/Modal.svelte';
+	import Icon from '#lib/components/Icon.svelte';
+	import { call } from '#lib/api';
+	import { fmtDate, fmtMoney, todayIso } from '#lib/format';
 	let { data } = $props();
 	let d = $derived(data.deposit);
 	let error = $state('');
 	let marking = $state(false);
-	let note = $state(data.deposit.differenceNote ?? '');
+	let note = $derived(data.deposit.differenceNote ?? '');
 	const key = (i: { kind: string; id: string }) => `${i.kind}:${i.id}`;
 	async function act(fn: () => Promise<unknown>, done?: () => void) {
 		error = '';

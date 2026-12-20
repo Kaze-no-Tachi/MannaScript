@@ -7,7 +7,7 @@ import { requireAny, type Actor } from '../actor';
 import { config } from '../config';
 import { resolveMailConfig, sendMailDetailed } from '../mail';
 import { TWO_FACTOR_POLICIES, clearTwoFactorPolicyCache, getTwoFactorPolicy, twoFactorRequiredFor } from './securityPolicy';
-import { hasGivingPermission } from '$lib/permissions';
+import { hasGivingPermission } from '#lib/permissions';
 
 export const churchSettingsSchema = z.object({
 	name: z.string().trim().min(1).max(120),

@@ -1,6 +1,6 @@
-import { can, requireAny } from '$lib/server/actor';
-import { listVisitors, staleDays, visitationWorkers } from '$lib/server/services/visits';
-import { listTags } from '$lib/server/services/tags';
+import { can, requireAny } from '#lib/server/actor';
+import { listVisitors, staleDays, visitationWorkers } from '#lib/server/services/visits';
+import { listTags } from '#lib/server/services/tags';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url }) => {

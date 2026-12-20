@@ -5,10 +5,10 @@
 	 * church book until a leader approves it.
 	 */
 	import { invalidateAll } from '$app/navigation';
-	import { call } from '$lib/api';
-	import { fmtDate } from '$lib/format';
-	import { OUTCOMES, OUTCOME_LABEL } from '$lib/visitation';
-	import Modal from '$lib/components/Modal.svelte';
+	import { call } from '#lib/api';
+	import { fmtDate } from '#lib/format';
+	import { OUTCOMES, OUTCOME_LABEL } from '#lib/visitation';
+	import Modal from '#lib/components/Modal.svelte';
 
 	let { data } = $props();
 	type R = (typeof data.pending)[number];

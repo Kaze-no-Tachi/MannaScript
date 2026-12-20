@@ -1,6 +1,6 @@
 import { json } from '@sveltejs/kit';
-import { api } from '$lib/server/http';
-import { approveVisitReport } from '$lib/server/services/visitLinks';
+import { api } from '#lib/server/http';
+import { approveVisitReport } from '#lib/server/services/visitLinks';
 
 /** Body (optional): the leader's edits to the report before it is recorded. */
 export const POST = api(async ({ locals, params, request }) => {

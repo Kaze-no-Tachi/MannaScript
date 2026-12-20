@@ -10,7 +10,7 @@ import { MEMBERSHIP_EVENT_TYPES } from '../db/schema';
 import { audit } from '../audit';
 import { can, requireAny, requirePersonVisible, type Actor } from '../actor';
 import { optDate, optText, isoDate } from './common';
-import { EVENT_LABEL } from '$lib/churchbook';
+import { EVENT_LABEL } from '#lib/churchbook';
 
 // ---------------------------------------------------------------------------
 // Membership events

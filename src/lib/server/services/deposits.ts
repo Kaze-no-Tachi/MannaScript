@@ -15,7 +15,7 @@ import { db, schema, type Q } from '../db';
 import { audit } from '../audit';
 import { can, requireAny, type Actor } from '../actor';
 import { isoDate, optText, today } from './common';
-import { depositTotals } from '$lib/deposits';
+import { depositTotals } from '#lib/deposits';
 
 const BUILD = ['giving.batch', 'giving.entry', 'giving.edit'] as const;
 const VIEW = ['giving.batch', 'giving.entry', 'giving.view'] as const;

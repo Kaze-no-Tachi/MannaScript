@@ -5,7 +5,7 @@
 	 */
 	import { onMount } from 'svelte';
 	import { enhance } from '$app/forms';
-	import { OUTCOMES, OUTCOME_LABEL } from '$lib/visitation';
+	import { OUTCOMES, OUTCOME_LABEL } from '#lib/visitation';
 
 	let { data, form } = $props();
 	let open = $state<string | null>(null);

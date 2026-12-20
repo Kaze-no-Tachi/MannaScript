@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import { fmtMoney } from '$lib/format';
+	import { fmtMoney } from '#lib/format';
 	let { data } = $props();
 	let r = $derived(data.report);
 	const thisYear = new Date().getFullYear();

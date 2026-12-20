@@ -17,9 +17,9 @@ import { logoFiles } from './branding';
 import { clerkReport, directory } from './reports';
 import { depositData, getBatch } from './batches';
 import { unitMailing } from './giving';
-import { benefitStatus } from '$lib/givingRules';
+import { benefitStatus } from '#lib/givingRules';
 import { today } from './common';
-import { DISMISSED_TYPES, EVENT_LABEL, RECEIVED_TYPES } from '$lib/churchbook';
+import { DISMISSED_TYPES, EVENT_LABEL, RECEIVED_TYPES } from '#lib/churchbook';
 
 function longDate(d: string | Date) {
 	const dt = typeof d === 'string' ? new Date(d + 'T12:00:00Z') : d;
@@ -205,7 +205,7 @@ export async function depositPdf(actor: Actor | null, batchId: string) {
 export async function visitationSheetPdf(actor: Actor | null, input: unknown) {
 	const a = requireAny(actor, 'visitation.log');
 	const { visitationSheet } = await import('./visits');
-	const { OUTCOME_LABEL } = await import('$lib/visitation');
+	const { OUTCOME_LABEL } = await import('#lib/visitation');
 	const sheet = await visitationSheet(a, input);
 	const church = await getChurch();
 	const short = (d: string | null) => (d ? new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }) : '');

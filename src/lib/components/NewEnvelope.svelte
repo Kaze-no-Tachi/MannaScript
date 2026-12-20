@@ -1,7 +1,7 @@
 <script lang="ts">
 	/** Give a unit a new envelope number from a date. Gifts already recorded keep the number in use on their date. */
 	import Modal from './Modal.svelte';
-	import { call } from '$lib/api';
+	import { call } from '#lib/api';
 	let { open = $bindable(false), unitId, onsaved }: { open?: boolean; unitId: string; onsaved?: () => void } = $props();
 	let error = $state('');
 	async function save(e: SubmitEvent) {

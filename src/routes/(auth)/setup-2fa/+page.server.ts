@@ -1,9 +1,9 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { APIError } from 'better-auth/api';
 import QRCode from 'qrcode';
-import { getAuth } from '$lib/server/auth';
-import { audit } from '$lib/server/audit';
-import { db } from '$lib/server/db';
+import { getAuth } from '#lib/server/auth';
+import { audit } from '#lib/server/audit';
+import { db } from '#lib/server/db';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals }) => {

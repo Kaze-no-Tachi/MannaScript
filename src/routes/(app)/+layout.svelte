@@ -1,10 +1,10 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
-	import Wordmark from '$lib/components/Wordmark.svelte';
-	import ThemeSwitch from '$lib/components/ThemeSwitch.svelte';
-	import Icon from '$lib/components/Icon.svelte';
-	import { visibleNav, currentHref, isGroup, type NavLink, type NavGroup } from '$lib/nav';
+	import Wordmark from '#lib/components/Wordmark.svelte';
+	import ThemeSwitch from '#lib/components/ThemeSwitch.svelte';
+	import Icon from '#lib/components/Icon.svelte';
+	import { visibleNav, currentHref, isGroup, type NavLink, type NavGroup } from '#lib/nav';
 	let { data, children } = $props();
 	let nav = $derived(visibleNav(data.me.perms));
 	let current = $derived(currentHref(nav, page.url.pathname));

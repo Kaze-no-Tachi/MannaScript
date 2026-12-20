@@ -6,7 +6,7 @@
 	 */
 	import Modal from './Modal.svelte';
 	import StatusChip from './StatusChip.svelte';
-	import { call } from '$lib/api';
+	import { call } from '#lib/api';
 	import { goto } from '$app/navigation';
 
 	let { open = $bindable(false), householdId, householdName, onmoved }: { open?: boolean; householdId: string; householdName: string; onmoved?: () => void } = $props();

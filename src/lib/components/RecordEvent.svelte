@@ -1,5 +1,5 @@
 <script lang="ts">
-	import Icon from '$lib/components/Icon.svelte';
+	import Icon from '#lib/components/Icon.svelte';
 	/**
 	 * Record an event: one dialog for everything that happens to a person on a date. Saved and Baptized
 	 * (spiritual.edit), and the church book entries (people.edit). Received by experience and baptism also
@@ -7,9 +7,9 @@
 	 * server checks each record again.
 	 */
 	import Modal from './Modal.svelte';
-	import { call } from '$lib/api';
-	import { fmtDate } from '$lib/format';
-	import { EVENT_LABEL, RECEIVED_TYPES, DISMISSED_TYPES } from '$lib/churchbook';
+	import { call } from '#lib/api';
+	import { fmtDate } from '#lib/format';
+	import { EVENT_LABEL, RECEIVED_TYPES, DISMISSED_TYPES } from '#lib/churchbook';
 
 	/** 'spiritual' opens on Saved or Baptized; 'churchbook' shows only the church book entries. */
 	type Preselect = '' | 'spiritual' | 'churchbook' | 'saved' | 'baptized' | 'dismissed_letter' | (typeof RECEIVED_TYPES)[number];

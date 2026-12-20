@@ -1,4 +1,4 @@
-import type { Actor } from '$lib/server/actor';
+import type { Actor } from '#lib/server/actor';
 
 declare global {
 	namespace App {

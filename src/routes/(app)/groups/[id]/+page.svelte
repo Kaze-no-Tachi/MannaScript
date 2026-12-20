@@ -1,11 +1,11 @@
 <script lang="ts">
 	import { invalidateAll, goto } from '$app/navigation';
-	import Section from '$lib/components/Section.svelte';
-	import Modal from '$lib/components/Modal.svelte';
-	import Icon from '$lib/components/Icon.svelte';
-	import Avatar from '$lib/components/Avatar.svelte';
-	import { call } from '$lib/api';
-	import { fmtDate, todayIso } from '$lib/format';
+	import Section from '#lib/components/Section.svelte';
+	import Modal from '#lib/components/Modal.svelte';
+	import Icon from '#lib/components/Icon.svelte';
+	import Avatar from '#lib/components/Avatar.svelte';
+	import { call } from '#lib/api';
+	import { fmtDate, todayIso } from '#lib/format';
 	let { data } = $props();
 	let g = $derived(data.group);
 	let open = $state<'' | 'edit' | 'add'>('');

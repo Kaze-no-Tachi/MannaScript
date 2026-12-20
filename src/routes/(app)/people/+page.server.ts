@@ -1,6 +1,6 @@
 import { error } from '@sveltejs/kit';
-import { requireAny } from '$lib/server/actor';
-import { visibleGroup } from '$lib/nav';
+import { requireAny } from '#lib/server/actor';
+import { visibleGroup } from '#lib/nav';
 import type { PageServerLoad } from './$types';
 
 /** The landing page for the /people menu group. */

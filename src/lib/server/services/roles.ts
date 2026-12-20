@@ -13,7 +13,7 @@ import {
 	hasGivingPermission,
 	GIVING_IDLE_MINUTES,
 	type Permission
-} from '$lib/permissions';
+} from '#lib/permissions';
 
 const DESCRIPTIONS: Record<string, string> = {
 	administrator: 'Technical role: users, settings, backups. No giving or pastoral notes.',

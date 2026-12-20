@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { invalidateAll } from '$app/navigation';
-	import Modal from '$lib/components/Modal.svelte';
-	import { call } from '$lib/api';
+	import Modal from '#lib/components/Modal.svelte';
+	import { call } from '#lib/api';
 	let { data } = $props();
 	let open = $state(false);
 	let editing = $state<(typeof data.roles)[number] | null>(null);

@@ -1,7 +1,7 @@
-import { can, requireAny } from '$lib/server/actor';
-import { getChurch, getEmailSettings, getSecurity, twoFactorRisk } from '$lib/server/services/settings';
-import { getVisitationSettings } from '$lib/server/services/visits';
-import { getGivingSettings } from '$lib/server/services/batches';
+import { can, requireAny } from '#lib/server/actor';
+import { getChurch, getEmailSettings, getSecurity, twoFactorRisk } from '#lib/server/services/settings';
+import { getVisitationSettings } from '#lib/server/services/visits';
+import { getGivingSettings } from '#lib/server/services/batches';
 import type { PageServerLoad } from './$types';
 
 /** Church details: everything for admin.settings; the Giving section for giving.edit (the treasurer). */

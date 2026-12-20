@@ -1,5 +1,5 @@
-import { can, requireAny } from '$lib/server/actor';
-import { giftsOutsideOfferings } from '$lib/server/services/gifts';
+import { can, requireAny } from '#lib/server/actor';
+import { giftsOutsideOfferings } from '#lib/server/services/gifts';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url }) => {

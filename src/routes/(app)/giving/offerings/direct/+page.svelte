@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import { fmtDate, fmtMoney } from '$lib/format';
+	import { fmtDate, fmtMoney } from '#lib/format';
 	let { data } = $props();
 	let l = $derived(data.list);
 	const METHOD: Record<string, string> = { cash: 'Cash', check: 'Check', other: 'Other' };

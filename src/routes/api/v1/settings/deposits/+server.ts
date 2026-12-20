@@ -1,7 +1,7 @@
 import { json } from '@sveltejs/kit';
-import { api } from '$lib/server/http';
-import { requireAny } from '$lib/server/actor';
-import { depositAccounts, updateDepositAccounts } from '$lib/server/services/deposits';
+import { api } from '#lib/server/http';
+import { requireAny } from '#lib/server/actor';
+import { depositAccounts, updateDepositAccounts } from '#lib/server/services/deposits';
 
 /** The bank accounts deposits go to (free text). */
 export const GET = api(async ({ locals }) => {

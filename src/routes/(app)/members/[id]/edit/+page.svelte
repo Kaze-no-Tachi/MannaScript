@@ -1,11 +1,11 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import PersonForm from '$lib/components/PersonForm.svelte';
-	import Section from '$lib/components/Section.svelte';
-	import Avatar from '$lib/components/Avatar.svelte';
-	import { STATUS_LABEL } from '$lib/churchbook';
-	import { call } from '$lib/api';
-	import { readPersonForm } from '$lib/personForm';
+	import PersonForm from '#lib/components/PersonForm.svelte';
+	import Section from '#lib/components/Section.svelte';
+	import Avatar from '#lib/components/Avatar.svelte';
+	import { STATUS_LABEL } from '#lib/churchbook';
+	import { call } from '#lib/api';
+	import { readPersonForm } from '#lib/personForm';
 
 	let { data } = $props();
 	let error = $state('');

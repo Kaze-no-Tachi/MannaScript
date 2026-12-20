@@ -12,7 +12,7 @@ import { baptismNotRecorded } from './reports';
 import { pendingReportCount } from './visitLinks';
 import { getTwoFactorPolicy, twoFactorRequiredFor } from './securityPolicy';
 import { config } from '../config';
-import { hasGivingPermission } from '$lib/permissions';
+import { hasGivingPermission } from '#lib/permissions';
 
 export type NavCounts = Partial<Record<'visitors' | 'followUp' | 'spiritual' | 'offerings' | 'gifts' | 'users' | 'backups' | 'reports', number | '!'>>;
 

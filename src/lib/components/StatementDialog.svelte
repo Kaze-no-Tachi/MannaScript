@@ -1,13 +1,13 @@
 <script lang="ts">
-	import Icon from '$lib/components/Icon.svelte';
+	import Icon from '#lib/components/Icon.svelte';
 	/**
 	 * A statement for one giver, any time: a calendar year or a date range. Preview first, then Issue
 	 * (Treasurer). An issued statement can be downloaded and, when there is an address, emailed.
 	 */
 	import { untrack } from 'svelte';
 	import Modal from './Modal.svelte';
-	import { call } from '$lib/api';
-	import { fmtMoney } from '$lib/format';
+	import { call } from '#lib/api';
+	import { fmtMoney } from '#lib/format';
 	let { open = $bindable(false), unitId, unitName, onissued }: { open?: boolean; unitId: string; unitName: string; onissued?: () => void } = $props();
 
 	const now = new Date();

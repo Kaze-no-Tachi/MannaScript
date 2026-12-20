@@ -1,4 +1,4 @@
-import { importOptions } from '$lib/server/import/service';
+import { importOptions } from '#lib/server/import/service';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url }) => ({

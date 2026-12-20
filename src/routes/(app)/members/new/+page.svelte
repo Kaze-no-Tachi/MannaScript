@@ -1,8 +1,8 @@
 <script lang="ts">
-	import Section from '$lib/components/Section.svelte';
+	import Section from '#lib/components/Section.svelte';
 	import { goto } from '$app/navigation';
-	import PhotoCrop from '$lib/components/PhotoCrop.svelte';
-	import { call, fieldError } from '$lib/api';
+	import PhotoCrop from '#lib/components/PhotoCrop.svelte';
+	import { call, fieldError } from '#lib/api';
 
 	let { data } = $props();
 	const todayIso = (() => {
@@ -10,10 +10,10 @@
 		return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 	})();
 
-	let mode = $state<'existing' | 'new' | 'none'>(data.householdId ? 'existing' : 'new');
-	let householdId = $state(data.householdId);
+	let mode = $derived<'existing' | 'new' | 'none'>(data.householdId ? 'existing' : 'new');
+	let householdId = $derived(data.householdId);
 	let lastName = $state('');
-	let joining = $state(['visitor', 'attender', 'prospect', 'received_experience_baptism', 'received_letter', 'received_statement'].includes(data.joining) ? data.joining : '');
+	let joining = $derived(['visitor', 'attender', 'prospect', 'received_experience_baptism', 'received_letter', 'received_statement'].includes(data.joining) ? data.joining : '');
 	let receivedDate = $state(todayIso);
 	let baptismDate = $state('');
 	let otherAddress = $state(false);

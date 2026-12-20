@@ -1,7 +1,7 @@
 import { json } from '@sveltejs/kit';
 import { z } from 'zod';
-import { api, readJson } from '$lib/server/http';
-import { setLargeType, setTheme, THEMES } from '$lib/server/services/users';
+import { api, readJson } from '#lib/server/http';
+import { setLargeType, setTheme, THEMES } from '#lib/server/services/users';
 
 /** The signed-in user's display preferences: { largeType } or { theme }. One change per call. */
 export const PATCH = api(async (event) => {

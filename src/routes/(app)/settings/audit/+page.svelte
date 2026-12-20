@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import AuditTable from '$lib/components/AuditTable.svelte';
+	import AuditTable from '#lib/components/AuditTable.svelte';
 	let { data } = $props();
 	const kinds = ['', 'session', 'person', 'household', 'membership_event', 'spiritual_record', 'relationship', 'user', 'role', 'import:people', 'import:giving', 'export', 'backup', 'pdf', 'setting'];
 </script>

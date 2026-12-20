@@ -1,7 +1,7 @@
 import { json } from '@sveltejs/kit';
-import { api } from '$lib/server/http';
-import { requireAny } from '$lib/server/actor';
-import { setHouseholdPhoto } from '$lib/server/services/photos';
+import { api } from '#lib/server/http';
+import { requireAny } from '#lib/server/actor';
+import { setHouseholdPhoto } from '#lib/server/services/photos';
 
 export const POST = api(async ({ locals, params, request }) => {
 	requireAny(locals.actor, 'people.edit');

@@ -1,7 +1,7 @@
 <script lang="ts">
 	/** A menu group's landing page: each of its pages with one line, so the top level is never a dead end. */
 	import Icon from './Icon.svelte';
-	import type { NavGroup } from '$lib/nav';
+	import type { NavGroup } from '#lib/nav';
 	let { group }: { group: NavGroup } = $props();
 </script>
 

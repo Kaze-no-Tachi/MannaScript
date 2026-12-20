@@ -1,14 +1,14 @@
 <script lang="ts">
-	import Icon from '$lib/components/Icon.svelte';
+	import Icon from '#lib/components/Icon.svelte';
 	import { goto, invalidateAll } from '$app/navigation';
 	import { page } from '$app/state';
-	import Avatar from '$lib/components/Avatar.svelte';
-	import StatusChip from '$lib/components/StatusChip.svelte';
-	import Modal from '$lib/components/Modal.svelte';
-	import { EVENT_SHORT } from '$lib/churchbook';
-	import { fmtDate, householdShort, monthName } from '$lib/format';
-	import { call } from '$lib/api';
-	import TagBar from '$lib/components/TagBar.svelte';
+	import Avatar from '#lib/components/Avatar.svelte';
+	import StatusChip from '#lib/components/StatusChip.svelte';
+	import Modal from '#lib/components/Modal.svelte';
+	import { EVENT_SHORT } from '#lib/churchbook';
+	import { fmtDate, householdShort, monthName } from '#lib/format';
+	import { call } from '#lib/api';
+	import TagBar from '#lib/components/TagBar.svelte';
 	let selected = $state<string[]>([]);
 
 	let { data } = $props();

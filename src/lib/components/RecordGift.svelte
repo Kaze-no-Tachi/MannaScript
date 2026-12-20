@@ -1,12 +1,12 @@
 <script lang="ts">
-	import Icon from '$lib/components/Icon.svelte';
+	import Icon from '#lib/components/Icon.svelte';
 	/**
 	 * Record a gift: one gift outside any offering (a check in the mail, cash handed over mid-week).
 	 * Saved one at a time; the form stays open for the next one. Treasurer only (giving.entry).
 	 */
 	import Modal from './Modal.svelte';
-	import { call, fieldError } from '$lib/api';
-	import { fmtMoney, toCents, todayIso } from '$lib/format';
+	import { call, fieldError } from '#lib/api';
+	import { fmtMoney, toCents, todayIso } from '#lib/format';
 
 	type Giver = { id: string; name: string; envelopeNumber: string | null };
 	let { open = $bindable(false), giver = null, onsaved }: { open?: boolean; giver?: Giver | null; onsaved?: () => void } = $props();

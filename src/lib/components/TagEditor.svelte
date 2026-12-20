@@ -5,13 +5,13 @@
 	 */
 	import { invalidateAll } from '$app/navigation';
 	import Section from './Section.svelte';
-	import { call } from '$lib/api';
+	import { call } from '#lib/api';
 	let { kind, id, tags, canEdit }: { kind: 'person' | 'household'; id: string; tags: { id: string; name: string }[]; canEdit: boolean } = $props();
 	let value = $state('');
 	let known = $state<{ id: string; name: string }[]>([]);
 	let error = $state('');
-	const base = kind === 'person' ? `/api/v1/people/${id}/tags` : `/api/v1/households/${id}/tags`;
-	const listId = `tag-options-${kind}`;
+	const base = $derived(kind === 'person' ? `/api/v1/people/${id}/tags` : `/api/v1/households/${id}/tags`);
+	const listId = $derived(`tag-options-${kind}`);
 	async function loadKnown() {
 		if (!known.length) known = await call('GET', '/api/v1/tags');
 	}

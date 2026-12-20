@@ -1,7 +1,7 @@
 <script lang="ts">
 	/** Administrators on a public install where each account decides on two-factor: explain the risk, offer the switch. */
 	import { invalidateAll } from '$app/navigation';
-	import { call } from '$lib/api';
+	import { call } from '#lib/api';
 	import Icon from './Icon.svelte';
 	let busy = $state(false);
 	let err = $state('');

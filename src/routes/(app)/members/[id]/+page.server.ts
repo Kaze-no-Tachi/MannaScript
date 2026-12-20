@@ -1,11 +1,11 @@
-import { can } from '$lib/server/actor';
-import { getPerson } from '$lib/server/services/people';
-import { listPastoralNotes } from '$lib/server/services/churchbook';
-import { listCustomFields } from '$lib/server/services/customFields';
-import { listVisits } from '$lib/server/services/visits';
-import { personGroups } from '$lib/server/services/groups';
-import { tagsFor } from '$lib/server/services/tags';
-import { givingForPerson } from '$lib/server/services/givingPanel';
+import { can } from '#lib/server/actor';
+import { getPerson } from '#lib/server/services/people';
+import { listPastoralNotes } from '#lib/server/services/churchbook';
+import { listCustomFields } from '#lib/server/services/customFields';
+import { listVisits } from '#lib/server/services/visits';
+import { personGroups } from '#lib/server/services/groups';
+import { tagsFor } from '#lib/server/services/tags';
+import { givingForPerson } from '#lib/server/services/givingPanel';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, params }) => {

@@ -4,9 +4,9 @@
  */
 import { fail } from '@sveltejs/kit';
 import { ZodError } from 'zod';
-import { openVisitLink, submitLinkReport } from '$lib/server/services/visitLinks';
-import { linkMiss } from '$lib/server/linkLimit';
-import { OUTCOMES } from '$lib/visitation';
+import { openVisitLink, submitLinkReport } from '#lib/server/services/visitLinks';
+import { linkMiss } from '#lib/server/linkLimit';
+import { OUTCOMES } from '#lib/visitation';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ params, locals }) => {

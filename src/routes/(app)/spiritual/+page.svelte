@@ -1,11 +1,11 @@
 <script lang="ts">
-	import Section from '$lib/components/Section.svelte';
+	import Section from '#lib/components/Section.svelte';
 	import { goto } from '$app/navigation';
-	import StatusChip from '$lib/components/StatusChip.svelte';
-	import { fmtDate } from '$lib/format';
+	import StatusChip from '#lib/components/StatusChip.svelte';
+	import { fmtDate } from '#lib/format';
 	import { invalidateAll } from '$app/navigation';
-	import RecordEvent from '$lib/components/RecordEvent.svelte';
-	import DeleteSpiritual from '$lib/components/DeleteSpiritual.svelte';
+	import RecordEvent from '#lib/components/RecordEvent.svelte';
+	import DeleteSpiritual from '#lib/components/DeleteSpiritual.svelte';
 	let { data } = $props();
 	type Row = (typeof data.records)[number];
 	let editing = $state<Row | null>(null);

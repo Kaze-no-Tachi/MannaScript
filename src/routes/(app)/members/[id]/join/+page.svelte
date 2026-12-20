@@ -1,14 +1,14 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import { call, fieldError } from '$lib/api';
-	import { fmtDate } from '$lib/format';
+	import { call, fieldError } from '#lib/api';
+	import { fmtDate } from '#lib/format';
 	let { data } = $props();
-	const p = data.person;
+	const p = $derived(data.person);
 	const todayIso = (() => {
 		const d = new Date();
 		return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 	})();
-	let joining = $state(data.canBaptize ? 'received_experience_baptism' : 'received_letter');
+	let joining = $derived(data.canBaptize ? 'received_experience_baptism' : 'received_letter');
 	let receivedDate = $state(todayIso);
 	let error = $state('');
 	let err: unknown = $state(null);

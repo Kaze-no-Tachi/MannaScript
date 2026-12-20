@@ -1,22 +1,22 @@
 <script lang="ts">
-	import PrintVisitSheets from '$lib/components/PrintVisitSheets.svelte';
-	import Icon from '$lib/components/Icon.svelte';
+	import PrintVisitSheets from '#lib/components/PrintVisitSheets.svelte';
+	import Icon from '#lib/components/Icon.svelte';
 	import { invalidateAll } from '$app/navigation';
 	import { page } from '$app/state';
-	import Avatar from '$lib/components/Avatar.svelte';
-	import StatusChip from '$lib/components/StatusChip.svelte';
-	import Modal from '$lib/components/Modal.svelte';
-	import PhotoCrop from '$lib/components/PhotoCrop.svelte';
-	import { EVENT_LABEL, ROLE_LABEL, STATUS_LABEL } from '$lib/churchbook';
-	import { fmtDate, fmtDateTime } from '$lib/format';
-	import { call } from '$lib/api';
-	import { OUTCOME_LABEL, SOURCE_LABEL } from '$lib/visitation';
-	import GivingPanel from '$lib/components/GivingPanel.svelte';
-	import Section from '$lib/components/Section.svelte';
-	import RecordEvent from '$lib/components/RecordEvent.svelte';
-	import DeleteSpiritual from '$lib/components/DeleteSpiritual.svelte';
-	import HouseholdPicker, { type HouseholdChoice } from '$lib/components/HouseholdPicker.svelte';
-	import TagEditor from '$lib/components/TagEditor.svelte';
+	import Avatar from '#lib/components/Avatar.svelte';
+	import StatusChip from '#lib/components/StatusChip.svelte';
+	import Modal from '#lib/components/Modal.svelte';
+	import PhotoCrop from '#lib/components/PhotoCrop.svelte';
+	import { EVENT_LABEL, ROLE_LABEL, STATUS_LABEL } from '#lib/churchbook';
+	import { fmtDate, fmtDateTime } from '#lib/format';
+	import { call } from '#lib/api';
+	import { OUTCOME_LABEL, SOURCE_LABEL } from '#lib/visitation';
+	import GivingPanel from '#lib/components/GivingPanel.svelte';
+	import Section from '#lib/components/Section.svelte';
+	import RecordEvent from '#lib/components/RecordEvent.svelte';
+	import DeleteSpiritual from '#lib/components/DeleteSpiritual.svelte';
+	import HouseholdPicker, { type HouseholdChoice } from '#lib/components/HouseholdPicker.svelte';
+	import TagEditor from '#lib/components/TagEditor.svelte';
 
 	let { data } = $props();
 	let p = $derived(data.person);
@@ -372,7 +372,6 @@
 	.photo-btn { border: 0; padding: 0; background: none; cursor: pointer; border-radius: 1.5rem; }
 	.recact { display: flex; gap: .75rem; margin: 4px 0 10px; }
 	.choicegrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: .5rem; }
-	.divider { border-top: 1px solid var(--ln); margin: 16px 0 12px; }
 	.ev { display: flex; gap: 14px; }
 	.rail { display: flex; flex-direction: column; align-items: center; }
 	.dot { width: 12px; height: 12px; border-radius: 50%; margin-top: 4px; background: var(--mu); }

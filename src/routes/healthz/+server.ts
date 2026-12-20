@@ -1,5 +1,5 @@
 import { json } from '@sveltejs/kit';
-import { health, healthLimited } from '$lib/server/health';
+import { health, healthLimited } from '#lib/server/health';
 import type { RequestHandler } from './$types';
 
 /** Health check for Docker and outside uptime monitors. No sign-in; no church or person data. */

@@ -1,6 +1,6 @@
 import { json } from '@sveltejs/kit';
-import { api } from '$lib/server/http';
-import { requireSignedIn } from '$lib/server/actor';
+import { api } from '#lib/server/http';
+import { requireSignedIn } from '#lib/server/actor';
 
 export const GET = api(async ({ locals }) => {
 	const a = requireSignedIn(locals.actor);

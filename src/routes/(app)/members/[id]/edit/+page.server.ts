@@ -1,7 +1,7 @@
-import { requireAny } from '$lib/server/actor';
-import { getPerson } from '$lib/server/services/people';
-import { listCustomFields } from '$lib/server/services/customFields';
-import { EVENT_LABEL } from '$lib/churchbook';
+import { requireAny } from '#lib/server/actor';
+import { getPerson } from '#lib/server/services/people';
+import { listCustomFields } from '#lib/server/services/customFields';
+import { EVENT_LABEL } from '#lib/churchbook';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, params }) => {

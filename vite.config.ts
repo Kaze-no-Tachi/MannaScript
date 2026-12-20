@@ -1,13 +1,12 @@
 import { sveltekit } from '@sveltejs/kit/vite';
 import adapter from '@sveltejs/adapter-node';
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
 	plugins: [
 		sveltekit({
 			adapter: adapter({ out: 'build' }),
-			// SvelteKit 3 replaced $lib with #lib; this keeps the familiar $lib import path.
-			alias: { $lib: 'src/lib' },
 			// Same-origin checks on form posts. The REST API is cookie-authenticated too,
 			// so cross-site POSTs are refused for both.
 			csrf: { trustedOrigins: [] },
@@ -32,6 +31,9 @@ export default defineConfig({
 			}
 		})
 	],
+	// #lib is a subpath import (package.json "imports"; tsconfig "paths" for the type checker). Vite's own
+	// resolver is told too, so client, server and test builds all find it the same way.
+	resolve: { alias: [{ find: /^#lib(?=\/|$)/, replacement: fileURLToPath(new URL('./src/lib', import.meta.url)) }] },
 	server: { fs: { allow: ['fonts', 'templates', 'brand'] } },
 	test: {
 		projects: [

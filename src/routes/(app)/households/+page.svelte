@@ -1,14 +1,22 @@
 <script lang="ts">
-	import TagBar from '$lib/components/TagBar.svelte';
-	import { householdShort } from '$lib/format';
+	import { untrack } from 'svelte';
+	import TagBar from '#lib/components/TagBar.svelte';
+	import { householdShort } from '#lib/format';
 	let selected = $state<string[]>([]);
 	import { goto } from '$app/navigation';
-	import Modal from '$lib/components/Modal.svelte';
-	import HouseholdFields from '$lib/components/HouseholdFields.svelte';
-	import { call, formObject } from '$lib/api';
+	import Modal from '#lib/components/Modal.svelte';
+	import HouseholdFields from '#lib/components/HouseholdFields.svelte';
+	import { call, formObject } from '#lib/api';
 	let { data } = $props();
-	let q = $state(data.q);
-	let open = $state(data.openNew);
+	let q = $state(untrack(() => data.q ?? ''));
+	// Back, Forward or Clear all change the search in the address: show it, unless someone is typing in the box.
+	$effect.pre(() => {
+		const v = data.q ?? '';
+		untrack(() => {
+			if (document.activeElement?.id !== 'hq') q = v;
+		});
+	});
+	let open = $derived(data.openNew);
 	let error = $state('');
 	async function create(e: SubmitEvent) {
 		e.preventDefault();

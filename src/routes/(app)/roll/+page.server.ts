@@ -1,5 +1,5 @@
-import { churchRoll } from '$lib/server/services/reports';
-import { today } from '$lib/server/services/common';
+import { churchRoll } from '#lib/server/services/reports';
+import { today } from '#lib/server/services/common';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url }) => {

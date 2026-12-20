@@ -1,7 +1,7 @@
 import { error } from '@sveltejs/kit';
 import { ZodError } from 'zod';
-import { requireAny } from '$lib/server/actor';
-import { visitationSheet, visitationWorkers } from '$lib/server/services/visits';
+import { requireAny } from '#lib/server/actor';
+import { visitationSheet, visitationWorkers } from '#lib/server/services/visits';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url }) => {

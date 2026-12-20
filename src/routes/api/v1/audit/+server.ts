@@ -1,6 +1,6 @@
 import { json } from '@sveltejs/kit';
-import { api } from '$lib/server/http';
-import { listAudit } from '$lib/server/audit';
+import { api } from '#lib/server/http';
+import { listAudit } from '#lib/server/audit';
 
 export const GET = api(async ({ locals, url }) => {
 	const n = (k: string) => (url.searchParams.get(k) ? Number(url.searchParams.get(k)) : undefined);

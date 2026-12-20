@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { goto, invalidateAll } from '$app/navigation';
-	import { fmtDate } from '$lib/format';
-	import Modal from '$lib/components/Modal.svelte';
-	import { call } from '$lib/api';
+	import { fmtDate } from '#lib/format';
+	import Modal from '#lib/components/Modal.svelte';
+	import { call } from '#lib/api';
 	let { data } = $props();
 	let open = $state(false);
 	let editing = $state<(typeof data.users)[number] | null>(null);

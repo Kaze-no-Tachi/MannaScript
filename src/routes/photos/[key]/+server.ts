@@ -1,5 +1,5 @@
 import { isHttpError } from '@sveltejs/kit';
-import { readPhoto } from '$lib/server/services/photos';
+import { readPhoto } from '#lib/server/services/photos';
 import type { RequestHandler } from './$types';
 
 /** Photos are only served here, to signed-in users who may see the person or household. */

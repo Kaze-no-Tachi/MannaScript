@@ -1,8 +1,8 @@
-import { can, peopleScope } from '$lib/server/actor';
-import { listPeople } from '$lib/server/services/people';
-import { getSavedList, listSavedLists } from '$lib/server/services/reports';
-import { listCustomFields } from '$lib/server/services/customFields';
-import { listTags } from '$lib/server/services/tags';
+import { can, peopleScope } from '#lib/server/actor';
+import { listPeople } from '#lib/server/services/people';
+import { getSavedList, listSavedLists } from '#lib/server/services/reports';
+import { listCustomFields } from '#lib/server/services/customFields';
+import { listTags } from '#lib/server/services/tags';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url }) => {

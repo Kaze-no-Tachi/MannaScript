@@ -1,5 +1,5 @@
 <script lang="ts">
-	import Wordmark from '$lib/components/Wordmark.svelte';
+	import Wordmark from '#lib/components/Wordmark.svelte';
 	let { children } = $props();
 </script>
 

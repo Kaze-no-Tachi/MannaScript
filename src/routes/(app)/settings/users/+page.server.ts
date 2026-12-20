@@ -1,5 +1,5 @@
-import { listRoles } from '$lib/server/services/roles';
-import { listUsers } from '$lib/server/services/users';
+import { listRoles } from '#lib/server/services/roles';
+import { listUsers } from '#lib/server/services/users';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url }) => {

@@ -1,8 +1,8 @@
 import { json } from '@sveltejs/kit';
 import { z } from 'zod';
-import { api, readJson } from '$lib/server/http';
-import { requireAny } from '$lib/server/actor';
-import { restoreBackup } from '$lib/server/services/backup';
+import { api, readJson } from '#lib/server/http';
+import { requireAny } from '#lib/server/actor';
+import { restoreBackup } from '#lib/server/services/backup';
 
 /** Body: { confirm: "<backup name>" } so a restore is never one stray click. */
 export const POST = api(async (event) => {

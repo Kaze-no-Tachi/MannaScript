@@ -1,7 +1,7 @@
-import { api } from '$lib/server/http';
-import { pdfResponse } from '$lib/server/pdfResponse';
-import { visitSheetsPdf } from '$lib/server/services/pdf';
-import { linkForPrint } from '$lib/server/services/visitLinks';
+import { api } from '#lib/server/http';
+import { pdfResponse } from '#lib/server/pdfResponse';
+import { visitSheetsPdf } from '#lib/server/services/pdf';
+import { linkForPrint } from '#lib/server/services/visitLinks';
 
 /**
  * Visit sheets PDF. ?people=id,id (in that order) or ?sheet=1&team=&zip= (the visitation night sheet's

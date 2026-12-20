@@ -1,8 +1,8 @@
 import { error } from '@sveltejs/kit';
-import { can, requireAny } from '$lib/server/actor';
-import { getPerson } from '$lib/server/services/people';
-import { baptismHere } from '$lib/server/services/addPerson';
-import { db } from '$lib/server/db';
+import { can, requireAny } from '#lib/server/actor';
+import { getPerson } from '#lib/server/services/people';
+import { baptismHere } from '#lib/server/services/addPerson';
+import { db } from '#lib/server/db';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, params }) => {
