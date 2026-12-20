@@ -22,7 +22,7 @@
 	let saveOpen = $state(false);
 	let saveError = $state('');
 	let current = $derived((data.filters.status as string) ?? 'roll');
-	let moreOpen = $derived(Boolean(data.filters.gender || data.filters.birthdayMonth || data.filters.ageMin || data.filters.ageMax || data.filters.receivedFrom || data.filters.receivedTo || data.filters.needsBaptism || data.filters.customKey || data.filters.householdRole));
+	let moreOpen = $derived(Boolean(data.filters.gender || data.filters.birthdayMonth || data.filters.ageMin || data.filters.ageMax || data.filters.receivedFrom || data.filters.receivedTo || data.filters.customKey || data.filters.householdRole));
 
 	function go(patch: Record<string, string | undefined>) {
 		const u = new URL(page.url.href);
@@ -39,7 +39,7 @@
 	function applyMore(e: SubmitEvent) {
 		e.preventDefault();
 		const f = Object.fromEntries(new FormData(e.currentTarget as HTMLFormElement)) as Record<string, string>;
-		go({ ...f, needsBaptism: f.needsBaptism ? 'true' : undefined });
+		go(f);
 	}
 	async function saveList(e: SubmitEvent) {
 		e.preventDefault();
@@ -136,9 +136,6 @@
 					<div class="field"><label for="f-ck">Custom field</label><select id="f-ck" name="customKey" value={data.filters.customKey ?? ''}><option value="">None</option>{#each data.customFields as f}<option value={f.key}>{f.label}</option>{/each}</select></div>
 					<div class="field"><label for="f-cv">Custom field value</label><input id="f-cv" name="customValue" value={data.filters.customValue ?? ''} /></div>
 				{/if}
-				{#if data.canSpiritual}
-					<label class="checkbox"><input type="checkbox" name="needsBaptism" checked={Boolean(data.filters.needsBaptism)} /> Needs baptism here</label>
-				{/if}
 				<div class="row"><button class="btn primary" type="submit">Apply filters</button><a class="btn" href="/members">Clear</a></div>
 			</form>
 		</details>
@@ -174,7 +171,7 @@
 						{#if data.canSpiritual}
 							<td>
 								{#if 'baptized' in p}
-									{#if p.baptized === 'yes'}Yes{:else if p.baptized === 'yes_elsewhere'}Yes (elsewhere){:else if p.baptized === 'needs'}<span class="chip warn">Needs baptism</span>{:else}<span class="muted">Unknown</span>{/if}
+									{#if p.baptized === 'yes'}Yes{:else if p.baptized === 'yes_elsewhere'}Yes (elsewhere){:else}<span class="muted">Not recorded</span>{/if}
 								{/if}
 							</td>
 						{/if}

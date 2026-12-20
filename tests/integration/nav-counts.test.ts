@@ -23,13 +23,17 @@ describe('menu badges', () => {
 		expect(html).toMatch(/need a visit/);
 	});
 
-	it('show needs-baptism to spiritual.view only, and nothing to roles that cannot act', async () => {
+	it('show Baptism not recorded to spiritual.view only, and nothing to roles that cannot act', async () => {
 		const m = await makePerson();
-		await addEvent(m.id, 'received_statement', '2020-02-02'); // a member with no baptism on file
-		const clerk = await (await (await as('clerk', true)).fetch('/', { headers: { accept: 'text/html' } })).text();
-		const card = clerk.match(/Needs baptism here<\/div><div class="v">(\d+)/)?.[1];
-		expect(Number(badges(clerk)['Spiritual records'] ?? 0)).toBeGreaterThan(0);
-		if (card) expect(badges(clerk)['Spiritual records']).toBe(card);
+		await addEvent(m.id, 'received_experience_baptism', '2020-02-02'); // received by experience and baptism, no baptism on file
+		const clerkClient = await as('clerk', true);
+		const clerk = await (await clerkClient.fetch('/', { headers: { accept: 'text/html' } })).text();
+		expect(clerk).not.toMatch(/Needs baptism/);
+		const listed = await (await clerkClient.fetch('/spiritual', { headers: { accept: 'text/html' } })).text();
+		const onList = [...listed.split('Recorded in')[0].matchAll(/href="\/members\/([0-9a-f-]{36})#spiritual"/g)].length;
+		expect(onList).toBeGreaterThan(0);
+		expect(badges(clerk)['Spiritual records']).toBe(String(onList));
+		expect(clerk).toMatch(/baptism not recorded/);
 		const treasurer = await (await (await as('treasurer', true)).fetch('/', { headers: { accept: 'text/html' } })).text();
 		expect(badges(treasurer)['Spiritual records']).toBeUndefined();
 		const teacher = await (await (await as('teacher', true)).fetch('/', { headers: { accept: 'text/html' } })).text();

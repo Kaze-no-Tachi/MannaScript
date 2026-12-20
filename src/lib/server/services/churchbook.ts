@@ -116,19 +116,8 @@ export const spiritualSchema = z.object({
 	place: optText(200),
 	byWhom: optText(200),
 	elsewhere: z.boolean().optional(),
-	/** Baptism elsewhere only: accepted, or needs baptism here. Defaults to accepted when received by letter. */
-	accepted: z.boolean().nullable().optional(),
 	notes: optText(2000)
 });
-
-/** A baptism at another church is accepted by default when the person was received by letter (a church of like faith). */
-export async function defaultAccepted(q: Q, personId: string) {
-	const [r] = await q
-		.select({ id: schema.membershipEvent.id })
-		.from(schema.membershipEvent)
-		.where(and(eq(schema.membershipEvent.personId, personId), eq(schema.membershipEvent.type, 'received_letter'), isNull(schema.membershipEvent.deletedAt)));
-	return Boolean(r);
-}
 
 export async function listSpiritualForPerson(actor: Actor | null, personId: string) {
 	requireAny(actor, 'spiritual.view');
@@ -145,10 +134,9 @@ export async function createSpiritual(actor: Actor | null, personId: string, inp
 	return db.transaction(async (tx) => {
 		await requireLivePerson(tx, personId);
 		const elsewhere = data.type === 'baptism' ? Boolean(data.elsewhere) : false;
-		const accepted = elsewhere ? (data.accepted ?? (await defaultAccepted(tx, personId))) : null;
 		const [row] = await tx
 			.insert(schema.spiritualRecord)
-			.values({ ...data, elsewhere, accepted, personId })
+			.values({ ...data, elsewhere, personId })
 			.returning();
 		await audit(tx, a, { action: 'create', entity: 'spiritual_record', entityId: row.id, after: row, meta: { personId } });
 		return row;
@@ -162,9 +150,7 @@ export async function updateSpiritual(actor: Actor | null, id: string, input: un
 		const [before] = await tx.select().from(schema.spiritualRecord).where(and(eq(schema.spiritualRecord.id, id), isNull(schema.spiritualRecord.deletedAt)));
 		if (!before) error(404, 'Record not found.');
 		const patch: Record<string, unknown> = { ...data };
-		const elsewhere = data.elsewhere ?? before.elsewhere;
-		if (before.type !== 'baptism' || !elsewhere) patch.accepted = null;
-		else if (data.accepted === undefined && before.accepted === null) patch.accepted = await defaultAccepted(tx, before.personId);
+		if (before.type !== 'baptism') patch.elsewhere = false;
 		const [after] = await tx.update(schema.spiritualRecord).set({ ...patch, updatedAt: new Date() }).where(eq(schema.spiritualRecord.id, id)).returning();
 		await audit(tx, a, { action: 'update', entity: 'spiritual_record', entityId: id, before, after, meta: { personId: before.personId } });
 		return after;
@@ -270,9 +256,8 @@ export const recordEventSchema = z.object({
 	/** Saved: the place (service, visitation, home). Baptized elsewhere: the church. */
 	place: optText(200),
 	byWhom: optText(200),
-	/** Baptized: at another church, and whether that baptism is accepted. */
+	/** Baptized: at another church (its name in place). */
 	elsewhere: z.boolean().optional(),
-	accepted: z.boolean().nullable().optional(),
 	/** Church book entries. */
 	church: optText(200),
 	businessMeetingDate: optDate,
@@ -280,7 +265,7 @@ export const recordEventSchema = z.object({
 	baptism: stepSchema.nullable().optional(),
 	salvation: stepSchema.nullable().optional(),
 	/** Received by letter or statement: an optional baptism at another church. */
-	baptismElsewhere: z.object({ church: optText(200), accepted: z.boolean() }).nullable().optional()
+	baptismElsewhere: z.object({ church: optText(200) }).nullable().optional()
 });
 
 /** What the dialog needs to know about the person before it opens. */
@@ -305,7 +290,7 @@ export async function eventContext(actor: Actor | null, personId: string) {
  * baptism also writes the baptism (and, if given, the salvation) in the same transaction, one audit row
  * each. Every record checks its own permission: spiritual records need spiritual.edit, church book
  * entries need people.edit. Without spiritual.edit the church book entry still saves and the baptism is
- * left for the clerk; the person then shows on the needs-baptism list.
+ * left for the clerk; the person then shows on the "Baptism not recorded" list.
  */
 export async function recordEvent(actor: Actor | null, personId: string, input: unknown) {
 	const a = requireAny(actor, 'people.edit', 'spiritual.edit');
@@ -339,8 +324,7 @@ export async function recordEvent(actor: Actor | null, personId: string, input: 
 		if (d.kind === 'baptized') {
 			const elsewhere = Boolean(d.elsewhere);
 			if (!elsewhere && baptismHereOnFile) error(409, `Already baptized here${baptismHereOnFile.eventDate ? ` on ${fmt(baptismHereOnFile.eventDate)}` : ''}.`);
-			const accepted = elsewhere ? (d.accepted ?? (await defaultAccepted(tx, personId))) : null;
-			out.baptism = await writeSpiritual({ personId, type: 'baptism', eventDate: d.eventDate, place: elsewhere ? d.place : (d.place ?? (await churchName())), byWhom: d.byWhom, notes: d.notes, elsewhere, accepted });
+			out.baptism = await writeSpiritual({ personId, type: 'baptism', eventDate: d.eventDate, place: elsewhere ? d.place : (d.place ?? (await churchName())), byWhom: d.byWhom, notes: d.notes, elsewhere });
 			return out;
 		}
 
@@ -364,7 +348,7 @@ export async function recordEvent(actor: Actor | null, personId: string, input: 
 			}
 		}
 		if ((d.kind === 'received_letter' || d.kind === 'received_statement') && d.baptismElsewhere && spiritualOk && !existing.some((r) => r.type === 'baptism')) {
-			out.baptism = await writeSpiritual({ personId, type: 'baptism', place: d.baptismElsewhere.church, elsewhere: true, accepted: d.baptismElsewhere.accepted });
+			out.baptism = await writeSpiritual({ personId, type: 'baptism', place: d.baptismElsewhere.church, elsewhere: true });
 		}
 		return out;
 	});

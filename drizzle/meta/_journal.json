@@ -120,6 +120,13 @@
       "when": 1797617075588,
       "tag": "0016_google_passkeys",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1797730850560,
+      "tag": "0017_no_rebaptism",
+      "breakpoints": true
     }
   ]
 }

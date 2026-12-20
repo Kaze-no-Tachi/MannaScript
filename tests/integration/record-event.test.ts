@@ -3,7 +3,7 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import { as, base, ROLES } from '../helpers/session';
 import { Client } from '../helpers/client';
 import { auditSince, maxAuditId, q } from '../helpers/db';
-import { addEvent, fake, makePerson } from '../helpers/fixtures';
+import { addEvent, fake, makePerson, notRecorded } from '../helpers/fixtures';
 import { builtinPermissions } from '../../src/lib/permissions';
 import pg from 'pg';
 
@@ -41,7 +41,7 @@ beforeAll(async () => {
 
 const rows = async (personId: string) => ({
 	events: (await q(`select type from membership_event where person_id = $1 and deleted_at is null`, [personId])).map((r) => r.type),
-	spiritual: (await q(`select type, elsewhere, accepted from spiritual_record where person_id = $1 and deleted_at is null order by type`, [personId]))
+	spiritual: (await q(`select type, elsewhere from spiritual_record where person_id = $1 and deleted_at is null order by type`, [personId]))
 });
 
 describe('Record an event', () => {
@@ -104,23 +104,22 @@ describe('Record an event', () => {
 		expect(ctx.salvation).toBeNull(); // no spiritual.view: nothing about salvation reaches them
 	});
 
-	it('saves the entry for a people.edit-only user, leaves the baptism for the clerk, and lists them as needing baptism', async () => {
+	it('saves the entry for a people.edit-only user, leaves the baptism for the clerk, and lists them under Baptism not recorded', async () => {
 		const p = await makePerson();
 		const r = await peopleOnly.post(`/api/v1/people/${p.id}/events`, { kind: 'received_experience_baptism', eventDate: '2026-04-05', baptism: { eventDate: '2026-04-05' }, salvation: { eventDate: '2026-03-01' } });
 		expect(r.status, JSON.stringify(r.body)).toBe(201);
 		expect(r.body.baptismPending).toBe(true);
 		expect(await rows(p.id)).toEqual({ events: ['received_experience_baptism'], spiritual: [] });
-		const list = (await (await as('clerk')).get('/api/v1/reports/needs-baptism')).body;
-		expect(JSON.stringify(list)).toContain(p.id);
+		expect(await notRecorded()).toContain(p.id);
 	});
 
-	it('records a letter member baptized elsewhere who needs baptism here, and lists them', async () => {
+	it('records a letter member baptized at another church as a plain baptism with that church name', async () => {
 		const p = await makePerson();
-		const r = await (await as('clerk')).post(`/api/v1/people/${p.id}/events`, { kind: 'received_letter', eventDate: '2026-05-03', church: 'Example Community Church', baptismElsewhere: { church: 'Example Community Church', accepted: false } });
+		const r = await (await as('clerk')).post(`/api/v1/people/${p.id}/events`, { kind: 'received_letter', eventDate: '2026-05-03', church: 'Example Community Church', baptismElsewhere: { church: 'Example Community Church' } });
 		expect(r.status, JSON.stringify(r.body)).toBe(201);
-		expect((await rows(p.id)).spiritual).toEqual([{ type: 'baptism', elsewhere: true, accepted: false }]);
-		const list = (await (await as('clerk')).get('/api/v1/reports/needs-baptism')).body;
-		expect(JSON.stringify(list)).toContain(p.id);
+		expect((await rows(p.id)).spiritual).toEqual([{ type: 'baptism', elsewhere: true }]);
+		expect(r.body.baptism.place).toBe('Example Community Church');
+		expect(await notRecorded()).not.toContain(p.id);
 	});
 
 	it('still respects the church book timeline', async () => {

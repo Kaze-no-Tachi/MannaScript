@@ -23,9 +23,7 @@
 	let error = $state('');
 	let busy = $state(false);
 	let elsewhere = $state(false);
-	let accepted = $state(true);
 	let letterBaptism = $state(false);
-	let letterAccepted = $state(true);
 	let pending = $state('');
 
 	$effect(() => {
@@ -85,18 +83,18 @@
 		const s = (k: string) => String(fd.get(k) ?? '');
 		const body: Record<string, unknown> = { kind, eventDate: s('date'), notes: s('notes') };
 		if (kind === 'saved') Object.assign(body, { place: s('place'), byWhom: s('byWhom') });
-		if (kind === 'baptized') Object.assign(body, { elsewhere, accepted: elsewhere ? accepted : null, place: elsewhere ? s('church') : '', byWhom: s('byWhom') });
+		if (kind === 'baptized') Object.assign(body, { elsewhere, place: elsewhere ? s('church') : '', byWhom: s('byWhom') });
 		if (isMembership) Object.assign(body, { church: s('church'), businessMeetingDate: s('meeting') });
 		if (kind === 'received_experience_baptism' && ctx?.can.spiritual) {
 			body.baptism = { eventDate: s('bDate'), byWhom: s('bBy') };
 			if (!ctx.salvation) body.salvation = { eventDate: s('sDate'), byWhom: s('sBy') };
 		}
-		if ((kind === 'received_letter' || kind === 'received_statement') && letterBaptism) body.baptismElsewhere = { church: s('lbChurch'), accepted: letterAccepted };
+		if ((kind === 'received_letter' || kind === 'received_statement') && letterBaptism) body.baptismElsewhere = { church: s('lbChurch') };
 		busy = true;
 		try {
 			const r = await call<Result>('POST', `/api/v1/people/${personId}/events`, body);
 			onsaved?.(r);
-			if (r.baptismPending) pending = 'Saved. The baptism still needs to be recorded by someone who keeps spiritual records; until then they are on the needs-baptism list.';
+			if (r.baptismPending) pending = 'Saved. The baptism still needs to be recorded by someone who keeps spiritual records; until then they show under "Baptism not recorded".';
 			else open = false;
 		} catch (err) {
 			error = (err as Error).message;
@@ -181,13 +179,6 @@
 				{#if !elsewhere && ctx.baptismHere}<p class="alert warn">Already baptized here{ctx.baptismHere.date ? ` on ${fmtDate(ctx.baptismHere.date)}` : ''}. That record is in Spiritual records.</p>{/if}
 				{#if elsewhere}
 					<div class="field wide"><label for="re-church">Which church</label><input id="re-church" name="church" placeholder="for example Calvary Baptist Church, Henderson, KY" /></div>
-					<fieldset>
-						<legend>Is this baptism accepted?</legend>
-						<div class="choicegrid">
-							<label class="choice"><input type="radio" name="acc" checked={accepted} onchange={() => (accepted = true)} /> Accepted (a church of like faith)</label>
-							<label class="choice"><input type="radio" name="acc" checked={!accepted} onchange={() => (accepted = false)} /> Needs baptism here</label>
-						</div>
-					</fieldset>
 				{/if}
 				<div class="field"><label for="re-bby">Baptized by</label><input id="re-bby" name="byWhom" /></div>
 			{:else if isMembership && isLetter}
@@ -222,7 +213,7 @@
 						</details>
 					{/if}
 				{:else}
-					<p class="alert info">The baptism needs to be recorded by someone who keeps spiritual records. Until then, {personName} shows on the needs-baptism list.</p>
+					<p class="alert info">The baptism needs to be recorded by someone who keeps spiritual records. Until then, {personName} shows under "Baptism not recorded".</p>
 				{/if}
 			{/if}
 
@@ -230,10 +221,6 @@
 				<label class="checkbox"><input type="checkbox" bind:checked={letterBaptism} /> Baptized at another church (optional)</label>
 				{#if letterBaptism}
 					<div class="field wide"><label for="re-lbchurch">Which church</label><input id="re-lbchurch" name="lbChurch" /></div>
-					<div class="choicegrid">
-						<label class="choice"><input type="radio" name="lbacc" checked={letterAccepted} onchange={() => (letterAccepted = true)} /> Accepted (a church of like faith)</label>
-						<label class="choice"><input type="radio" name="lbacc" checked={!letterAccepted} onchange={() => (letterAccepted = false)} /> Needs baptism here</label>
-					</div>
 				{/if}
 			{/if}
 

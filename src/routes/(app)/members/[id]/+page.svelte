@@ -257,12 +257,12 @@
 					<div class="rec">
 						<p class="lbl">Baptism</p>
 						{#each baptisms as b}
-							<div class="big">{fmtDate(b.eventDate, 'Date not known')}{#if b.elsewhere && !b.accepted}{' '}<span class="chip warn">Needs baptism here</span>{/if}</div>
+							<div class="big">{fmtDate(b.eventDate, 'Date not known')}</div>
 							{#if b.place}<div>{b.place}</div>{/if}
 							{#if b.byWhom}<div class="small muted">Baptized by {b.byWhom}</div>{/if}
 							{#if data.can.spiritualEdit}<div class="recact"><button class="linkbtn small" type="button" onclick={() => editSpiritual(b)} aria-label="Edit baptism">Edit</button><button class="linkbtn small" type="button" onclick={() => (deleteId = b.id)} aria-label="Delete baptism">Delete</button></div>{/if}
 							{#if b.elsewhere}
-								<div class="small muted">At another church{b.accepted ? ', accepted' : ', not accepted'}{#if data.can.spiritualEdit}{' · '}<button class="linkbtn small" type="button" onclick={() => act(() => call('PATCH', `/api/v1/spiritual-records/${b.id}`, { accepted: !b.accepted }))}>{b.accepted ? 'Needs baptism here' : 'Accept this baptism'}</button>{/if}</div>
+								<div class="small muted">At another church</div>
 							{/if}
 						{:else}<div class="muted">Not recorded</div>{/each}
 					</div>

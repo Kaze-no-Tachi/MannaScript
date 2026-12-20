@@ -57,7 +57,6 @@ export const listFiltersSchema = z.object({
 	receivedFrom: isoDate.optional(),
 	receivedTo: isoDate.optional(),
 	householdRole: z.enum(['head', 'spouse', 'child', 'other']).optional(),
-	needsBaptism: z.preprocess((v) => v === true || v === 'true' || v === 'on', z.boolean()).optional(),
 	customKey: z.string().max(60).optional(),
 	customValue: z.string().max(200).optional(),
 	/** Tag names, comma separated, and whether a row needs all of them or any one. */
@@ -136,10 +135,6 @@ export async function listPeople(actor: Actor | null, input: unknown = {}) {
 	if (f.receivedFrom || f.receivedTo) {
 		where.push(sql`exists (select 1 from membership_event e where e.person_id = p.id and e.deleted_at is null and e.type like 'received_%'
 			${f.receivedFrom ? sql`and e.event_date >= ${f.receivedFrom}` : sql``} ${f.receivedTo ? sql`and e.event_date <= ${f.receivedTo}` : sql``})`);
-	}
-	if (f.needsBaptism) {
-		requireAny(a, 'spiritual.view');
-		where.push(sql`${baptismStatusSql()} = 'needs'`);
 	}
 	if (f.customKey && f.customValue !== undefined) where.push(sql`p.custom ->> ${f.customKey} = ${f.customValue}`);
 

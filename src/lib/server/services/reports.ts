@@ -174,22 +174,25 @@ export async function directory(actor: Actor | null, opts: { includeVisitors?: b
 // Spiritual lists
 // ---------------------------------------------------------------------------
 
-/** Who needs scriptural baptism here: the same rule as the members list chip (baptismStatusSql). */
-export async function needsBaptism(actor: Actor | null) {
+/**
+ * Baptism not recorded: members received by experience and baptism who have no baptism record at all.
+ * Missing data for the clerk to fill in, not a question of rebaptism (there is none).
+ */
+export async function baptismNotRecorded(actor: Actor | null) {
 	requireAny(actor, 'spiritual.view');
-	const rows = await db.execute<{ id: string; first_name: string; last_name: string; preferred_name: string | null; status: string; elsewhere_church: string | null; saved_date: string | null }>(sql`
+	const rows = await db.execute<{ id: string; first_name: string; last_name: string; preferred_name: string | null; status: string; received_date: string }>(sql`
 		select p.id, p.first_name, p.last_name, p.preferred_name, ${statusSql()} as status,
-			(select s.place from spiritual_record s where s.person_id = p.id and s.deleted_at is null and s.type = 'baptism' and s.elsewhere and not coalesce(s.accepted, false) order by s.event_date desc nulls last limit 1) as elsewhere_church,
-			(select s.event_date from spiritual_record s where s.person_id = p.id and s.deleted_at is null and s.type = 'salvation' order by s.event_date desc nulls last limit 1) as saved_date
+			(select max(e.event_date) from membership_event e where e.person_id = p.id and e.deleted_at is null and e.type = 'received_experience_baptism') as received_date
 		from person p
-		where p.deleted_at is null and ${statusSql()} not in ('former_member', 'deceased') and ${baptismStatusSql()} = 'needs'
+		where p.deleted_at is null and ${statusSql()} in ('member', 'non_resident_member')
+			and exists (select 1 from membership_event e where e.person_id = p.id and e.deleted_at is null and e.type = 'received_experience_baptism')
+			and ${baptismStatusSql()} = 'none'
 		order by p.last_name, p.first_name`);
 	return rows.rows.map((r) => ({
 		id: r.id,
 		name: `${r.preferred_name ?? r.first_name} ${r.last_name}`,
 		status: r.status,
-		baptizedElsewhere: r.elsewhere_church,
-		savedDate: r.saved_date
+		receivedDate: r.received_date
 	}));
 }
 
@@ -224,7 +227,6 @@ export async function listSavedLists(actor: Actor | null) {
 export async function createSavedList(actor: Actor | null, input: unknown) {
 	const a = requireAny(actor, 'people.view');
 	const data = savedListSchema.parse(input);
-	if (data.filters.needsBaptism) requireAny(a, 'spiritual.view');
 	return db.transaction(async (tx) => {
 		const [row] = await tx.insert(schema.savedList).values({ ...data, ownerUserId: a.userId }).returning();
 		await audit(tx, a, { action: 'create', entity: 'saved_list', entityId: row.id, after: row });

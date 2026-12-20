@@ -36,7 +36,7 @@ Tests: CRUD, move keeps history, relationships show inverse labels, custom field
 
 ## M6. Membership and spiritual records
 
-Received and dismissed events with the church book wording, business meeting date, church roll as of any date, salvation and baptism records, "needs baptism here" list, pastoral notes (Pastor only).
+Received and dismissed events with the church book wording, business meeting date, church roll as of any date, salvation and baptism records, "Baptism not recorded" list (originally "needs baptism here"; see DECISIONS, December 2026), pastoral notes (Pastor only).
 
 Tests: church roll across join, dismiss and restore sequences; event order validation.
 

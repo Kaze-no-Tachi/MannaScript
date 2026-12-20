@@ -34,3 +34,10 @@ export async function enrollInClassTaughtBy(personId: string, teacherUserId: str
 	await q(`insert into group_member (group_id, person_id, role) values ($1, $2, 'member')`, [c.id, personId]);
 	return c.id as string;
 }
+
+/** Who is on the "Baptism not recorded" list on the Spiritual records page. */
+export async function notRecorded(role: 'clerk' | 'deacon' = 'clerk') {
+	const html = await (await (await as(role)).fetch('/spiritual', { headers: { accept: 'text/html' } })).text();
+	const section = html.split('Recorded in')[0];
+	return [...section.matchAll(/href="\/members\/([0-9a-f-]{36})#spiritual"/g)].map((m) => m[1]);
+}

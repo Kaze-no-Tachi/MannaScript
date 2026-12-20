@@ -8,7 +8,7 @@ import { db } from '../db';
 import { can, canAny, type Actor } from '../actor';
 import { followUpSummary } from './visits';
 import { undepositedGiftCount } from './deposits';
-import { needsBaptism } from './reports';
+import { baptismNotRecorded } from './reports';
 import { getTwoFactorPolicy, twoFactorRequiredFor } from './securityPolicy';
 import { config } from '../config';
 import { hasGivingPermission } from '$lib/permissions';
@@ -56,7 +56,7 @@ export async function navCounts(a: Actor): Promise<NavCounts> {
 		counts.visitors = f.stale;
 		if (f.mine) counts.followUp = f.mine.overdue;
 	}
-	if (can(a, 'spiritual.view')) counts.spiritual = (await needsBaptism(a)).length;
+	if (can(a, 'spiritual.view')) counts.spiritual = (await baptismNotRecorded(a)).length;
 	if (canAny(a, 'giving.batch', 'giving.entry')) counts.offerings = await staleOfferings(a);
 	if (canAny(a, 'giving.batch', 'giving.entry')) counts.gifts = await undepositedGiftCount();
 	if (can(a, 'admin.users')) counts.users = await usersNeedingTwoFactor();

@@ -300,7 +300,7 @@ export async function listVisitors(actor: Actor | null, input: unknown = {}): Pr
 	if (f.filter === 'not_contacted') where.push(sql`not exists (select 1 from visit v where v.deleted_at is null and ${visitsOf})`);
 	if (f.filter === 'overdue') where.push(sql`p.follow_up_due < current_date`);
 	if (f.filter === 'saved') {
-		where.push(sql`exists (select 1 from spiritual_record s where s.person_id = p.id and s.deleted_at is null and s.type = 'salvation') and ${baptismStatusSql()} = 'needs'`);
+		where.push(sql`exists (select 1 from spiritual_record s where s.person_id = p.id and s.deleted_at is null and s.type = 'salvation') and ${baptismStatusSql()} = 'none'`);
 	}
 	if (f.filter === 'stale') {
 		const days = f.days ?? (await staleDays());
@@ -315,7 +315,7 @@ export async function listVisitors(actor: Actor | null, input: unknown = {}): Pr
 			${statusSql()} as status,
 			(select count(*)::int from visit v where v.deleted_at is null and ${visitsOf}) as times,
 			lv.visit_date as last_date, lv.outcomes as last_outcomes,
-			(exists (select 1 from spiritual_record s where s.person_id = p.id and s.deleted_at is null and s.type = 'salvation') and ${baptismStatusSql()} = 'needs') as saved_not_baptized
+			(exists (select 1 from spiritual_record s where s.person_id = p.id and s.deleted_at is null and s.type = 'salvation') and ${baptismStatusSql()} = 'none') as saved_not_baptized
 		from person p
 		left join household h on h.id = p.household_id
 		left join "user" u on u.id = p.follow_up_user_id

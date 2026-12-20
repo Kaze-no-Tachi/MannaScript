@@ -14,17 +14,17 @@
 </script>
 
 <svelte:head><title>Spiritual records · MannaScript</title></svelte:head>
-<div class="page-head"><h1>Spiritual records</h1><p>Salvations and baptisms, and who still needs scriptural baptism here.</p></div>
+<div class="page-head"><h1>Spiritual records</h1><p>Salvations and baptisms, and members whose baptism is not recorded.</p></div>
 
-<Section title="Needs baptism here" icon="water" tint="gd">
-	<p class="small muted" style="margin: -8px 0 12px">Members and anyone saved who have no baptism here, and baptisms at another church that were not accepted.</p>
+<Section title="Baptism not recorded" icon="water" tint="gd">
+	<p class="small muted" style="margin: -8px 0 12px">Members received by experience and baptism who have no baptism record. Record the baptism from their page.</p>
 	<div class="table-wrap">
 		<table class="t">
-			<thead><tr><th scope="col">Name</th><th scope="col">Status</th><th scope="col">Saved</th><th scope="col">Baptized elsewhere (not accepted)</th></tr></thead>
+			<thead><tr><th scope="col">Name</th><th scope="col">Status</th><th scope="col">Received</th></tr></thead>
 			<tbody>
-				{#each data.needs as n (n.id)}
-					<tr><th scope="row"><a href="/members/{n.id}" style="text-decoration: none">{n.name}</a></th><td><StatusChip status={n.status} /></td><td>{fmtDate(n.savedDate)}</td><td>{n.baptizedElsewhere ?? ''}</td></tr>
-				{:else}<tr><td colspan="4" class="muted">Nobody on this list.</td></tr>{/each}
+				{#each data.notRecorded as n (n.id)}
+					<tr><th scope="row"><a href="/members/{n.id}#spiritual" style="text-decoration: none">{n.name}</a></th><td><StatusChip status={n.status} /></td><td>{fmtDate(n.receivedDate)}</td></tr>
+				{:else}<tr><td colspan="3" class="muted">Nobody on this list.</td></tr>{/each}
 			</tbody>
 		</table>
 	</div>

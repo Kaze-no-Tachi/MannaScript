@@ -106,7 +106,7 @@ Restyle screenshots (light and dark, 1440px and 390px) are in `docs/screenshots/
 | 1 | Grouped menu (People, Church book, Visitation, Giving, Settings) that folds, remembers folds on the device, keeps the current group open, collapses one-link groups, and has landing pages; same tree in the phone menu | Done |
 | 2 | One Settings: My account, Church details, Users, Roles and permissions, Custom fields, Import, Backups, Audit history under /settings; every old /admin and /import address redirects permanently | Done |
 | 3 | Lucide icons throughout (menu, section tiles, verb buttons, controls), listed in BRAND.md | Done |
-| 4 | To-do badges (stale visitors, my overdue follow-ups, needs baptism, open offerings over two days, users without required two-factor, off-site backup trouble), cached 60 seconds per user and cleared when the user saves | Done |
+| 4 | To-do badges (stale visitors, my overdue follow-ups, needs baptism (now Baptism not recorded), open offerings over two days, users without required two-factor, off-site backup trouble), cached 60 seconds per user and cleared when the user saves | Done |
 
 Sidebar screenshots per role, light and dark: `docs/screenshots/navigation/`.
 
@@ -160,3 +160,4 @@ Not done here, to do by hand:
 | # | Part | Status |
 | --- | --- | --- |
 | 1 | Edit and Delete on each salvation and baptism row (member page and Spiritual records list) for spiritual.edit; Edit reopens the Record an event dialog prefilled; Delete names the record ("Delete Caleb Demoford's baptism, March 3, 1985?"), says when a Saved visit or a received by experience and baptism entry points at it, deletes only the record, clears the visit's link (audited), and keeps the whole record in the audit row | Done |
+| 2 | No rebaptism: the accepted / needs baptism here choice removed from Record an event (Baptized and the letter or statement baptism elsewhere), the API, imports and seed; the Needs baptism report and `/api/v1/reports/needs-baptism`, its dashboard card, the Members filter and chip removed; migration 0017 drops `spiritual_record.accepted` (records keep their church name); the badge is now "Baptism not recorded" (members received by experience and baptism with no baptism record), listed on Spiritual records. The add-person form, join page and visitor cards had no such choice. | Done |

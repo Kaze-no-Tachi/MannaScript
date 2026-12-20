@@ -51,7 +51,7 @@ export const NAV_TREE: NavEntry[] = [
 		blurb: 'The roll and spiritual records',
 		links: [
 			{ href: '/roll', label: 'Church roll', icon: 'list', any: ['people.view'], blurb: 'Who is on the roll on any date' },
-			{ href: '/spiritual', label: 'Spiritual records', icon: 'water', any: ['spiritual.view'], blurb: 'Salvations and baptisms, and who needs baptism here', count: 'spiritual', countText: 'need baptism here' }
+			{ href: '/spiritual', label: 'Spiritual records', icon: 'water', any: ['spiritual.view'], blurb: 'Salvations and baptisms, and members whose baptism is not recorded', count: 'spiritual', countText: 'baptism not recorded' }
 		]
 	},
 	{

@@ -77,20 +77,16 @@ export function defined<T extends Record<string, unknown>>(patch: T): Partial<T>
 }
 
 /**
- * Baptism status for person alias `p`, the one rule behind the members list chip, the
- * "needs baptism here" list and its filter:
+ * Baptism status for person alias `p`, behind the members list column. A person is baptized or not;
+ * there is no rebaptism, and a baptism at another church is just a baptism with that church's name.
  * - yes: baptized at this church
- * - yes_elsewhere: baptized at another church, accepted (a church of like faith)
- * - needs: baptized elsewhere and not accepted, or no baptism for a member or anyone saved
- * - unknown: a non-member with no salvation or baptism recorded
+ * - yes_elsewhere: baptized at another church
+ * - none: no baptism recorded
  */
 export function baptismStatusSql() {
 	const bap = (cond: SQL) => sql`exists (select 1 from spiritual_record s where s.person_id = p.id and s.deleted_at is null and s.type = 'baptism' and ${cond})`;
 	return sql`(case
 		when ${bap(sql`not s.elsewhere`)} then 'yes'
-		when ${bap(sql`s.elsewhere and coalesce(s.accepted, false)`)} then 'yes_elsewhere'
-		when ${bap(sql`s.elsewhere`)} then 'needs'
-		when ${statusSql()} in ('member', 'non_resident_member')
-			or exists (select 1 from spiritual_record s where s.person_id = p.id and s.deleted_at is null and s.type = 'salvation') then 'needs'
-		else 'unknown' end)`;
+		when ${bap(sql`s.elsewhere`)} then 'yes_elsewhere'
+		else 'none' end)`;
 }

@@ -139,7 +139,6 @@ const ROUTES: Entry[] = [
 	{ method: 'GET', route: '/api/v1/directory', path: () => '/api/v1/directory', any: ['people.view', 'people.class'] },
 	{ method: 'GET', route: '/api/v1/reports/clerk', path: () => '/api/v1/reports/clerk?year=2026', any: peopleView },
 	{ method: 'GET', route: '/api/v1/reports/birthdays', path: () => '/api/v1/reports/birthdays?month=4', any: peopleView },
-	{ method: 'GET', route: '/api/v1/reports/needs-baptism', path: () => '/api/v1/reports/needs-baptism', any: ['spiritual.view'] },
 	{ method: 'GET', route: '/api/v1/reports/funds', path: () => '/api/v1/reports/funds?year=2026', any: givingView },
 	{ method: 'GET', route: '/api/v1/lists', path: () => '/api/v1/lists', any: peopleView },
 	{ method: 'POST', route: '/api/v1/lists', path: () => '/api/v1/lists', any: peopleView, body: {} },

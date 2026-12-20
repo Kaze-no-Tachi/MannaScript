@@ -125,7 +125,7 @@ The person is the center of the system. Membership, salvation and baptism are da
 **Spiritual records**
 
 - Salvation: date, place (service, visitation, home), who led them to the Lord, notes. Recorded for anyone, including visitors who never join.
-- Baptism: date, church, who baptized them. Baptism at another church is recorded but flagged so the clerk can see who needs scriptural baptism here.
+- Baptism: date, church (this church or the name of another), who baptized them, notes. A person is baptized or not: there is no rebaptism, and a baptism at another church is just a baptism record with that church's name. Spiritual records lists members received by experience and baptism whose baptism is not recorded (missing data for the clerk).
 
 **Lists and reports**
 

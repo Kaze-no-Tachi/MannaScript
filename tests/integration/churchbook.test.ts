@@ -65,19 +65,16 @@ describe('church roll', () => {
 });
 
 describe('spiritual records', () => {
-	it('records salvation for a non-member and flags baptism elsewhere', async () => {
+	it('records salvation for a non-member and a baptism at another church with its name', async () => {
 		const p = await makePerson({ nonMemberStatus: 'visitor' });
 		const clerk = await as('clerk');
 		const s = await clerk.post(`/api/v1/people/${p.id}/spiritual-records`, { type: 'salvation', eventDate: '2026-10-18', place: 'Sunday evening service', byWhom: 'Bro. Example' });
 		expect(s.status).toBe(201);
-		let need = await clerk.get('/api/v1/reports/needs-baptism');
-		expect(need.body.map((x: any) => x.id)).toContain(p.id);
-		await clerk.post(`/api/v1/people/${p.id}/spiritual-records`, { type: 'baptism', eventDate: '2026-11-01', place: 'Calvary Baptist Church, Sampleville', elsewhere: true });
-		need = await clerk.get('/api/v1/reports/needs-baptism');
-		expect(need.body.find((x: any) => x.id === p.id).baptizedElsewhere).toMatch(/Calvary/);
-		await clerk.post(`/api/v1/people/${p.id}/spiritual-records`, { type: 'baptism', eventDate: '2026-11-15' });
-		need = await clerk.get('/api/v1/reports/needs-baptism');
-		expect(need.body.map((x: any) => x.id)).not.toContain(p.id);
+		const b = await clerk.post(`/api/v1/people/${p.id}/spiritual-records`, { type: 'baptism', eventDate: '2026-11-01', place: 'Calvary Baptist Church, Sampleville', elsewhere: true });
+		expect(b.status).toBe(201);
+		expect(b.body).toMatchObject({ type: 'baptism', elsewhere: true, place: 'Calvary Baptist Church, Sampleville' });
+		const list = (await clerk.get(`/api/v1/people/${p.id}/spiritual-records`)).body;
+		expect(list.map((r: any) => r.type).sort()).toEqual(['baptism', 'salvation']);
 	});
 
 	it('hides spiritual records from roles without that permission', async () => {

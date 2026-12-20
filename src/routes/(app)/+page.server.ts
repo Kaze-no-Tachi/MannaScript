@@ -1,6 +1,6 @@
 import { twoFactorRisk } from '$lib/server/services/settings';
 import { can } from '$lib/server/actor';
-import { birthdaysAndAnniversaries, churchRoll, needsBaptism, recentChanges } from '$lib/server/services/reports';
+import { birthdaysAndAnniversaries, churchRoll, recentChanges } from '$lib/server/services/reports';
 import { listUnits } from '$lib/server/services/giving';
 import { followUpSummary } from '$lib/server/services/visits';
 import type { PageServerLoad } from './$types';
@@ -18,7 +18,6 @@ export const load: PageServerLoad = async ({ locals }) => {
 		twoFactorRisk: await twoFactorRisk(a),
 		roll: people ? (await churchRoll(a)).count : null,
 		bulletin: people ? await birthdaysAndAnniversaries(a, month) : null,
-		needsBaptism: can(a, 'spiritual.view') ? (await needsBaptism(a)).length : null,
 		recent: people ? await recentChanges(a) : [],
 		followUp: people ? await followUpSummary(a) : null,
 		giving,
