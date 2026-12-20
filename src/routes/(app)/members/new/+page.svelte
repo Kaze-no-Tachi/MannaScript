@@ -12,7 +12,7 @@
 
 	let mode = $derived<'existing' | 'new' | 'none'>(data.householdId ? 'existing' : 'new');
 	let householdId = $derived(data.householdId);
-	let lastName = $state('');
+	let lastName = $derived(data.last);
 	let joining = $derived(['visitor', 'attender', 'prospect', 'received_experience_baptism', 'received_letter', 'received_statement'].includes(data.joining) ? data.joining : '');
 	let receivedDate = $state(todayIso);
 	let baptismDate = $state('');
@@ -94,7 +94,7 @@
 	<Section title="Name and contact" icon="person" tint="nv">
 		<div class="form-stack">
 			<div class="form-grid">
-				<div class="field"><label for="first">First name</label><input id="first" name="firstName" required autocomplete="off" aria-describedby="first-err" aria-invalid={fieldError(err, 'firstName') ? 'true' : undefined} /><span class="err" id="first-err">{fieldError(err, 'firstName')}</span></div>
+				<div class="field"><label for="first">First name</label><input id="first" name="firstName" required autocomplete="off" value={data.first} aria-describedby="first-err" aria-invalid={fieldError(err, 'firstName') ? 'true' : undefined} /><span class="err" id="first-err">{fieldError(err, 'firstName')}</span></div>
 				<div class="field"><label for="last">Last name</label><input id="last" name="lastName" required autocomplete="off" bind:value={lastName} aria-describedby="last-err" aria-invalid={fieldError(err, 'lastName') ? 'true' : undefined} /><span class="err" id="last-err">{fieldError(err, 'lastName')}</span></div>
 			</div>
 			<div class="field"><label for="pref">Goes by</label><input id="pref" name="preferredName" /></div>

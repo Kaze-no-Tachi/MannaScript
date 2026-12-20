@@ -85,6 +85,7 @@ const ROUTES: Entry[] = [
 	{ method: 'GET', route: '/api/v1/audit', path: () => '/api/v1/audit', any: ['audit.view'] },
 
 	{ method: 'GET', route: '/api/v1/people', path: () => '/api/v1/people', any: ['people.view', 'people.class', 'people.names'] },
+	{ method: 'GET', route: '/api/v1/search', path: () => '/api/v1/search?q=zz', any: ['people.view'] },
 	{ method: 'POST', route: '/api/v1/people', path: () => '/api/v1/people', any: peopleEdit, body: {} },
 	{ method: 'POST', route: '/api/v1/people/add', path: () => '/api/v1/people/add', any: peopleEdit, body: {} },
 	{ method: 'GET', route: '/api/v1/people/[id]', path: (f) => `/api/v1/people/${f.person}`, any: ['people.view', 'people.class'], scoped: true },

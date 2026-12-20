@@ -8,6 +8,7 @@ import { validateCustom } from './customFields';
 import { splitTagSearch, parseTagParam } from '#lib/tags';
 import { tagFilterSql, tagsFor } from './tags';
 import { STATUS_GROUPS, baptismStatusSql, defined, isoDate, optDate, optText, reqText, statusSql, today, type PersonStatus } from './common';
+import { parseQuery, personMatchSql, personRankSql } from './search';
 
 // ---------------------------------------------------------------------------
 // Input
@@ -132,14 +133,8 @@ export async function listPeople(actor: Actor | null, input: unknown = {}) {
 		if (t) where.push(t);
 	}
 	f.q = search.text || undefined;
-	if (f.q) {
-		const like = '%' + f.q + '%';
-		const digits = f.q.replace(/\D/g, '');
-		where.push(sql`(p.first_name ilike ${like} or p.last_name ilike ${like} or p.preferred_name ilike ${like}
-			or (p.first_name || ' ' || p.last_name) ilike ${like} or (coalesce(p.preferred_name, p.first_name) || ' ' || p.last_name) ilike ${like}
-			or h.name ilike ${like} or p.email ilike ${like}
-			${digits.length >= 3 ? sql`or regexp_replace(coalesce(p.mobile_phone, ''), '[^0-9]', '', 'g') like ${'%' + digits + '%'} or regexp_replace(coalesce(h.home_phone, ''), '[^0-9]', '', 'g') like ${'%' + digits + '%'}` : sql``})`);
-	}
+	// The same matching as global search: case and accents ignored, "last, first", phones by digits.
+	if (f.q) where.push(personMatchSql(parseQuery(f.q), { household: true }));
 	const group = f.status ? STATUS_GROUPS[f.status] : null;
 	if (group) where.push(sql`${statusSql()} in (${sql.join(group.map((s) => sql`${s}`), sql`, `)})`);
 	if (f.gender) where.push(sql`p.gender = ${f.gender}`);
@@ -551,16 +546,18 @@ export async function deleteRelationship(actor: Actor | null, id: string) {
 }
 
 /** Minimal person lookup for pickers (relationships, giving units). */
+/** For the pickers (relationships, giving units, add to household): global search's matching and ranking. */
 export async function searchPeopleBrief(actor: Actor | null, q: string) {
 	requireAny(actor, 'people.view');
-	const like = '%' + q.trim() + '%';
-	const rows = await db
-		.select({ id: schema.person.id, firstName: schema.person.firstName, lastName: schema.person.lastName, preferredName: schema.person.preferredName, householdId: schema.person.householdId })
-		.from(schema.person)
-		.where(and(isNull(schema.person.deletedAt), sql`(${schema.person.firstName} || ' ' || ${schema.person.lastName}) ilike ${like}`))
-		.orderBy(schema.person.lastName, schema.person.firstName)
-		.limit(20);
-	return rows;
+	const pq = parseQuery(q);
+	if (!pq.text) return [];
+	const rows = await db.execute<{ id: string; first_name: string; last_name: string; preferred_name: string | null; household_id: string | null }>(sql`
+		select p.id, p.first_name, p.last_name, p.preferred_name, p.household_id
+		from person p left join household h on h.id = p.household_id and h.deleted_at is null
+		where p.deleted_at is null and ${personMatchSql(pq)}
+		order by ${personRankSql(pq)}, p.last_name, p.first_name
+		limit 20`);
+	return rows.rows.map((r) => ({ id: r.id, firstName: r.first_name, lastName: r.last_name, preferredName: r.preferred_name, householdId: r.household_id }));
 }
 
 export async function personIdsExist(ids: string[]) {

@@ -7,6 +7,7 @@ import { db, schema } from '../db';
 import { audit } from '../audit';
 import { requireAny, type Actor } from '../actor';
 import { optText, reqText, statusSql } from './common';
+import { householdMatchSql, parseQuery } from './search';
 
 export const householdInput = z.object({
 	name: reqText(120),
@@ -34,7 +35,7 @@ export async function listHouseholds(actor: Actor | null, opts: { q?: string; ta
 				case p.household_role when 'head' then 0 when 'spouse' then 1 when 'child' then 3 else 2 end, p.birth_date nulls last)
 				from person p where p.household_id = h.id and p.deleted_at is null) as people
 		from household h
-		where h.deleted_at is null ${tagWhere ? sql`and ${tagWhere}` : sql``} ${q ? sql`and (h.name ilike ${'%' + q + '%'} or h.address1 ilike ${'%' + q + '%'} or h.home_phone ilike ${'%' + q + '%'})` : sql``}
+		where h.deleted_at is null ${tagWhere ? sql`and ${tagWhere}` : sql``} ${q ? sql`and ${householdMatchSql(parseQuery(q))}` : sql``}
 		order by h.name`);
 	const tags = await tagsFor('household', rows.rows.map((r) => r.id));
 	return rows.rows.map((r) => ({

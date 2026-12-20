@@ -169,6 +169,13 @@
       "when": 1797773925729,
       "tag": "0023_visit_links_for_print",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1797773985729,
+      "tag": "0024_global_search",
+      "breakpoints": true
     }
   ]
 }

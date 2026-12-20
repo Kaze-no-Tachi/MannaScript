@@ -254,3 +254,15 @@ Checks: `tests/e2e/polish-two.spec.ts` (desktop, and 400px where it is about lay
 
 Tests: `visit-sheets.test.ts` (links in the PDF, reuse, worker-less link and "Your name", 7-day limit, POST only), `visit-links.test.ts` (visitor refused as worker, 404 for expired and revoked), `visitation-workers.test.ts` (assigning an attender marks them a worker; a prospect is refused), the permission matrix (`/api/v1/visitation/assignable`, POST visit sheets), and `tests/e2e/visitation-teams.spec.ts` (print, open the QR link signed out, report, pending for the leader).
 
+## Global search (prompts/global-search.md)
+
+| # | Item | Status |
+| --- | --- | --- |
+| 1 | "Search people and households" at the top of the sidebar, a search button beside Menu at phone width (full screen panel), Ctrl/Cmd+K from anywhere (even in a field), and "/" opens it on a page with no search box of its own; Escape closes and returns focus. Hidden without people.view | Done |
+| 2 | Matching ignores case and accents: first, last and preferred name, "first last" and "last, first", email, phones by digits only; households by name, street, city and home phone; an envelope number ("231", "#231") for giving.view only, never an amount; soft-deleted rows never appear | Done |
+| 3 | Results: People then Households, 8 each, "See all ... matching" links; exact, starts with, contains, then other matches; members and visitors above former and deceased; avatar, name with preferred name, status chip, household, the phone that matched; matched text highlighted; arrow keys, Enter, Ctrl/Cmd+Enter in a new tab | Done |
+| 4 | Empty field shows Recent (8, per user per browser, cleared on sign-out); no results offers Add a visitor and Add a member (people.edit) with the name filled in | Done |
+| 5 | `GET /api/v1/search?q=&limit=` (people.view, 300 a minute per user, not audited); `search()` in `services/search.ts`; the people and households lists, `searchPeopleBrief` and the visitation picker share the matching; migration 0024 (unaccent, pg_trgm, `f_unaccent`, trigram indexes) | Done |
+
+Tests: `tests/unit/searchQuery.test.ts`, `tests/integration/search.test.ts`, the permission matrix, and `tests/e2e/global-search.spec.ts`. Note for the MCP pass: expose `search()` as the `search` read tool. Left out: maiden name (no such field; see DECISIONS).
+

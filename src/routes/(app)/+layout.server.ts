@@ -12,6 +12,7 @@ export const load: LayoutServerLoad = async ({ locals, url }) => {
 	const church = await getChurch();
 	return {
 		me: {
+			userId: a.userId,
 			name: a.name,
 			email: a.email,
 			roleNames: a.roleNames,

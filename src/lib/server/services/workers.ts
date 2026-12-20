@@ -9,6 +9,7 @@ import { and, eq, isNull, sql } from 'drizzle-orm';
 import { db, schema, type Q } from '../db';
 import { requireAny, type Actor } from '../actor';
 import { audit } from '../audit';
+import { parseQuery, personMatchSql } from './search';
 import { statusSql } from './common';
 
 /** SQL: person alias `p` is a visitation worker. */
@@ -176,8 +177,7 @@ export async function searchAssignable(actor: Actor | null, term: string) {
 	return { workers: rows.rows.filter((r) => r.worker), everyone: rows.rows.filter((r) => !r.worker) };
 }
 
-/** Name match for the picker (case- and accent-insensitive once global search lands; until then ILIKE). */
+/** Name match for the picker: global search's matching (case and accents ignored, "last, first", phone digits). */
 function personNameMatchSql(t: string) {
-	const like = `%${t.replace(/[\\%_]/g, (c) => '\\' + c)}%`;
-	return sql`((p.first_name || ' ' || p.last_name) ilike ${like} or (coalesce(p.preferred_name, p.first_name) || ' ' || p.last_name) ilike ${like} or p.last_name ilike ${like} or p.preferred_name ilike ${like})`;
+	return personMatchSql(parseQuery(t));
 }

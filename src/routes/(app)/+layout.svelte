@@ -5,6 +5,7 @@
 	import ThemeSwitch from '#lib/components/ThemeSwitch.svelte';
 	import LeaveGuard from '#lib/components/LeaveGuard.svelte';
 	import Icon from '#lib/components/Icon.svelte';
+	import GlobalSearch, { forgetRecent } from '#lib/components/GlobalSearch.svelte';
 	import { visibleNav, currentHref, isGroup, type NavLink, type NavGroup } from '#lib/nav';
 	let { data, children } = $props();
 	let nav = $derived(visibleNav(data.me.perms));
@@ -33,13 +34,29 @@
 			/* private mode: opening and closing still work on this page */
 		}
 	}
-	/** "/" puts the cursor in the page's own search box, when not already typing somewhere. */
-	function slash(e: KeyboardEvent) {
+	/** Global search (people.view only): Ctrl/Cmd+K from anywhere, the sidebar field, or the phone's button. */
+	let canSearch = $derived(data.me.perms.includes('people.view'));
+	let searching = $state(false);
+	/**
+	 * Ctrl/Cmd+K opens global search, even inside a field. "/" puts the cursor in the page's own search box
+	 * when not already typing somewhere, or opens global search on a page without one.
+	 */
+	function keys(e: KeyboardEvent) {
+		if (canSearch && (e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'k') {
+			e.preventDefault();
+			searching = true;
+			return;
+		}
 		if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
 		const t = e.target as HTMLElement | null;
 		if (t && (t.closest('input, textarea, select, [contenteditable="true"]') || t.isContentEditable)) return;
 		const box = document.querySelector<HTMLInputElement>('main input[type="search"]');
-		if (!box) return;
+		if (!box) {
+			if (!canSearch || document.querySelector('dialog[open]')) return;
+			e.preventDefault();
+			searching = true;
+			return;
+		}
 		e.preventDefault();
 		box.focus();
 		box.select();
@@ -58,7 +75,8 @@
 	}
 </script>
 
-<svelte:window onkeydown={slash} />
+<svelte:window onkeydown={keys} />
+{#if canSearch}<GlobalSearch bind:open={searching} userId={data.me.userId} canAddVisitor={data.me.perms.includes('people.edit')} canAddMember={data.me.perms.includes('people.edit')} />{/if}
 <a class="skip" href="#main">Skip to content</a>
 <div class="shell">
 	<aside class:open={menuOpen}>
@@ -66,11 +84,13 @@
 			<div class="top">
 				<a href="/" class="home" aria-label="MannaScript home"><Wordmark light size={32} subtitle={data.church.logoKey ? '' : data.church.shortName} /></a>
 				{#if data.church.logoKey}<div class="church-id"><img src="/api/v1/branding/logo/{data.church.logoKey}" alt="" /><span>{data.church.shortName}</span></div>{/if}
+				{#if canSearch}<button class="menu gs-phone" type="button" aria-label="Search people and households" onclick={() => (searching = true)}><Icon name="search" /></button>{/if}
 				<button class="menu" type="button" aria-expanded={menuOpen} aria-controls="mainnav" onclick={() => (menuOpen = !menuOpen)}>
 					<Icon name="menu" />
 					Menu
 				</button>
 			</div>
+			{#if canSearch}<button class="gs-field" type="button" onclick={() => (searching = true)} aria-keyshortcuts="Control+K Meta+K"><Icon name="search" size={18} /><span>Search people and households</span></button>{/if}
 			<nav id="mainnav" aria-label="Main">
 				<ul class="tree">
 					{#each nav as e (e.href)}
@@ -118,7 +138,7 @@
 					<div class="who">
 						<a class="nm" href="/settings/account">{data.me.name}</a>
 						<div class="rl">{data.me.roleNames.join(', ') || 'No role'}</div>
-						<form method="POST" action="/sign-out"><button class="out" type="submit">Sign out</button></form>
+						<form method="POST" action="/sign-out" onsubmit={() => forgetRecent(data.me.userId)}><button class="out" type="submit">Sign out</button></form>
 					</div>
 				</div>
 			</div>
@@ -183,6 +203,12 @@
 		aside { display: none; }
 		main { padding: 0; }
 	}
+	.gs-field { display: flex; align-items: center; gap: .5rem; margin: 0 .25rem; padding: .5rem .75rem; min-height: 2.75rem; border-radius: 12px; border: 1px solid var(--sline); background: var(--sfill); color: var(--stx); font: 600 .9375rem var(--font); text-align: left; cursor: text; }
+	.gs-field span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.gs-field:hover { color: var(--sbrand); }
+	.gs-field:focus-visible { outline-color: var(--sbrand); }
+	.gs-phone { padding: 0 .75rem; margin-left: auto; }
+	@media (max-width: 900px) { .gs-field { display: none; } }
 	.church-id { display: flex; align-items: center; gap: 8px; margin: 6px 0 0 4px; color: var(--stx); font-size: .875rem; }
 	.church-id img { width: 28px; height: 28px; object-fit: contain; background: #ffffff; border-radius: 6px; padding: 2px; }
 </style>
