@@ -371,6 +371,53 @@ describe('an usher recording a count with a pass', () => {
 	});
 });
 
+describe("a teacher's class with a pass", () => {
+	const send = (c: Client, method: string, path: string, body?: unknown) =>
+		c.fetch(path, { method, headers: { 'content-type': 'application/json', accept: 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) });
+
+	it('takes the roll, adds a visitor and sends the report as the person and device; nothing outside the class', async () => {
+		const t = await makePerson({ firstName: 'Teacher' });
+		const student = await makePerson({ firstName: 'Student' });
+		const cls = await classWith(t.id);
+		await q(`insert into group_member (group_id, person_id, role, joined_on) values ($1, $2, 'member', current_date - 30)`, [cls, student.id]);
+		const other = await classWith((await makePerson()).id);
+		const { c } = await setUp(t.id);
+		const pg = await page(c, `/pass/class/${cls}`);
+		expect(pg.status).toBe(200);
+		expect(pg.body).toContain(student.lastName);
+		expect(pg.body).not.toContain('Assign a visit');
+
+		// The visitor search finds earlier visitors only, never members or attenders, and no households.
+		const visitorBefore = await makePerson({ firstName: 'Returning', nonMemberStatus: 'visitor' });
+		const found = await (await send(c, 'GET', `/pass/class/${cls}/visitors?q=${encodeURIComponent(visitorBefore.lastName)}`)).json();
+		expect(found.map((x: any) => x.id)).toEqual([visitorBefore.id]);
+		expect(found[0].household).toBeNull();
+		const attender = await (await send(c, 'GET', `/pass/class/${cls}/visitors?q=${encodeURIComponent(student.lastName)}`)).json();
+		expect(attender).toEqual([]);
+
+		const day = (await one(`select current_date::text as d`)).d as string;
+		const since = await maxAuditId();
+		const v = await send(c, 'POST', `/pass/class/${cls}/visitors`, { date: day, firstName: 'New', lastName: fake('Visitor') });
+		expect(v.status, await v.clone().text()).toBe(201);
+		const visitor = await v.json();
+		const r = await send(c, 'PUT', `/pass/class/${cls}/report`, { date: day, present: [student.id, visitor.personId], bibles: 2, offeringCents: 300 });
+		expect(r.status, await r.clone().text()).toBe(200);
+		const dev = await one(`select id, label from pass_device where person_id = $1 and revoked_at is null`, [t.id]);
+		const rep = await one(`select * from ss_report where group_id = $1 and report_date = $2`, [cls, day]);
+		expect(rep).toMatchObject({ present: 2, visitors: 1, submitted_by: null, submitted_by_person_id: t.id, pass_device_id: dev.id });
+		const rows = (await auditSince(since)).filter((a) => a.meta?.source === 'pass');
+		expect(rows.length).toBeGreaterThanOrEqual(2);
+		for (const a of rows) expect(a.meta).toMatchObject({ personId: t.id, passDeviceId: dev.id, device: dev.label, classId: cls });
+
+		// Not another class, not assigning visits, not older than 14 days.
+		expect((await send(c, 'PUT', `/pass/class/${other}/report`, { date: day, present: [] })).status).toBe(403);
+		expect((await send(c, 'GET', `/pass/class/${other}/visitors?q=ab`)).status).toBe(403);
+		expect((await send(c, 'POST', `/api/v1/sunday-school/classes/${cls}/assign`, { personId: student.id })).status).toBe(401);
+		const old = (await one(`select (current_date - 15)::text as d`)).d as string;
+		expect((await send(c, 'PUT', `/pass/class/${cls}/report`, { date: old, present: [] })).status).toBe(403);
+	});
+});
+
 describe('stopping a pass', () => {
 	it('revoking a device stops it on the next request, with one audit row', async () => {
 		const p = await usher();

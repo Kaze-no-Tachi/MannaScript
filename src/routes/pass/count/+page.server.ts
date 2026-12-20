@@ -1,7 +1,7 @@
 /** An usher's head count form, with a pass: the same form as Record a count, nothing else. */
 import { requirePassJob } from '#lib/server/pass';
 import { countForm } from '#lib/server/services/attendance';
-import { passIdentity } from './identity';
+import { passIdentity } from '../identity';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async (event) => {

@@ -29,8 +29,20 @@
 		roll,
 		api = '/api/v1/sunday-school/classes',
 		minDate,
-		maxDate
-	}: { classes: { id: string; name: string; department: string | null }[]; roll: Roll; api?: string; minDate: string; maxDate: string } = $props();
+		maxDate,
+		canAssign = true,
+		classUrl
+	}: {
+		classes: { id: string; name: string; department: string | null }[];
+		roll: Roll;
+		api?: string;
+		minDate: string;
+		maxDate: string;
+		/** Show Assign a visit on Missing lately (not on a pass). */
+		canAssign?: boolean;
+		/** Where another class opens (a pass has one page per class); default ?class=<id> here. */
+		classUrl?: (id: string) => string;
+	} = $props();
 
 	let present = $state<Set<string>>(new Set());
 	let visitors = $state<{ personId: string; name: string }[]>([]);
@@ -140,7 +152,7 @@
 <div class="myclass">
 	<div class="pick">
 		{#if classes.length > 1}
-			<div class="field"><label for="mc-class">Class</label><select id="mc-class" value={roll.class.id} onchange={(e) => nav({ class: (e.currentTarget as HTMLSelectElement).value })}>{#each classes as c}<option value={c.id}>{c.name}</option>{/each}</select></div>
+			<div class="field"><label for="mc-class">Class</label><select id="mc-class" value={roll.class.id} onchange={(e) => { const id = (e.currentTarget as HTMLSelectElement).value; if (classUrl) goto(classUrl(id)); else nav({ class: id }); }}>{#each classes as c}<option value={c.id}>{c.name}</option>{/each}</select></div>
 		{/if}
 		<div class="field"><label for="mc-date">Sunday</label><input id="mc-date" type="date" value={roll.date} min={minDate} max={maxDate} onchange={(e) => { const v = (e.currentTarget as HTMLInputElement).value; if (v) nav({ date: v }); }} /></div>
 	</div>
@@ -205,7 +217,7 @@
 				{#each roll.missing as m (m.personId)}
 					<li>
 						<div><strong>{m.name}</strong><div class="small muted">{m.lastPresent ? `Last here ${fmtDate(m.lastPresent)}` : 'Not marked present yet'}{m.parentName ? ` · ${m.parentName}` : ''}{m.parentPhone ? ` · ${m.parentPhone}` : ''}</div></div>
-						{#if m.followUp || assigned.has(m.personId)}<span class="chip good">Visit assigned</span>{:else}<button class="btn small" type="button" onclick={() => assign(m.personId, m.name)}>Assign a visit<span class="sr-only"> to {m.name}</span></button>{/if}
+						{#if m.followUp || assigned.has(m.personId)}<span class="chip good">Visit assigned</span>{:else if canAssign}<button class="btn small" type="button" onclick={() => assign(m.personId, m.name)}>Assign a visit<span class="sr-only"> to {m.name}</span></button>{/if}
 					</li>
 				{/each}
 			</ul>

@@ -1,6 +1,7 @@
 /**
- * Passes on a 400px phone: an usher asks for a link by email, opens it from the mailbox, sets up the
- * phone and lands on their pass; an administrator revokes it in Settings › Passes and the pass closes.
+ * Passes on a 400px phone: an usher who also teaches asks for a link by email, opens it from the mailbox,
+ * sets up the phone, takes the class roll, adds a visitor and sends the report; an administrator revokes
+ * it in Settings › Passes and the pass closes.
  */
 import { test, expect, type Page } from '@playwright/test';
 import { readdir, readFile } from 'node:fs/promises';
@@ -31,13 +32,22 @@ async function linkFor(to: string, since: number) {
 	throw new Error('no pass email for ' + to);
 }
 
-test('an usher sets up a phone by email, and an administrator revokes it', async ({ page, browser }) => {
+test('an usher and teacher sets up a phone by email, sends a class report, and an administrator revokes it', async ({ page, browser }) => {
 	await signIn(page, 'admin@example.org');
-	const email = `pat.passington.${Date.now()}@example.org`;
+	const stamp = Date.now();
+	const email = `pat.passington.${stamp}@example.org`;
 	expect((await page.request.patch('/api/v1/settings/email', { data: { host: 'smtp.e2e-pass.test', from: 'office@example.org' } })).ok()).toBe(true);
+	// A service right now, so the pass is open (the server runs in this container's time zone).
+	const now = new Date();
+	const hhmm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+	const service = await (await page.request.post('/api/v1/services', { data: { name: `Pass test ${stamp}`, weekday: now.getDay(), time: hhmm } })).json();
 	try {
 		const person = await (await page.request.post('/api/v1/people', { data: { firstName: 'Pat', lastName: 'Passington', email } })).json();
 		expect((await page.request.put(`/api/v1/people/${person.id}/usher`, { data: { usher: true } })).ok()).toBe(true);
+		const student = await (await page.request.post('/api/v1/people', { data: { firstName: 'Sam', lastName: `Studentson${stamp}` } })).json();
+		const cls = await (await page.request.post('/api/v1/groups', { data: { name: `Pass class ${stamp}`, kind: 'class' } })).json();
+		expect((await page.request.post(`/api/v1/groups/${cls.id}/members`, { data: { personId: person.id, role: 'leader' } })).ok()).toBe(true);
+		expect((await page.request.post(`/api/v1/groups/${cls.id}/members`, { data: { personId: student.id, role: 'member', joinedOn: '2026-01-04' } })).ok()).toBe(true);
 
 		const ctx = await browser.newContext({ baseURL: BASE, viewport: { width: 400, height: 800 }, userAgent: IPHONE, isMobile: true, hasTouch: true });
 		const phone = await ctx.newPage();
@@ -60,6 +70,30 @@ test('an usher sets up a phone by email, and an administrator revokes it', async
 		// Nothing on the page is wider than the phone.
 		expect(await phone.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(400);
 
+		// The class: tap the student, add a visitor, send the report.
+		await phone.getByRole('link', { name: `Pass class ${stamp}` }).click();
+		await expect(phone.getByRole('heading', { name: `Pass class ${stamp}` })).toBeVisible();
+		await phone.waitForLoadState('networkidle');
+		await phone.getByRole('button', { name: `Sam Studentson${stamp}` }).click();
+		await expect(phone.getByRole('button', { name: `Sam Studentson${stamp}` })).toHaveAttribute('aria-pressed', 'true');
+		await phone.getByRole('button', { name: 'Add a visitor' }).click();
+		await phone.getByLabel('First name').fill('Vera');
+		await phone.getByLabel('Last name').fill(`Visitorly${stamp}`);
+		await phone.getByRole('button', { name: 'Add new visitor' }).click();
+		await expect(phone.getByRole('list', { name: 'Visitors' })).toContainText(`Vera Visitorly${stamp}`);
+		await phone.getByLabel('Bibles brought').fill('2');
+		await phone.getByRole('button', { name: 'Send the report' }).click();
+		await expect(phone.getByRole('status')).toBeVisible();
+		await expect(phone.getByText('Assign a visit')).toHaveCount(0);
+		expect(await phone.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(400);
+		await phone.screenshot({ path: 'docs/screenshots/passes/class-report-phone.png', fullPage: true });
+
+		// The superintendent's Sunday view shows who sent it, from which phone.
+		const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+		await page.goto(`/sunday-school/sunday?date=${today}`);
+		await expect(page.getByRole('row').filter({ hasText: `Pass class ${stamp}` })).toContainText('Pat Passington (pass, iPhone, Safari)');
+		await phone.goto('/pass');
+
 		await page.goto('/settings/passes');
 		await page.waitForLoadState('networkidle');
 		const row = page.getByTestId('pass-device').filter({ hasText: 'Pat Passington' });
@@ -76,5 +110,6 @@ test('an usher sets up a phone by email, and an administrator revokes it', async
 		await ctx.close();
 	} finally {
 		await page.request.patch('/api/v1/settings/email', { data: { host: '', from: '' } });
+		await page.request.patch(`/api/v1/services/${service.id}`, { data: { active: false } });
 	}
 });

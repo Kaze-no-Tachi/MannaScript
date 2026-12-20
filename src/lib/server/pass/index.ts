@@ -127,9 +127,11 @@ export const hasJob = (j: PassJobs) => j.usher || j.classes.length > 0;
 
 async function createLogin(q: Q, personId: string, opts: { sentTo?: string | null; createdBy?: string | null; ip?: string | null }) {
 	const token = newToken();
+	// One instant for both, so the link lasts exactly 15 minutes from when it was made.
+	const issued = new Date();
 	const [row] = await q
 		.insert(schema.passLogin)
-		.values({ personId, tokenHash: tokenHash(token), sentTo: opts.sentTo ?? null, createdBy: opts.createdBy ?? null, requestIp: opts.ip ?? null, expiresAt: new Date(Date.now() + LOGIN_MINUTES * 60_000) })
+		.values({ personId, tokenHash: tokenHash(token), sentTo: opts.sentTo ?? null, createdBy: opts.createdBy ?? null, requestIp: opts.ip ?? null, createdAt: issued, expiresAt: new Date(issued.getTime() + LOGIN_MINUTES * 60_000) })
 		.returning();
 	return { row, token };
 }

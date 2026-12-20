@@ -64,8 +64,9 @@ export const isPass = (w: Who | null | undefined): w is PassIdentity => Boolean(
 function auditor(w: Who) {
 	return isPass(w) ? { userId: '', name: `${w.name} (pass, ${w.device})`, ip: w.ip } : w;
 }
-function passMeta(w: Who) {
-	return isPass(w) ? { source: 'pass', personId: w.personId, passDeviceId: w.passDeviceId, device: w.device } : {};
+/** Audit meta for a pass: classId lets Settings › Passes flag a pass used for more than one class. */
+function passMeta(w: Who, classId: string) {
+	return isPass(w) ? { source: 'pass', personId: w.personId, passDeviceId: w.passDeviceId, device: w.device, classId } : {};
 }
 
 const uuid = z.string().uuid();
@@ -360,7 +361,7 @@ export async function saveClassReport(who: Who | null, groupId: string, input: u
 				.values({ groupId, reportDate: d.date, enrolled: students.length, ...numbers, submittedBy: byWho.userId, submittedByPersonId: byWho.personId, passDeviceId: byWho.passDeviceId })
 				.returning();
 		}
-		await audit(tx, auditor(w), { action: before ? 'update' : 'create', entity: 'ss_report', entityId: after.id, before: before ?? null, after, meta: { groupId, className: g.name, date: d.date, presentIds: present, ...passMeta(w) } });
+		await audit(tx, auditor(w), { action: before ? 'update' : 'create', entity: 'ss_report', entityId: after.id, before: before ?? null, after, meta: { groupId, className: g.name, date: d.date, presentIds: present, ...passMeta(w, groupId) } });
 		return after;
 	});
 }
@@ -382,9 +383,13 @@ export async function findVisitor(who: Who | null, groupId: string, q: string) {
 	await requireClass(db, who, groupId);
 	const t = (q ?? '').trim();
 	if (t.length < 2) return [];
+	// A pass reads its class roll and nothing else of the church book: it finds only earlier visitors and
+	// prospects (a returning visitor), by name, without their household.
+	const pass = isPass(who);
 	const rows = await db.execute<{ id: string; name: string; household: string | null }>(sql`
-		select p.id, ${name()} as name, h.name as household from person p left join household h on h.id = p.household_id and h.deleted_at is null
+		select p.id, ${name()} as name, ${pass ? sql`null` : sql`h.name`} as household from person p left join household h on h.id = p.household_id and h.deleted_at is null
 		where p.deleted_at is null and p.deceased_date is null and ${nameMatch(t.slice(0, 80))}
+			${pass ? sql`and p.non_member_status in ('visitor','prospect')` : sql``}
 		order by p.last_name, p.first_name limit 8`);
 	return rows.rows;
 }
@@ -413,7 +418,7 @@ export async function addVisitor(who: Who | null, groupId: string, input: unknow
 		checkDate(d.date, superintendent);
 		const w = who as Who;
 		const by = auditor(w);
-		const meta = { groupId, className: g.name, date: d.date, howCame: `Sunday school, ${g.name}`, ...passMeta(w) };
+		const meta = { groupId, className: g.name, date: d.date, howCame: `Sunday school, ${g.name}`, ...passMeta(w, groupId) };
 		let personId: string;
 		let created = false;
 		let display: string;
@@ -462,6 +467,8 @@ export async function addVisitor(who: Who | null, groupId: string, input: unknow
 export async function assignAbsentee(who: Who | null, groupId: string, input: unknown) {
 	return db.transaction(async (tx) => {
 		const { g } = await requireClass(tx, who, groupId);
+		// A pass takes the roll and sends the report; assigning visits stays with signed-in teachers.
+		if (isPass(who)) error(403, 'Ask the church office to assign a visit.');
 		const { personId } = z.object({ personId: uuid }).parse(input);
 		const w = who as Who;
 		const now = today();
@@ -475,7 +482,7 @@ export async function assignAbsentee(who: Who | null, groupId: string, input: un
 		const before = { followUpPersonId: p.followUpPersonId, followUpTeamId: p.followUpTeamId, followUpStep: p.followUpStep, followUpDue: p.followUpDue };
 		const after = { followUpPersonId: assignee, followUpTeamId: null, followUpStep: `Visit: missing from ${g.name}`, followUpDue: addDays(now, 7) };
 		await tx.update(schema.person).set(after).where(eq(schema.person.id, personId));
-		await audit(tx, by, { action: 'update', entity: 'follow_up', entityId: personId, before, after, meta: { groupId, reason: 'missing from Sunday school', ...passMeta(w) } });
+		await audit(tx, by, { action: 'update', entity: 'follow_up', entityId: personId, before, after, meta: { groupId, reason: 'missing from Sunday school', ...passMeta(w, groupId) } });
 		return after;
 	});
 }

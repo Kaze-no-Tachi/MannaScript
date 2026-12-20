@@ -24,7 +24,12 @@ account: no password, no two-factor, no roles. Code: `src/lib/server/pass/`.
 - **Nothing else.** The device cookie is scoped to `/pass` (httpOnly, SameSite=Lax, Secure over https),
   so the browser does not even send it to the rest of MannaScript. Every other page and `/api/v1` treat
   the phone as signed out. A class pass reads names on its class roll (for children, a parent's name and
-  phone for absentee follow-up), never addresses, notes, giving or spiritual records.
+  phone for absentee follow-up), never addresses, notes, giving or spiritual records. Its "already in
+  the church book?" search when adding a visitor finds only earlier visitors and prospects, by name,
+  without their household. It cannot assign visits (that stays with signed-in teachers).
+- **Only recent entries.** A pass enters or changes counts and class reports for the last 14 days, and
+  an usher's pass changes only the counts it entered itself. Older entries are changed by a signed-in
+  superintendent or clerk.
 
 ### Getting one
 

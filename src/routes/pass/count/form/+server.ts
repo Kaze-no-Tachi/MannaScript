@@ -6,7 +6,7 @@ import { json } from '@sveltejs/kit';
 import { api } from '#lib/server/http';
 import { requirePassJob } from '#lib/server/pass';
 import { countForm, saveCount } from '#lib/server/services/attendance';
-import { passIdentity } from '../identity';
+import { passIdentity } from '../../identity';
 
 export const GET = api(async (event) => {
 	const { pass } = await requirePassJob(event, { usher: true });
