@@ -16,7 +16,7 @@ const HOUSE_NOTE = 'Gate code 4242, never for tools';
 const tokens = {} as Record<RoleKey, string>;
 const f = {} as { person: string; household: string; outside: string; group: string; unit: string };
 
-const READ = ['search_people', 'get_person', 'get_household', 'list_visitors', 'my_visits', 'birthdays_and_anniversaries', 'church_roll', 'list_groups', 'get_group', 'list_classes', 'sunday_school_report', 'giving_summary', 'fund_totals', 'offerings_status', 'recent_changes', 'attendance_report'];
+const READ = ['search_people', 'get_person', 'get_household', 'list_visitors', 'my_visits', 'birthdays_and_anniversaries', 'church_roll', 'list_groups', 'get_group', 'list_classes', 'sunday_school_report', 'giving_summary', 'fund_totals', 'offerings_status', 'recent_changes', 'attendance_report', 'list_reports', 'run_report'];
 
 beforeAll(async () => {
 	await setMcp(true);
@@ -60,7 +60,8 @@ const args = (tool: string): Record<string, unknown> =>
 		fund_totals: { year: 2026 },
 		offerings_status: {},
 		recent_changes: {},
-		attendance_report: { year: 2026 }
+		attendance_report: { year: 2026 },
+		run_report: { id: 'roll' }
 	})[tool] ?? {};
 
 const REQUIRES: Record<string, string[]> = {
@@ -79,7 +80,10 @@ const REQUIRES: Record<string, string[]> = {
 	fund_totals: ['giving.view'],
 	offerings_status: ['giving.batch', 'giving.entry', 'giving.view'],
 	recent_changes: ['people.view'],
-	attendance_report: ['attendance.view']
+	attendance_report: ['attendance.view'],
+	list_reports: ['people.view', 'giving.view', 'attendance.view', 'ss.view'],
+	// Listed for any report reader; the roll itself needs people.view (every such built-in role has it).
+	run_report: ['people.view', 'giving.view', 'attendance.view', 'ss.view']
 };
 const may = (role: RoleKey, tool: string) => REQUIRES[tool].some((p) => (builtinPermissions(role) as string[]).includes(p));
 
@@ -182,5 +186,38 @@ describe('MCP read tools', () => {
 		const out = await run(ctx, big, {});
 		expect(out.isError).toBe(true);
 		expect(out.content[0].text).toMatch(/more than one answer can carry/);
+	});
+});
+
+describe('MCP reports', () => {
+	it('lists and runs reports with the pages\' column checks; giving runs are audited', async () => {
+		const pastorList = (await callTool(tokens.pastor, 'list_reports')).data;
+		expect(pastorList.standard.map((r: any) => r.id)).toContain('giving-by-fund');
+		const deaconList = (await callTool(tokens.deacon, 'list_reports')).data;
+		expect(deaconList.standard.map((r: any) => r.id)).not.toContain('giving-by-fund');
+
+		// A standard giving report: the pastor gets dollars and the run is audited; the deacon is refused.
+		const mark = await maxAuditId();
+		const g = await callTool(tokens.pastor, 'run_report', { id: 'giving-by-fund', range: 'custom', from: '2026-11-01', to: '2026-11-30' });
+		expect(g.isError, g.text.slice(0, 300)).toBe(false);
+		expect(g.data.range).toEqual({ from: '2026-11-01', to: '2026-11-30' });
+		expect(JSON.stringify(g.data)).toMatch(/123\.45/);
+		const rows = (await auditSince(mark)).filter((a: any) => a.entity === 'report:giving');
+		expect(rows).toHaveLength(1);
+		expect(rows[0]).toMatchObject({ action: 'open', entity_id: 'giving-by-fund', meta: { output: 'mcp', source: 'mcp' } });
+		expect((await callTool(tokens.deacon, 'run_report', { id: 'giving-by-fund' })).isError).toBe(true);
+		expect((await callTool(tokens.pastor, 'run_report', { id: 'no-such-report' })).isError).toBe(true);
+
+		// A custom report the pastor shares with Deacons: the deacon runs it without its giving column.
+		const made = await (await as('pastor')).post('/api/v1/reports/custom', { name: `Toolwell envelopes ${Date.now()}`, subject: 'people', filters: { q: 'Toolwell' }, columns: ['name', 'envelope'], sharedRoles: ['deacon'] });
+		expect(made.status, JSON.stringify(made.body)).toBe(201);
+		const listed = (await callTool(tokens.deacon, 'list_reports')).data;
+		expect(listed.churchReports.map((r: any) => r.id)).toContain(made.body.id);
+		const d = await callTool(tokens.deacon, 'run_report', { id: made.body.id });
+		expect(d.isError, d.text.slice(0, 300)).toBe(false);
+		expect(d.data.columns.map((c: any) => c.label)).toEqual(['Name']);
+		expect(d.data.hiddenColumns).toBe("1 column is hidden because you can't see giving.");
+		const p = await callTool(tokens.pastor, 'run_report', { id: made.body.id });
+		expect(p.data.columns.length).toBe(2);
 	});
 });

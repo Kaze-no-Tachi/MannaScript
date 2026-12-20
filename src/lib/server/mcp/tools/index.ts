@@ -4,6 +4,7 @@ import { READ_TOOLS } from './read';
 import { WRITE_TOOLS } from './write';
 import { ATTENDANCE_TOOLS } from './attendance';
 import { SUNDAY_SCHOOL_TOOLS } from './sundaySchool';
+import { REPORT_TOOLS } from './reports';
 
 const [attendanceRead, attendanceWrite] = ATTENDANCE_TOOLS;
-export const TOOLS: ToolDef[] = [...READ_TOOLS, ...SUNDAY_SCHOOL_TOOLS, attendanceRead, ...WRITE_TOOLS, attendanceWrite];
+export const TOOLS: ToolDef[] = [...READ_TOOLS, ...SUNDAY_SCHOOL_TOOLS, attendanceRead, ...REPORT_TOOLS, ...WRITE_TOOLS, attendanceWrite];
