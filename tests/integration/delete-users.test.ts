@@ -76,7 +76,7 @@ describe('delete', () => {
 		expect(await signIn(u.email)).toBe(true); // signing in alone doesn't count as work
 		const admin = await as('administrator');
 		const check = (await admin.get(`/api/v1/users/${u.id}/deletion`)).body;
-		expect(check).toMatchObject({ name: u.name, kind: 'remove', records: 0, openFollowUps: [] });
+		expect(check).toMatchObject({ name: u.name, kind: 'remove', records: 0 });
 		const mark = await maxAuditId();
 		expect((await admin.del(`/api/v1/users/${u.id}`)).body).toEqual({ ok: true, kind: 'remove' });
 		expect(await q('select id from "user" where id = $1', [u.id])).toEqual([]);
@@ -143,25 +143,15 @@ describe('delete', () => {
 		expect((await admin.patch(`/api/v1/users/${userOf('administrator').id}`, { roleKeys: ['deacon'] })).status).toBe(409);
 	});
 
-	it('open follow-ups must be handed over (or unassigned) first', async () => {
+	it('follow-ups assigned to the user\'s person stay with that person (a worker who can still get a visit link)', async () => {
 		const u = await newUser(['visitation']);
+		const worker = await makePerson({ firstName: 'Worker' });
+		await q('update "user" set person_id = $1 where id = $2', [worker.id, u.id]);
 		const p = await makePerson({ nonMemberStatus: 'visitor' });
-		await q('update person set follow_up_user_id = $1 where id = $2', [u.id, p.id]);
+		await q('update person set follow_up_person_id = $1 where id = $2', [worker.id, p.id]);
 		const admin = await as('administrator');
-		const check = (await admin.get(`/api/v1/users/${u.id}/deletion`)).body;
-		expect(check.openFollowUps.map((x: any) => x.id)).toEqual([p.id]);
-		expect(check.kind).toBe('keep_name'); // an assignment counts as work
-
-		expect((await admin.del(`/api/v1/users/${u.id}`)).status).toBe(409);
-		expect((await admin.api('DELETE', `/api/v1/users/${u.id}`, { followUpsTo: u.id })).status).toBe(400);
-		const to = userOf('visitation').id;
-		const r = await admin.api('DELETE', `/api/v1/users/${u.id}`, { followUpsTo: to });
-		expect(r.status, JSON.stringify(r.body)).toBe(200);
-		expect(await one('select follow_up_user_id from person where id = $1', [p.id])).toEqual({ follow_up_user_id: to });
-
-		const u2 = await newUser(['visitation']);
-		await q('update person set follow_up_user_id = $1 where id = $2', [u2.id, p.id]);
-		expect((await admin.api('DELETE', `/api/v1/users/${u2.id}`, { followUpsTo: null })).status).toBe(200);
-		expect(await one('select follow_up_user_id from person where id = $1', [p.id])).toEqual({ follow_up_user_id: null });
+		expect((await admin.del(`/api/v1/users/${u.id}`)).status).toBe(200);
+		expect(await one('select follow_up_person_id from person where id = $1', [p.id])).toEqual({ follow_up_person_id: worker.id });
+		expect(await q('select 1 from "user" where id = $1 and person_id is not null', [u.id])).toEqual([]);
 	});
 });

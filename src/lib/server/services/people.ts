@@ -36,6 +36,10 @@ const personFields = {
 	deceasedDate: optDate,
 	weddingDate: optDate,
 	firstVisitDate: optDate,
+	/** Visitation worker, and optional phone and email for visitation messages (blank: their own). */
+	visitationWorker: z.boolean().optional(),
+	workerPhone: optText(40),
+	workerEmail: email,
 	custom: z.record(z.string(), z.unknown()).optional()
 };
 

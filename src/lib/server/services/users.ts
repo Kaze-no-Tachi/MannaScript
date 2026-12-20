@@ -301,7 +301,8 @@ export async function setUserActive(actor: Actor | null, id: string, active: boo
 /**
  * What deleting a user would do. "remove": they never did anything (only their own sessions, sign-ins and
  * settings), so the row goes. "keep_name": they did, so the account is wiped but their name stays on
- * those records. Open follow-ups assigned to them must be handed to someone else (or unassigned) first.
+ * those records. Follow-ups are assigned to people (visitation workers), not users, so deleting a user
+ * leaves them with their person record, who can still be sent a visit link.
  */
 export async function deletionCheck(actor: Actor | null, id: string) {
 	requireAny(actor, 'admin.users');
@@ -315,8 +316,7 @@ export async function deletionCheck(actor: Actor | null, id: string) {
 	// Columns that name a user without an audit row of their own (assignments, group leaders, counters).
 	const refs = await db.execute<{ n: number }>(sql`
 		select (
-			(select count(*) from person where follow_up_user_id = ${id}) +
-			(select count(*) from visit where assigned_to = ${id} or created_by = ${id} or workers @> ${JSON.stringify([{ userId: id }])}::jsonb) +
+			(select count(*) from visit where created_by = ${id} or workers @> ${JSON.stringify([{ userId: id }])}::jsonb) +
 			(select count(*) from group_member where user_id = ${id}) +
 			(select count(*) from group_attendance where recorded_by = ${id}) +
 			(select count(*) from giving_batch where opened_by = ${id} or closed_by = ${id} or second_counter_user_id = ${id}) +
@@ -330,50 +330,28 @@ export async function deletionCheck(actor: Actor | null, id: string) {
 			(select count(*) from user_role where granted_by = ${id}) +
 			(select count(*) from password_reset_token where created_by = ${id})
 		)::int as n`);
-	const followUps = await db.execute<{ id: string; first_name: string; last_name: string; preferred_name: string | null }>(sql`
-		select id, first_name, last_name, preferred_name from person where follow_up_user_id = ${id} and deleted_at is null order by last_name, first_name`);
 	const records = work.rows[0].n;
 	return {
 		id: u.id,
 		name: u.name,
 		kind: records === 0 && refs.rows[0].n === 0 ? ('remove' as const) : ('keep_name' as const),
 		records,
-		self: actor?.userId === id,
-		openFollowUps: followUps.rows.map((p) => ({ id: p.id, name: `${p.preferred_name ?? p.first_name} ${p.last_name}` }))
+		self: actor?.userId === id
 	};
 }
-
-export const deleteUserSchema = z.object({
-	/** Who takes over their open follow-ups: another active user, or null to leave them unassigned. Required when there are any. */
-	followUpsTo: z.string().nullable().optional()
-});
 
 /**
  * Deletes a user. Never-used accounts are removed with everything that belongs only to them. Anyone who
  * worked on records is soft deleted: everything that could sign in is wiped, roles removed, the person
  * link cleared and the email freed (kept in deleted_email for the record), and the name stays.
  */
-export async function deleteUser(actor: Actor | null, id: string, input: unknown) {
+export async function deleteUser(actor: Actor | null, id: string) {
 	const a = requireAny(actor, 'admin.users');
 	if (id === a.userId) error(409, 'You cannot delete your own account.');
-	const d = deleteUserSchema.parse(input ?? {});
 	const check = await deletionCheck(a, id);
-	if (check.openFollowUps.length && d.followUpsTo === undefined) error(409, `${check.name} has ${check.openFollowUps.length} open follow-up${check.openFollowUps.length === 1 ? '' : 's'}. Choose who takes them over, or leave them unassigned.`);
 	return db.transaction(async (tx) => {
 		const before = await snapshotUser(tx, id);
 		const u = await liveUser(tx, id);
-		if (check.openFollowUps.length) {
-			if (d.followUpsTo) {
-				if (d.followUpsTo === id) error(400, 'Choose someone else to take over the follow-ups.');
-				const [to] = await tx.select({ active: schema.user.active }).from(schema.user).where(and(eq(schema.user.id, d.followUpsTo), isNull(schema.user.deletedAt)));
-				if (!to?.active) error(400, 'Hand the follow-ups to an active user.');
-			}
-			for (const p of check.openFollowUps) {
-				const [pb] = await tx.select().from(schema.person).where(eq(schema.person.id, p.id));
-				const [pa] = await tx.update(schema.person).set({ followUpUserId: d.followUpsTo ?? null, updatedAt: new Date() }).where(eq(schema.person.id, p.id)).returning();
-				await audit(tx, a, { action: 'update', entity: 'person', entityId: p.id, before: pb, after: pa, meta: { reason: 'follow-up reassigned before deleting a user', fromUserId: id } });
-			}
-		}
 		const counts = {
 			sessions: (await tx.select({ n: sql<number>`count(*)::int` }).from(schema.session).where(eq(schema.session.userId, id)))[0].n,
 			passkeys: (await tx.select({ n: sql<number>`count(*)::int` }).from(schema.passkey).where(eq(schema.passkey.userId, id)))[0].n,
@@ -400,7 +378,7 @@ export async function deleteUser(actor: Actor | null, id: string, input: unknown
 				.where(eq(schema.user.id, id));
 		}
 		await requireAnAdministrator(tx);
-		await audit(tx, a, { action: 'delete', entity: 'user', entityId: id, before, after: check.kind === 'remove' ? null : { name: u.name, deleted: true }, meta: { kind: check.kind, records: check.records, wiped: counts, followUpsTo: check.openFollowUps.length ? (d.followUpsTo ?? null) : undefined } });
+		await audit(tx, a, { action: 'delete', entity: 'user', entityId: id, before, after: check.kind === 'remove' ? null : { name: u.name, deleted: true }, meta: { kind: check.kind, records: check.records, wiped: counts } });
 		return { ok: true, kind: check.kind };
 	});
 }

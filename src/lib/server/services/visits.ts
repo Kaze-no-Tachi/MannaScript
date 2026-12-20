@@ -14,6 +14,10 @@ import { tagFilterSql, tagsFor } from './tags';
 import { classPersonIds, requireAny, requirePersonVisible, type Actor } from '../actor';
 import { baptismStatusSql, isoDate, optDate, optText, statusSql, today } from './common';
 import { OUTCOMES, SOURCES } from '$lib/visitation';
+import { assigneeNames, checkAssignee, myPersonId, myTeamIds, parseAssignee } from './workers';
+
+/** An assignee as forms send it: "person:<id>", "team:<id>", or empty for nobody. */
+const assigneeField = z.preprocess((v) => (v === '' ? null : v), z.string().max(80).nullable().optional());
 
 const workerSchema = z.object({ userId: z.string().optional(), personId: z.string().uuid().optional(), name: z.string().trim().max(120).optional() });
 
@@ -27,7 +31,8 @@ export const visitSchema = z
 		note: optText(4000),
 		nextStep: optText(300),
 		nextStepDue: optDate,
-		assignedTo: z.preprocess((v) => (v === '' ? null : v), z.string().nullable().optional()),
+		/** Who follows up: a visitation worker or a team. */
+		assignee: assigneeField,
 		source: z.enum(SOURCES).default('visitation_night'),
 		/** Saved: where (defaults to "Visitation") and who led them to the Lord (defaults to the first who went). */
 		savedPlace: optText(200),
@@ -38,25 +43,32 @@ export const visitSchema = z
 	.refine((v) => v.personId || v.householdId, { message: 'Choose the person or household.', path: ['personId'] })
 	.refine((v) => !v.outcomes.includes('saved') || v.personId, { message: 'Saved is recorded for one person. Choose the person.', path: ['personId'] });
 
+/**
+ * Who went: visitation workers (people), a user (resolved to their linked person when there is one), or
+ * a name typed in. With nobody given, it is the user recording the visit.
+ */
 async function resolveWorkers(q: Q, actor: Actor, workers: z.infer<typeof workerSchema>[]) {
 	const list = workers.length ? workers : [{ userId: actor.userId }];
 	const userIds = list.map((w) => w.userId).filter((x): x is string => Boolean(x));
-	const users = userIds.length ? await q.select({ id: schema.user.id, name: schema.user.name }).from(schema.user).where(inArray(schema.user.id, userIds)) : [];
+	const users = userIds.length ? await q.select({ id: schema.user.id, name: schema.user.name, personId: schema.user.personId }).from(schema.user).where(inArray(schema.user.id, userIds)) : [];
+	const personIds = list.map((w) => w.personId).filter((x): x is string => Boolean(x));
+	const people = personIds.length
+		? await q.select({ id: schema.person.id, first: schema.person.firstName, pref: schema.person.preferredName, last: schema.person.lastName }).from(schema.person).where(and(inArray(schema.person.id, personIds), isNull(schema.person.deletedAt)))
+		: [];
 	return list.map((w) => {
 		if (w.userId) {
 			const u = users.find((x) => x.id === w.userId);
 			if (!u) error(400, 'One of the people who went is not a user.');
-			return { userId: u.id, name: u.name };
+			return { userId: u.id, personId: u.personId ?? null, name: u.name };
+		}
+		if (w.personId) {
+			const p = people.find((x) => x.id === w.personId);
+			if (!p) error(400, 'One of the people who went is not in the church book.');
+			return { personId: p.id, name: `${p.pref ?? p.first} ${p.last}` };
 		}
 		if (!w.name) error(400, 'Give the name of each person who went.');
-		return { personId: w.personId ?? null, name: w.name };
+		return { personId: null, name: w.name };
 	});
-}
-
-async function checkAssignee(q: Q, userId: string | null | undefined) {
-	if (!userId) return;
-	const [u] = await q.select({ id: schema.user.id, active: schema.user.active }).from(schema.user).where(eq(schema.user.id, userId));
-	if (!u || !u.active) error(400, 'Assign the follow-up to an active user.');
 }
 
 export async function createVisit(actor: Actor | null, input: unknown) {
@@ -74,7 +86,8 @@ export async function createVisit(actor: Actor | null, input: unknown) {
 			const [h] = await tx.select({ id: schema.household.id }).from(schema.household).where(and(eq(schema.household.id, householdId), isNull(schema.household.deletedAt)));
 			if (!h) error(404, 'Household not found.');
 		}
-		await checkAssignee(tx, d.assignedTo);
+		const assignee = parseAssignee(d.assignee) ?? { personId: null, teamId: null };
+		await checkAssignee(tx, assignee);
 		const workers = await resolveWorkers(tx, a, d.workers);
 		const visitDate = d.visitDate ?? today();
 
@@ -107,14 +120,15 @@ export async function createVisit(actor: Actor | null, input: unknown) {
 				note: d.note,
 				nextStep: d.nextStep,
 				nextStepDue: d.nextStepDue,
-				assignedTo: d.assignedTo ?? null,
+				assignedPersonId: assignee.personId,
+				assignedTeamId: assignee.teamId,
 				source: d.source,
 				assurance,
 				salvationRecordId: salvation?.id ?? null,
 				createdBy: a.userId
 			})
 			.returning();
-		const followUp = { followUpUserId: d.assignedTo ?? null, followUpStep: d.nextStep ?? null, followUpDue: d.nextStepDue ?? null };
+		const followUp = { followUpPersonId: assignee.personId, followUpTeamId: assignee.teamId, followUpStep: d.nextStep ?? null, followUpDue: d.nextStepDue ?? null };
 		if (personId) {
 			await tx.update(schema.person).set(followUp).where(eq(schema.person.id, personId));
 		} else if (householdId) {
@@ -131,7 +145,7 @@ export const visitPatchSchema = z.object({
 	note: optText(4000),
 	nextStep: optText(300),
 	nextStepDue: optDate,
-	assignedTo: z.preprocess((v) => (v === '' ? null : v), z.string().nullable().optional()),
+	assignee: assigneeField,
 	source: z.enum(SOURCES).optional()
 });
 
@@ -150,8 +164,11 @@ export async function updateVisit(actor: Actor | null, id: string, input: unknow
 		if (d.outcomes && d.outcomes.includes('saved') !== before.outcomes.includes('saved')) {
 			error(400, 'Saved cannot be added to or taken off a recorded visit. Record a new visit, or ask the clerk to correct the salvation record.');
 		}
-		await checkAssignee(tx, d.assignedTo);
-		const [after] = await tx.update(schema.visit).set({ ...d, updatedAt: new Date() }).where(eq(schema.visit.id, id)).returning();
+		const { assignee: raw, ...rest } = d;
+		const assignee = parseAssignee(raw);
+		await checkAssignee(tx, assignee);
+		const patch = { ...rest, ...(assignee ? { assignedPersonId: assignee.personId, assignedTeamId: assignee.teamId } : {}), updatedAt: new Date() };
+		const [after] = await tx.update(schema.visit).set(patch).where(eq(schema.visit.id, id)).returning();
 		await audit(tx, a, { action: 'update', entity: 'visit', entityId: id, before, after });
 		return after;
 	});
@@ -176,13 +193,16 @@ export async function listVisits(actor: Actor | null, personId: string) {
 		.from(schema.visit)
 		.where(and(isNull(schema.visit.deletedAt), p?.householdId ? or(eq(schema.visit.personId, personId), eq(schema.visit.householdId, p.householdId)) : eq(schema.visit.personId, personId)))
 		.orderBy(desc(schema.visit.visitDate), desc(schema.visit.createdAt));
-	const ids = [...new Set(rows.map((r) => r.assignedTo).filter((x): x is string => Boolean(x)))];
-	const users = ids.length ? await db.select({ id: schema.user.id, name: schema.user.name }).from(schema.user).where(inArray(schema.user.id, ids)) : [];
-	return rows.map((r) => ({ ...r, assignedToName: users.find((u) => u.id === r.assignedTo)?.name ?? null, householdVisit: r.personId === null }));
+	const names = await assigneeNames(
+		db,
+		[...new Set(rows.map((r) => r.assignedPersonId).filter((x): x is string => Boolean(x)))],
+		[...new Set(rows.map((r) => r.assignedTeamId).filter((x): x is string => Boolean(x)))]
+	);
+	return rows.map((r) => ({ ...r, assignedToName: names.get(r.assignedPersonId ?? r.assignedTeamId ?? '') ?? null, householdVisit: r.personId === null }));
 }
 
 export const followUpSchema = z.object({
-	assignedTo: z.preprocess((v) => (v === '' ? null : v), z.string().nullable().optional()),
+	assignee: assigneeField,
 	nextStep: optText(300),
 	nextStepDue: optDate
 });
@@ -194,10 +214,12 @@ export async function setFollowUp(actor: Actor | null, personId: string, input: 
 		const [p] = await tx.select().from(schema.person).where(and(eq(schema.person.id, personId), isNull(schema.person.deletedAt)));
 		if (!p) error(404, 'Person not found.');
 		const d = followUpSchema.parse(input);
-		await checkAssignee(tx, d.assignedTo);
-		const before = { followUpUserId: p.followUpUserId, followUpStep: p.followUpStep, followUpDue: p.followUpDue };
+		const assignee = parseAssignee(d.assignee);
+		await checkAssignee(tx, assignee);
+		const before = { followUpPersonId: p.followUpPersonId, followUpTeamId: p.followUpTeamId, followUpStep: p.followUpStep, followUpDue: p.followUpDue };
 		const after = {
-			followUpUserId: d.assignedTo === undefined ? p.followUpUserId : d.assignedTo,
+			followUpPersonId: assignee === undefined ? p.followUpPersonId : assignee.personId,
+			followUpTeamId: assignee === undefined ? p.followUpTeamId : assignee.teamId,
 			followUpStep: d.nextStep === undefined ? p.followUpStep : d.nextStep,
 			followUpDue: d.nextStepDue === undefined ? p.followUpDue : d.nextStepDue
 		};
@@ -207,13 +229,10 @@ export async function setFollowUp(actor: Actor | null, personId: string, input: 
 	});
 }
 
-/** Users who can go on visitation: for "who went" and "assigned to" pickers. */
+/** Visitation workers (people) and teams: for "who went" and "assigned to" pickers. */
 export async function visitationWorkers(actor: Actor | null) {
-	requireAny(actor, 'visitation.log', 'people.view');
-	const rows = await db.execute<{ id: string; name: string }>(sql`
-		select distinct u.id, u.name from "user" u join user_role ur on ur.user_id = u.id join role r on r.id = ur.role_id
-		where u.active and 'visitation.log' = any(r.permissions) order by u.name`);
-	return rows.rows;
+	const { listWorkers, listTeams } = await import('./workers');
+	return { workers: await listWorkers(actor), teams: await listTeams(actor) };
 }
 
 // ---------------------------------------------------------------------------
@@ -241,6 +260,16 @@ const STATUS_SETS: Record<string, string[]> = {
 	prospects: ['prospect']
 };
 
+/** "Mine": follow-ups assigned to the user's linked person, or to a visitation team they are on. */
+export async function mineSql(a: Actor) {
+	const pid = await myPersonId(a);
+	const teams = await myTeamIds(a);
+	const parts = [];
+	if (pid) parts.push(sql`p.follow_up_person_id = ${pid}`);
+	if (teams.length) parts.push(sql`p.follow_up_team_id in (${sql.join(teams.map((t) => sql`${t}::uuid`), sql`, `)})`);
+	return parts.length ? sql`(${sql.join(parts, sql` or `)})` : sql`false`;
+}
+
 /** Days without contact before a visitor shows as needing a call (church setting, default 7). */
 export async function staleDays() {
 	const [row] = await db.select().from(schema.setting).where(eq(schema.setting.key, 'visitation'));
@@ -263,7 +292,8 @@ export interface VisitorRow {
 	timesVisited: number;
 	lastContactDate: string | null;
 	lastContactOutcomes: string[];
-	assignedToId: string | null;
+	/** "person:<id>" or "team:<id>", or null. */
+	assignee: string | null;
 	assignedToName: string | null;
 	nextStep: string | null;
 	nextStepDue: string | null;
@@ -296,7 +326,7 @@ export async function listVisitors(actor: Actor | null, input: unknown = {}): Pr
 		where.push(sql`((p.first_name || ' ' || p.last_name) ilike ${like} or p.last_name ilike ${like} or p.preferred_name ilike ${like} or h.name ilike ${like})`);
 	}
 	const visitsOf = sql`(v.person_id = p.id or (v.person_id is null and v.household_id = p.household_id))`;
-	if (f.filter === 'mine') where.push(sql`p.follow_up_user_id = ${a.userId}`);
+	if (f.filter === 'mine') where.push(await mineSql(a));
 	if (f.filter === 'not_contacted') where.push(sql`not exists (select 1 from visit v where v.deleted_at is null and ${visitsOf})`);
 	if (f.filter === 'overdue') where.push(sql`p.follow_up_due < current_date`);
 	if (f.filter === 'saved') {
@@ -311,14 +341,16 @@ export async function listVisitors(actor: Actor | null, input: unknown = {}): Pr
 
 	const rows = await db.execute<Record<string, unknown>>(sql`
 		select p.id, p.first_name, p.last_name, p.preferred_name, p.household_id, h.name as household_name, p.first_visit_date,
-			coalesce(p.mobile_phone, h.home_phone) as phone, p.photo_key, p.follow_up_user_id, u.name as assigned_name, p.follow_up_step, p.follow_up_due,
+			coalesce(p.mobile_phone, h.home_phone) as phone, p.photo_key, p.follow_up_person_id, p.follow_up_team_id,
+			coalesce(coalesce(ap.preferred_name, ap.first_name) || ' ' || ap.last_name, ag.name) as assigned_name, p.follow_up_step, p.follow_up_due,
 			${statusSql()} as status,
 			(select count(*)::int from visit v where v.deleted_at is null and ${visitsOf}) as times,
 			lv.visit_date as last_date, lv.outcomes as last_outcomes,
 			(exists (select 1 from spiritual_record s where s.person_id = p.id and s.deleted_at is null and s.type = 'salvation') and ${baptismStatusSql()} = 'none') as saved_not_baptized
 		from person p
 		left join household h on h.id = p.household_id
-		left join "user" u on u.id = p.follow_up_user_id
+		left join person ap on ap.id = p.follow_up_person_id
+		left join "group" ag on ag.id = p.follow_up_team_id
 		left join lateral (select v.visit_date, v.outcomes from visit v where v.deleted_at is null and ${visitsOf} order by v.visit_date desc, v.created_at desc limit 1) lv on true
 		where ${sql.join(where, sql` and `)}
 		order by (lv.visit_date is null or coalesce(p.follow_up_due < current_date, false)) desc, p.first_visit_date desc nulls last, p.created_at desc
@@ -344,7 +376,7 @@ export async function listVisitors(actor: Actor | null, input: unknown = {}): Pr
 			timesVisited: r.times as number,
 			lastContactDate: lastDate,
 			lastContactOutcomes: (r.last_outcomes as string[] | null) ?? [],
-			assignedToId: r.follow_up_user_id as string | null,
+			assignee: r.follow_up_person_id ? `person:${r.follow_up_person_id}` : r.follow_up_team_id ? `team:${r.follow_up_team_id}` : null,
 			assignedToName: r.assigned_name as string | null,
 			nextStep: r.follow_up_step as string | null,
 			nextStepDue: due,
@@ -391,7 +423,7 @@ export async function followUpSummary(actor: Actor | null) {
 // ---------------------------------------------------------------------------
 
 export const sheetQuerySchema = z.object({
-	/** The team: the assignees to include (comma-separated user ids). Empty means every assignee. */
+	/** The assignees to include: comma-separated "person:<id>" and "team:<id>". Empty means every assignee. */
 	team: z.preprocess((v) => (typeof v === 'string' ? v.split(',').map((s) => s.trim()).filter(Boolean) : v), z.array(z.string()).max(50).default([])),
 	/** An area: ZIP code, or its first digits. */
 	zip: z.preprocess((v) => (v === '' ? undefined : v), z.string().trim().regex(/^[0-9]{1,5}$/, 'Enter a ZIP code (digits only).').optional())
@@ -418,13 +450,17 @@ export interface SheetEntry {
 export async function visitationSheet(actor: Actor | null, input: unknown = {}) {
 	requireAny(actor, 'visitation.log');
 	const f = sheetQuerySchema.parse(input);
-	const where = [sql`p.deleted_at is null`, sql`p.follow_up_user_id is not null`, sql`p.deceased_date is null`];
-	if (f.team.length) where.push(sql`p.follow_up_user_id in (${sql.join(f.team.map((t) => sql`${t}`), sql`, `)})`);
+	const where = [sql`p.deleted_at is null`, sql`(p.follow_up_person_id is not null or p.follow_up_team_id is not null)`, sql`p.deceased_date is null`];
+	if (f.team.length) {
+		const keys = f.team.map((t) => (t.includes(':') ? t : `person:${t}`));
+		where.push(sql`(case when p.follow_up_team_id is not null then 'team:' || p.follow_up_team_id else 'person:' || p.follow_up_person_id end) in (${sql.join(keys.map((k) => sql`${k}`), sql`, `)})`);
+	}
 	if (f.zip) where.push(sql`coalesce(case when p.address1 is not null then p.postal_code end, h.postal_code, p.postal_code) like ${f.zip + '%'}`);
 	const visitsOf = sql`(v.person_id = p.id or (v.person_id is null and v.household_id = p.household_id))`;
 	const rows = await db.execute<Record<string, unknown>>(sql`
 		select p.id, p.first_name, p.last_name, p.preferred_name, p.household_id, p.household_role, p.first_visit_date,
-			p.follow_up_user_id, u.name as assignee, p.follow_up_step, p.follow_up_due,
+			case when p.follow_up_team_id is not null then 'team:' || p.follow_up_team_id else 'person:' || p.follow_up_person_id end as assignee_key,
+			coalesce(ag.name, coalesce(ap.preferred_name, ap.first_name) || ' ' || ap.last_name) as assignee, p.follow_up_step, p.follow_up_due,
 			coalesce(p.address1, h.address1) as address1,
 			case when p.address1 is not null then p.address2 else h.address2 end as address2,
 			case when p.address1 is not null then p.city else h.city end as city,
@@ -433,16 +469,17 @@ export async function visitationSheet(actor: Actor | null, input: unknown = {}) 
 			coalesce(p.mobile_phone, h.home_phone) as phone,
 			lv.visit_date as last_date, lv.outcomes as last_outcomes
 		from person p
-		join "user" u on u.id = p.follow_up_user_id
+		left join person ap on ap.id = p.follow_up_person_id
+		left join "group" ag on ag.id = p.follow_up_team_id
 		left join household h on h.id = p.household_id
 		left join lateral (select v.visit_date, v.outcomes from visit v where v.deleted_at is null and ${visitsOf} order by v.visit_date desc, v.created_at desc limit 1) lv on true
 		where ${sql.join(where, sql` and `)}
-		order by u.name, p.follow_up_due nulls last, p.last_name, p.household_id, case p.household_role when 'head' then 0 when 'spouse' then 1 else 2 end, p.first_name`);
+		order by assignee, p.follow_up_due nulls last, p.last_name, p.household_id, case p.household_role when 'head' then 0 when 'spouse' then 1 else 2 end, p.first_name`);
 
 	const groups = new Map<string, { assigneeId: string; assignee: string; entries: SheetEntry[] }>();
 	const byKey = new Map<string, SheetEntry>();
 	for (const r of rows.rows) {
-		const uid = r.follow_up_user_id as string;
+		const uid = r.assignee_key as string;
 		if (!groups.has(uid)) groups.set(uid, { assigneeId: uid, assignee: r.assignee as string, entries: [] });
 		const name = `${(r.preferred_name as string | null) ?? (r.first_name as string)} ${r.last_name as string}`;
 		const key = `${uid}:${(r.household_id as string | null) ?? r.id}`;

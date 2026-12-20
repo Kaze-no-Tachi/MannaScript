@@ -154,6 +154,15 @@ Members and visitors stay one people table, but get separate pages, so a visitor
 - The visitation sheet: a printable PDF of everyone with a follow-up, grouped by assignee, for one team or one ZIP code, with blank lines for notes. The same list on screen opens each person straight into Record a visit.
 - Bus riders and new Sunday school enrollees can show up on the Visitors page as prospects later.
 
+**Visitation teams (built; see prompts/visitation-teams.md)**
+
+- **Workers are people, not users.** Anyone in the church book (member or attender) can be marked a visitation worker, with an optional phone and email for visitation messages (blank uses their own). A person linked to a user with visitation.log is a worker without the mark. Being a worker opens nothing in MannaScript.
+- **Teams are groups** of kind "Visitation team": the members are the workers, the leaders lead the team.
+- **Assignments go to a worker or a team.** Every "assigned to" (Visitors, follow-up lists, the visitation sheet, the dashboard, menu badges) shows the person's or team's name. "Assigned to me" covers the user's own person and their teams. Who went on a visit is picked from the workers, or typed in.
+- **My visits** (`/visits/mine`), built for a phone: my stops and my teams' stops, grouped by tonight, this week and overdue, each with names, household, address with Directions, tap-to-call phone, why, the last visit and its note. Never pastoral notes or giving; salvation and baptism only with spiritual.view. Record visit fills in today and who went. The landing page for users whose only role is the Visitation team.
+- **Visit links** for workers without an account: a leader sends a link (`/v/<token>`, random, stored hashed) covering one worker's chosen stops until a time the leader picks (11:59 pm that day by default, at most 7 days), revocable at any time. It shows only name, address and directions, phone, why, and the household's first names: no notes, spiritual status, giving, other people or search. Reports from a link wait as pending in "Visit reports to review" until a visitation leader approves (writing the visit, and a Saved salvation, through the usual path), edits or rejects them. Rate limited, audited (creation, opens once an hour, reports, revokes), sent with noindex, no-store and no-referrer.
+- **Visit sheet** (replaces the 4 by 6 visitor cards): half-letter, two to a letter page, one side only. Top half: church logo and name, the person's name large, household, address in big print with phone, why, last visit. Bottom half: the report (date, who went, outcome boxes, note lines) and a QR code to the stop in My visits, or to the worker's visit link. Body text at least 12 pt, the name at least 20 pt. Printed from a person's page, Visitors, the follow-up lists, My visits and the visitation night sheet; one audit row per print naming everyone.
+
 ## Giving
 
 Giving is recorded by envelope ID in balanced batches, and every gift belongs to a giving unit, which is what the year-end statement is addressed to.

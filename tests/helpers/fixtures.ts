@@ -1,4 +1,4 @@
-import { as } from './session';
+import { as, userOf, type RoleKey } from './session';
 import { q } from './db';
 
 let n = 0;
@@ -40,4 +40,17 @@ export async function notRecorded(role: 'clerk' | 'deacon' = 'clerk') {
 	const html = await (await (await as(role)).fetch('/spiritual', { headers: { accept: 'text/html' } })).text();
 	const section = html.split('Recorded in')[0];
 	return [...section.matchAll(/href="\/members\/([0-9a-f-]{36})#spiritual"/g)].map((m) => m[1]);
+}
+
+/**
+ * The person record linked to a test user, created and linked on first use. A user with visitation.log
+ * and a linked person is a visitation worker, so this is how tests assign follow-ups to a role.
+ */
+export async function personOf(role: RoleKey) {
+	const u = userOf(role);
+	const [r] = await q('select person_id from "user" where id = $1', [u.id]);
+	if (r?.person_id) return r.person_id as string;
+	const [p] = await q(`insert into person (first_name, last_name) values ('Worker', $1) returning id`, [`${role[0].toUpperCase()}${role.slice(1)}`]);
+	await q('update "user" set person_id = $1 where id = $2', [p.id, u.id]);
+	return p.id as string;
 }

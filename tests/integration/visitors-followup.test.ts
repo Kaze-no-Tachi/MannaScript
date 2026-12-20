@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import { as, userOf } from '../helpers/session';
-import { makePerson, fake } from '../helpers/fixtures';
+import { makePerson, fake, personOf } from '../helpers/fixtures';
 
 const last = fake('Follow');
 const ids: Record<string, string> = {};
@@ -22,7 +22,7 @@ beforeAll(async () => {
 	ids.saved = (await makePerson({ lastName: last, firstName: 'Saved', nonMemberStatus: 'attender', firstVisitDate: '2026-09-06' })).id;
 	await v.post('/api/v1/visits', { personId: ids.saved, outcomes: ['gospel_presented', 'saved'] });
 	ids.mine = (await makePerson({ lastName: last, firstName: 'Mine', nonMemberStatus: 'prospect', firstVisitDate: '2026-08-02' })).id;
-	await v.post('/api/v1/visits', { personId: ids.mine, outcomes: ['phone_call'], source: 'phone_call', assignedTo: userOf('visitation').id, nextStep: 'Invite to revival', nextStepDue: '2099-01-01' });
+	await v.post('/api/v1/visits', { personId: ids.mine, outcomes: ['phone_call'], source: 'phone_call', assignee: `person:${await personOf('visitation')}`, nextStep: 'Invite to revival', nextStepDue: '2099-01-01' });
 	const member = await makePerson({ lastName: last, firstName: 'Member' });
 	await (await as('clerk')).post(`/api/v1/people/${member.id}/membership-events`, { type: 'received_statement', eventDate: '2010-01-03' });
 	ids.member = member.id;
@@ -57,7 +57,7 @@ describe('the Visitors page order and filters', () => {
 
 	it('lets only visitation.log assign follow-ups', async () => {
 		expect((await (await as('deacon')).patch(`/api/v1/people/${ids.never}/follow-up`, { nextStep: 'x' })).status).toBe(403);
-		const r = await (await as('visitation')).patch(`/api/v1/people/${ids.never}/follow-up`, { assignedTo: userOf('visitation').id, nextStep: 'Visit Tuesday night', nextStepDue: '2099-02-02' });
+		const r = await (await as('visitation')).patch(`/api/v1/people/${ids.never}/follow-up`, { assignee: `person:${await personOf('visitation')}`, nextStep: 'Visit Tuesday night', nextStepDue: '2099-02-02' });
 		expect(r.status).toBe(200);
 		expect(await list({ filter: 'mine' }, 'visitation')).toContain(ids.never);
 	});

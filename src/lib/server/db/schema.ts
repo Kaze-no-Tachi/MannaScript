@@ -23,7 +23,8 @@ import {
 	primaryKey,
 	index,
 	uniqueIndex,
-	check
+	check,
+	type AnyPgColumn
 } from 'drizzle-orm/pg-core';
 
 const ts = (name?: string) =>
@@ -279,11 +280,24 @@ export const person = pgTable(
 		deceasedDate: day(),
 		weddingDate: day(),
 		firstVisitDate: day(),
-		/** Current follow-up: who is assigned, the next step, and when it is due. Set by a visit or by Assign. */
-		followUpUserId: text(),
+		/**
+		 * Current follow-up: who is assigned (a visitation worker, or a visitation team), the next step, and
+		 * when it is due. Set by a visit or by Assign. At most one of the two assignees is set.
+		 */
+		followUpPersonId: uuid().references((): AnyPgColumn => person.id),
+		followUpTeamId: uuid().references((): AnyPgColumn => group.id),
 		followUpStep: text(),
 		followUpDue: day(),
 		photoKey: text(),
+		/**
+		 * A visitation worker: can be assigned visits and sent a visit link. Members and attenders alike.
+		 * Someone whose linked user has visitation.log is a worker without this. Being a worker gives no
+		 * access to MannaScript.
+		 */
+		visitationWorker: boolean().notNull().default(false),
+		/** Phone and email for visitation messages; blank means the person's own. */
+		workerPhone: text(),
+		workerEmail: text(),
 		custom: jsonb().notNull().default({}),
 		externalRef: text().unique(),
 		createdAt: created(),
@@ -451,7 +465,9 @@ export const visit = pgTable(
 		note: text(),
 		nextStep: text(),
 		nextStepDue: day(),
-		assignedTo: text(),
+		/** The follow-up this visit set: a visitation worker or a visitation team (at most one). */
+		assignedPersonId: uuid().references((): AnyPgColumn => person.id),
+		assignedTeamId: uuid().references((): AnyPgColumn => group.id),
 		source: text().notNull().default('visitation_night'),
 		/** Saved outcome for someone already saved: a profession of assurance (no second salvation record). */
 		assurance: boolean(),
@@ -494,7 +510,7 @@ export const savedList = pgTable('saved_list', {
 // Sunday school (stub for phase 1: only what the Teacher permission needs)
 // ---------------------------------------------------------------------------
 
-export const GROUP_KINDS = ['class', 'ministry', 'committee', 'team', 'other'] as const;
+export const GROUP_KINDS = ['class', 'ministry', 'committee', 'team', 'visitation', 'other'] as const;
 export const GROUP_ROLES = ['leader', 'assistant', 'member'] as const;
 
 /**
@@ -517,7 +533,7 @@ export const group = pgTable(
 		updatedAt: updated(),
 		deletedAt: ts()
 	},
-	(t) => [check('group_kind', sql`${t.kind} in ('class','ministry','committee','team','other')`)]
+	(t) => [check('group_kind', sql`${t.kind} in ('class','ministry','committee','team','visitation','other')`)]
 );
 
 /**

@@ -3,6 +3,7 @@
 	import { call, fieldError } from '$lib/api';
 	import { OUTCOMES, OUTCOME_LABEL, SOURCES, SOURCE_LABEL } from '$lib/visitation';
 	import { fmtDate } from '$lib/format';
+	import AssigneeSelect from '$lib/components/AssigneeSelect.svelte';
 
 	let { data } = $props();
 	const todayIso = (() => {
@@ -13,14 +14,26 @@
 	let query = $state('');
 	let results = $state<{ id: string; firstName: string; lastName: string; preferredName: string | null; householdName?: string | null }[]>([]);
 	let outcomes = $state<string[]>([]);
-	let workers = $state<string[]>([data.me.id]);
+	/** Who went: visitation workers (person ids). When my user has no person record, "me" goes as the user. */
+	let workers = $state<string[]>([]);
+	let meAsUser = $state(false);
+	// Me, plus my teammates when the stop belongs to my team; again whenever the chosen person changes.
+	$effect.pre(() => {
+		workers = [...data.defaultWorkers];
+		meAsUser = !data.me.personId;
+	});
+	let workerQuery = $state('');
+	let workerMatches = $derived(
+		workerQuery.trim().length < 1 ? [] : data.pickers.workers.filter((w) => !workers.includes(w.id) && w.name.toLowerCase().includes(workerQuery.trim().toLowerCase())).slice(0, 8)
+	);
+	const workerName = (id: string) => data.pickers.workers.find((w) => w.id === id)?.name ?? '';
 	let otherWorker = $state('');
 	let assurance = $state(true);
 	let error = $state('');
 	let err: unknown = $state(null);
 	let saving = $state(false);
 	let saved = $derived(outcomes.includes('saved'));
-	let leaders = $derived([...data.workers.filter((w) => workers.includes(w.id)).map((w) => w.name), ...(otherWorker.trim() ? [otherWorker.trim()] : [])]);
+	let leaders = $derived([...(meAsUser ? [data.me.name] : []), ...workers.map(workerName), ...(otherWorker.trim() ? [otherWorker.trim()] : [])]);
 	let timer: ReturnType<typeof setTimeout>;
 
 	function search() {
@@ -50,12 +63,12 @@
 				personId: person.id,
 				visitDate: s('visitDate') || todayIso,
 				outcomes,
-				workers: [...workers.map((userId) => ({ userId })), ...(otherWorker.trim() ? [{ name: otherWorker.trim() }] : [])],
+				workers: [...(meAsUser ? [{ userId: data.me.id }] : []), ...workers.map((personId) => ({ personId })), ...(otherWorker.trim() ? [{ name: otherWorker.trim() }] : [])],
 				source: s('source'),
 				note: s('note'),
 				nextStep: s('nextStep'),
 				nextStepDue: s('nextStepDue'),
-				assignedTo: s('assignedTo'),
+				assignee: s('assignee'),
 				savedPlace: s('savedPlace'),
 				ledBy: s('ledBy'),
 				assurance: person.alreadySaved && saved ? assurance : undefined
@@ -124,8 +137,13 @@
 		<fieldset>
 			<legend>Who went</legend>
 			<div class="ticks">
-				{#each data.workers as w}<label class="tick" class:on={workers.includes(w.id)}><input type="checkbox" value={w.id} bind:group={workers} /> {w.id === data.me.id ? `${w.name} (me)` : w.name}</label>{/each}
+				{#if meAsUser}<label class="tick on"><input type="checkbox" bind:checked={meAsUser} /> {data.me.name} (me)</label>{/if}
+				{#each workers as id (id)}<label class="tick on"><input type="checkbox" checked onchange={() => (workers = workers.filter((x) => x !== id))} /> {workerName(id)}{id === data.me.personId ? ' (me)' : ''}</label>{/each}
 			</div>
+			<div class="field big" style="margin-top: 10px"><label for="wq">Add a visitation worker</label><input id="wq" type="search" bind:value={workerQuery} autocomplete="off" placeholder="Type a name" /></div>
+			{#if workerMatches.length}
+				<ul class="results">{#each workerMatches as w (w.id)}<li><button type="button" class="pick" onclick={() => { workers = [...workers, w.id]; workerQuery = ''; }}>{w.name}</button></li>{/each}</ul>
+			{/if}
 			<div class="field" style="margin-top: 10px"><label for="other">Someone else (name)</label><input id="other" bind:value={otherWorker} autocomplete="off" /></div>
 		</fieldset>
 
@@ -139,7 +157,7 @@
 			<div class="form-grid">
 				<div class="field big"><label for="nextStep">What next</label><input id="nextStep" name="nextStep" value={person.followUpStep ?? ''} placeholder="for example Call before Sunday" /></div>
 				<div class="field big"><label for="nextStepDue">By</label><input id="nextStepDue" name="nextStepDue" type="date" value={person.followUpDue ?? ''} /></div>
-				<div class="field big"><label for="assignedTo">Who follows up</label><select id="assignedTo" name="assignedTo" value={person.followUpUserId ?? data.me.id}><option value="">Nobody yet</option>{#each data.workers as w}<option value={w.id}>{w.name}</option>{/each}</select></div>
+				<div class="field big"><label for="assignee">Who follows up</label><AssigneeSelect id="assignee" value={person.assignee ?? (data.me.personId ? `person:${data.me.personId}` : '')} pickers={data.pickers} nobody="Nobody yet" /></div>
 			</div>
 		</fieldset>
 		<button class="btn primary big-btn" type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save visit'}</button>

@@ -174,3 +174,8 @@ Not done here, to do by hand:
 | 3 | Guards: admin.users only; no disabling or deleting yourself; at least one active administrator; open follow-ups must be handed to another active user or left unassigned first | Done |
 | 4 | Audit: one row per disable, enable and delete, recording what was wiped (counts and flags, never the secrets) | Done |
 
+## Visitation teams (prompts/visitation-teams.md)
+
+| # | Part | Status |
+| --- | --- | --- |
+| 1 | Visitation workers are people: a person can be marked a visitation worker, with optional phone and email for visitation (person form, Visitation section); a person linked to a user with visitation.log is a worker without the mark; teams are groups of kind "Visitation team"; follow-ups and visits are assigned to a worker or a team (`follow_up_person_id` / `follow_up_team_id`, `assigned_person_id` / `assigned_team_id`), shown by name everywhere; "Assigned to me" covers the user's person and teams; who went is picked from the workers; migrations 0019 and 0020 move user assignments to the user's person (creating and linking one when missing) and write the migration report to the audit log | Done |

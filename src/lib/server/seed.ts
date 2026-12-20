@@ -2,7 +2,7 @@
  * The demo church: entirely fictional people with obviously made-up surnames, 555-01xx phone
  * numbers and example.org email addresses. Loaded on first start when SEED_DEMO=true.
  */
-import { eq, sql } from 'drizzle-orm';
+import { eq, inArray, sql } from 'drizzle-orm';
 import { db, schema, type Tx } from './db';
 import { audit } from './audit';
 import { config } from './config';
@@ -259,15 +259,31 @@ async function seedDemo(tx: Tx) {
 		return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 	};
 	const prospects = people.filter((p) => (p.status === 'visitor' || p.status === 'attender') && p.role === 'head');
+	// Visitation workers are people. The pastor and soul-winner users get person records; two members who
+	// have no account go out too. A Tuesday night team (sample) takes some of the follow-ups.
+	const workerPerson = async (userIdValue: string | null, first: string, last: string) => {
+		const [wp] = await tx.insert(schema.person).values({ firstName: first, lastName: last, nonMemberStatus: 'attender', visitationWorker: true }).returning();
+		if (userIdValue) await tx.update(schema.user).set({ personId: wp.id }).where(sql`id = ${userIdValue}`);
+		return wp.id;
+	};
+	const soulWinnerPerson = await workerPerson(soulWinner, 'Demo', 'Soul-winner');
+	const pastorPerson = await workerPerson(pastorUser, 'Demo', 'Pastor');
+	const volunteers = adults.slice(14, 16);
+	if (volunteers.length) await tx.update(schema.person).set({ visitationWorker: true }).where(inArray(schema.person.id, volunteers.map((v) => v.id)));
+	const [team] = await tx.insert(schema.group).values({ name: 'Tuesday night team (sample)', kind: 'visitation', meetingDay: 'Tuesday', meetingTime: '6:30 p.m.' }).returning();
+	await tx.insert(schema.groupMember).values([
+		{ groupId: team.id, personId: soulWinnerPerson, role: 'leader', joinedOn: '2026-01-04' },
+		...volunteers.map((v) => ({ groupId: team.id, personId: v.id, role: 'member', joinedOn: '2026-01-04' }))
+	]);
 	const workers = [
-		{ userId: soulWinner, name: 'Demo Soul-winner' },
-		{ userId: pastorUser, name: 'Demo Pastor' }
+		{ userId: soulWinner, personId: soulWinnerPerson, name: 'Demo Soul-winner' },
+		{ userId: pastorUser, personId: pastorPerson, name: 'Demo Pastor' }
 	];
 	let n = 0;
 	for (const p of prospects) {
 		n++;
 		if (n % 4 === 0) continue; // never contacted
-		const assignee = n % 3 === 0 ? pastorUser : soulWinner;
+		const assignee = n % 5 === 0 ? { assignedPersonId: null, assignedTeamId: team.id } : { assignedPersonId: n % 3 === 0 ? pastorPerson : soulWinnerPerson, assignedTeamId: null };
 		const went = n % 3 === 0 ? [workers[1]] : [workers[0]];
 		const first = rel(-between(20, 40));
 		await tx.insert(schema.visit).values({ personId: p.id, visitDate: first, outcomes: n % 2 ? ['not_home', 'left_card'] : ['visited', 'invited'], workers: went, source: 'visitation_night', createdBy: soulWinner });
@@ -282,8 +298,8 @@ async function seedDemo(tx: Tx) {
 		}
 		const nextStep = saved ? 'Talk about baptism' : overdue ? 'Call about Sunday' : 'Pick up for church Sunday';
 		const due = overdue ? rel(-between(3, 9)) : rel(between(2, 10));
-		await tx.insert(schema.visit).values({ personId: p.id, visitDate: last, outcomes, workers: went, note: saved ? 'Prayed at the kitchen table (sample).' : null, nextStep, nextStepDue: due, assignedTo: assignee, source: n % 5 === 0 ? 'bus_route' : 'visitation_night', salvationRecordId, createdBy: soulWinner });
-		await tx.update(schema.person).set({ followUpUserId: assignee, followUpStep: nextStep, followUpDue: due }).where(sql`id = ${p.id}`);
+		await tx.insert(schema.visit).values({ personId: p.id, visitDate: last, outcomes, workers: went, note: saved ? 'Prayed at the kitchen table (sample).' : null, nextStep, nextStepDue: due, ...assignee, source: n % 5 === 0 ? 'bus_route' : 'visitation_night', salvationRecordId, createdBy: soulWinner });
+		await tx.update(schema.person).set({ followUpPersonId: assignee.assignedPersonId, followUpTeamId: assignee.assignedTeamId, followUpStep: nextStep, followUpDue: due }).where(sql`id = ${p.id}`);
 	}
 
 	if (firstHead) await tx.insert(schema.pastoralNote).values({ personId: firstHead.id, body: 'Sample note: visited in the hospital; recovering well.' });

@@ -106,6 +106,16 @@
 	</div>
 </Section>
 
+<Section title="Visitation" subtitle="Can be assigned visits; no access to MannaScript by itself" icon="walk" tint="nv" open={Boolean(person.visitationWorker)}>
+	<div class="form-stack">
+		<label class="checkbox"><input type="checkbox" name="visitationWorker" checked={Boolean(person.visitationWorker)} /> Visitation worker</label>
+		<div class="form-grid">
+			<div class="field"><label for={id('wph')}>Phone for visitation</label><input id={id('wph')} name="workerPhone" type="tel" value={v('workerPhone')} aria-describedby={id('wph-h')} /><span class="hint" id={id('wph-h')}>Blank uses their own</span></div>
+			<div class="field"><label for={id('wem')}>Email for visitation</label><input id={id('wem')} name="workerEmail" type="email" value={v('workerEmail')} aria-describedby={id('wem-h')} /><span class="hint" id={id('wem-h')}>Blank uses their own</span></div>
+		</div>
+	</div>
+</Section>
+
 {#if customFields.length}
 	<Section title="More" icon="list" tint="gy">
 		<div class="form-stack">

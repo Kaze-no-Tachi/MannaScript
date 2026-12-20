@@ -4,7 +4,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import QRCode from 'qrcode';
 import { as, anon, userOf } from '../helpers/session';
 import { q, maxAuditId, auditSince } from '../helpers/db';
-import { makeHousehold, makePerson } from '../helpers/fixtures';
+import { makeHousehold, makePerson, personOf } from '../helpers/fixtures';
 import { pdfPages, pdfText } from '../helpers/pdfText';
 import { systemActor } from '../../src/lib/server/actor';
 
@@ -25,7 +25,7 @@ beforeAll(async () => {
 	const unit = (await t.post('/api/v1/giving-units', { kind: 'household', householdId: h.id, name: 'Cardwell giving' })).body.id;
 	await q(`insert into contribution (giving_unit_id, fund_id, gift_date, amount_cents, method, source) values ($1, $2, '2026-11-08', 98765, 'check', 'import:csv')`, [unit, fund]);
 	visitorUserId = (await q(`select id from "user" where email = $1`, [userOf('visitation').email]))[0].id;
-	await pastor.patch(`/api/v1/people/${person}/follow-up`, { assignedTo: visitorUserId, nextStep: 'Bring a Gospel of John', nextStepDue: '2026-12-20' });
+	await pastor.patch(`/api/v1/people/${person}/follow-up`, { assignee: `person:${await personOf('visitation')}`, nextStep: 'Bring a Gospel of John', nextStepDue: '2026-12-20' });
 });
 
 afterAll(async () => {

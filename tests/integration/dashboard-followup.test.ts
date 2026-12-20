@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { as, userOf } from '../helpers/session';
-import { makePerson, fake } from '../helpers/fixtures';
+import { makePerson, fake, personOf } from '../helpers/fixtures';
 
 const cardCount = (html: string, card: string) => {
 	const m = new RegExp(`data-count="(\\d+)"[^>]*data-card="${card}"|data-card="${card}"[^>]*data-count="(\\d+)"`).exec(html);
@@ -12,7 +12,7 @@ beforeAll(async () => {
 	const v = await as('visitation');
 	await makePerson({ lastName: last, nonMemberStatus: 'visitor', firstVisitDate: '2026-01-04' });
 	const s = await makePerson({ lastName: last, nonMemberStatus: 'visitor', firstVisitDate: '2026-11-01' });
-	await v.post('/api/v1/visits', { personId: s.id, outcomes: ['saved'], assignedTo: userOf('visitation').id, nextStep: 'Baptism talk', nextStepDue: '2026-01-01' });
+	await v.post('/api/v1/visits', { personId: s.id, outcomes: ['saved'], assignee: `person:${await personOf('visitation')}`, nextStep: 'Baptism talk', nextStepDue: '2026-01-01' });
 });
 
 afterAll(async () => {

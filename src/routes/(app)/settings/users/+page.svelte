@@ -54,13 +54,11 @@
 	}
 
 	/** Delete: the confirmation says which kind of delete happens, and asks who takes over open follow-ups. */
-	type Check = { id: string; name: string; kind: 'remove' | 'keep_name'; records: number; openFollowUps: { id: string; name: string }[] };
+	type Check = { id: string; name: string; kind: 'remove' | 'keep_name'; records: number };
 	let del = $state<Check | null>(null);
 	let delError = $state('');
-	let followUpsTo = $state('');
 	async function startDelete(u: U) {
 		delError = '';
-		followUpsTo = '';
 		open = false;
 		try {
 			del = await call<Check>('GET', `/api/v1/users/${u.id}/deletion`);
@@ -71,13 +69,8 @@
 	async function confirmDelete() {
 		if (!del) return;
 		delError = '';
-		if (del.openFollowUps.length && !followUpsTo) {
-			delError = 'Choose who takes over the follow-ups, or leave them unassigned.';
-			return;
-		}
 		try {
-			const body = del.openFollowUps.length ? { followUpsTo: followUpsTo === 'none' ? null : followUpsTo } : {};
-			await call('DELETE', `/api/v1/users/${del.id}`, body);
+			await call('DELETE', `/api/v1/users/${del.id}`);
 			adminMsg = `${del.name} was deleted.`;
 			del = null;
 			await invalidateAll();
@@ -163,16 +156,6 @@
 				{del.name} can no longer sign in. Their name stays on the {del.records} {del.records === 1 ? 'record' : 'records'} they worked on.
 			{/if}
 		</p>
-		{#if del.openFollowUps.length}
-			<div class="field">
-				<label for="del-fu">Who takes over {del.openFollowUps.length} open follow-up{del.openFollowUps.length === 1 ? '' : 's'} ({del.openFollowUps.map((p) => p.name).join(', ')})</label>
-				<select id="del-fu" bind:value={followUpsTo}>
-					<option value="">Choose…</option>
-					{#each data.workers.filter((w) => w.id !== del?.id) as w (w.id)}<option value={w.id}>{w.name}</option>{/each}
-					<option value="none">Leave them unassigned</option>
-				</select>
-			</div>
-		{/if}
 		<p class="small muted">Deleting can't be undone. Disabling can: use Disable instead if they might come back.</p>
 		<div class="row foot"><button class="btn" type="button" onclick={() => (del = null)}>Cancel</button><button class="btn danger" type="button" onclick={confirmDelete}>Delete {del.name}</button></div>
 	{/if}

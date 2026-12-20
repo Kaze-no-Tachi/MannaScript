@@ -12,6 +12,7 @@ import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
 import QRCode from 'qrcode';
 import { z } from 'zod';
 import { db, schema } from '../db';
+import { assigneeNames, myPersonId, myTeamIds } from './workers';
 import { audit } from '../audit';
 import { can, canAny, requireAny, type Actor } from '../actor';
 import { config } from '../config';
@@ -78,7 +79,9 @@ export async function cardData(actor: Actor | null, personIds: string[]): Promis
 	if (rows.length !== ids.length) error(404, 'Person not found.');
 	if (!can(a, 'people.view')) {
 		// visitation.log alone: only people assigned to the printer.
-		if (rows.some((p) => p.followUpUserId !== a.userId)) error(403, 'You can print cards only for people assigned to you.');
+		const mine = await myPersonId(a);
+		const teams = await myTeamIds(a);
+		if (rows.some((p) => !((mine && p.followUpPersonId === mine) || (p.followUpTeamId && teams.includes(p.followUpTeamId))))) error(403, 'You can print cards only for people assigned to you or your team.');
 	}
 	const showSpiritual = can(a, 'spiritual.view');
 	const on = today();
@@ -91,8 +94,11 @@ export async function cardData(actor: Actor | null, personIds: string[]): Promis
 		: [];
 	const roleOrder = (r: string | null) => (r === 'head' ? 0 : r === 'spouse' ? 1 : 2);
 	const invitedField = (await db.select().from(schema.customField).where(eq(schema.customField.active, true))).find((f) => /invited\s*by/i.test(f.label));
-	const users = await db.execute<{ id: string; name: string }>(sql`select id, name from "user"`);
-	const userName = new Map(users.rows.map((u) => [u.id, u.name]));
+	const userName = await assigneeNames(
+		db,
+		rows.map((p) => p.followUpPersonId).filter((x): x is string => Boolean(x)),
+		rows.map((p) => p.followUpTeamId).filter((x): x is string => Boolean(x))
+	);
 	const shutInTagged = new Set(
 		(await db.execute<{ person_id: string }>(sql`select pt.person_id from person_tag pt join tag t on t.id = pt.tag_id where t.name_key in ('shut-in', 'shut in', 'shutin', 'homebound') and pt.person_id in (${sql.join(ids.map((i) => sql`${i}`), sql`, `)})`)).rows.map((r) => r.person_id)
 	);
@@ -143,7 +149,7 @@ export async function cardData(actor: Actor | null, personIds: string[]): Promis
 						outcomes: [...(lv.outcomes ?? []).map((o) => OUTCOME_LABEL[o as Outcome] ?? o), ...(lv.assurance ? ['Assurance'] : [])].join(', ')
 					}
 				: null,
-			assignedTo: p.followUpUserId ? (userName.get(p.followUpUserId) ?? null) : null,
+			assignedTo: userName.get(p.followUpPersonId ?? p.followUpTeamId ?? '') ?? null,
 			notes: notes && notes.length > NOTES_MAX ? notes.slice(0, NOTES_MAX).replace(/\s+\S*$/, '') + '… more in MannaScript' : notes,
 			spiritual,
 			qr: visitUrl(id)

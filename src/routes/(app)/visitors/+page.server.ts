@@ -16,6 +16,6 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		tags: can(a, 'people.view') ? (await listTags(a)).map((t) => ({ id: t.id, name: t.name })) : [],
 		canRecord: can(a, 'people.edit') || can(a, 'spiritual.edit'),
 		canVisit: can(a, 'visitation.log'),
-		workers: can(a, 'visitation.log') ? await visitationWorkers(a) : []
+		pickers: can(a, 'visitation.log') ? await visitationWorkers(a) : { workers: [], teams: [] }
 	};
 };

@@ -1,6 +1,7 @@
 import { requireAny } from '$lib/server/actor';
 import { getPerson } from '$lib/server/services/people';
 import { visitationWorkers } from '$lib/server/services/visits';
+import { myPersonId, myTeamIds } from '$lib/server/services/workers';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url }) => {
@@ -23,9 +24,21 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 			householdName: p.household?.name ?? null,
 			followUpStep: p.person.followUpStep,
 			followUpDue: p.person.followUpDue,
-			followUpUserId: p.person.followUpUserId,
+			assignee: p.person.followUpTeamId ? `team:${p.person.followUpTeamId}` : p.person.followUpPersonId ? `person:${p.person.followUpPersonId}` : null,
 			alreadySaved: saved ? { date: saved.eventDate } : null
 		};
 	}
-	return { person, workers: await visitationWorkers(a), me: { id: a.userId, name: a.name }, back: url.searchParams.get('back') ?? '' };
+	const pickers = await visitationWorkers(a);
+	const mePerson = await myPersonId(a);
+	// Who went, filled in: me, plus my teammates when the stop is assigned to my team.
+	const teams = await myTeamIds(a);
+	const teamId = person?.assignee?.startsWith('team:') ? person.assignee.slice(5) : null;
+	const teammates = teamId && teams.includes(teamId) ? (pickers.teams.find((t) => t.id === teamId)?.members.map((m) => m.personId) ?? []) : [];
+	return {
+		person,
+		pickers,
+		me: { id: a.userId, name: a.name, personId: mePerson },
+		defaultWorkers: [...new Set([...(mePerson ? [mePerson] : []), ...teammates])],
+		back: url.searchParams.get('back') ?? ''
+	};
 };

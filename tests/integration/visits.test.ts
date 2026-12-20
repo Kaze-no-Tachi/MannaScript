@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import { as, userOf } from '../helpers/session';
-import { maxAuditId, auditSince, q } from '../helpers/db';
-import { makePerson, makeHousehold } from '../helpers/fixtures';
+import { maxAuditId, auditSince, one, q } from '../helpers/db';
+import { makePerson, makeHousehold, personOf } from '../helpers/fixtures';
 
 beforeAll(async () => {
 	for (const r of ['clerk', 'visitation', 'deacon', 'treasurer', 'counter', 'teacher'] as const) await as(r);
@@ -33,7 +33,7 @@ describe('visits', () => {
 	it('defaults who went to the person recording, and the soul winner to the first who went', async () => {
 		const p = await makePerson({ nonMemberStatus: 'visitor' });
 		const r = await (await as('clerk')).post('/api/v1/visits', { personId: p.id, outcomes: ['saved'] });
-		expect(r.body.visit.workers).toEqual([{ userId: userOf('clerk').id, name: 'Test Clerk' }]);
+		expect(r.body.visit.workers).toEqual([{ userId: userOf('clerk').id, personId: (await one('select person_id from "user" where id = $1', [userOf('clerk').id])).person_id, name: 'Test Clerk' }]);
 		expect((await salvations(p.id))[0].by_whom).toBe('Test Clerk');
 	});
 
@@ -43,7 +43,7 @@ describe('visits', () => {
 			expect((await (await as(role)).post('/api/v1/visits', { personId: p.id, outcomes: ['visited'] })).status, role).toBe(403);
 		}
 		const mark = await maxAuditId();
-		const made = await (await as('visitation')).post('/api/v1/visits', { personId: p.id, outcomes: ['not_home', 'left_card'], nextStep: 'Call Thursday', nextStepDue: '2026-12-24', assignedTo: userOf('visitation').id });
+		const made = await (await as('visitation')).post('/api/v1/visits', { personId: p.id, outcomes: ['not_home', 'left_card'], nextStep: 'Call Thursday', nextStepDue: '2026-12-24', assignee: `person:${await personOf('visitation')}` });
 		expect(made.status).toBe(201);
 		expect((await auditSince(mark)).map((x) => x.entity)).toEqual(['visit']);
 		for (const role of ['deacon', 'treasurer', 'clerk', 'visitation'] as const) {
@@ -55,7 +55,7 @@ describe('visits', () => {
 		expect((await (await as('teacher')).get(`/api/v1/people/${p.id}/visits`)).status).toBe(404);
 		// The visit set the person's follow-up.
 		const person = await (await as('clerk')).get(`/api/v1/people/${p.id}`);
-		expect(person.body.person).toMatchObject({ followUpStep: 'Call Thursday', followUpDue: '2026-12-24', followUpUserId: userOf('visitation').id });
+		expect(person.body.person).toMatchObject({ followUpStep: 'Call Thursday', followUpDue: '2026-12-24', followUpPersonId: await personOf('visitation') });
 
 		const upd = await (await as('visitation')).patch(`/api/v1/visits/${made.body.visit.id}`, { note: 'Neighbor says they work nights.' });
 		expect(upd.status).toBe(200);

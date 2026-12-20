@@ -19,7 +19,7 @@ import { isoDate, optDate, optText, today } from './common';
 
 export type Group = typeof schema.group.$inferSelect;
 
-export const KIND_LABEL: Record<(typeof GROUP_KINDS)[number], string> = { class: 'Sunday school class', ministry: 'Ministry', committee: 'Committee', team: 'Team', other: 'Other' };
+export const KIND_LABEL: Record<(typeof GROUP_KINDS)[number], string> = { class: 'Sunday school class', ministry: 'Ministry', committee: 'Committee', team: 'Team', visitation: 'Visitation team', other: 'Other' };
 export const DEFAULT_ROLE_LABELS: Record<(typeof GROUP_ROLES)[number], string> = { leader: 'Leader', assistant: 'Assistant', member: 'Member' };
 
 // ---------------------------------------------------------------------------

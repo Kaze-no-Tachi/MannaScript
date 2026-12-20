@@ -13,10 +13,11 @@
 	import { call } from '$lib/api';
 	import { OUTCOME_LABEL, SOURCES, SOURCE_LABEL } from '$lib/visitation';
 
+	import AssigneeSelect from '$lib/components/AssigneeSelect.svelte';
 	let { data } = $props();
 	let q = $state(data.params.q ?? '');
 	let timer: ReturnType<typeof setTimeout>;
-	let assigning = $state<{ id: string; name: string; assignedToId: string | null; nextStep: string | null; nextStepDue: string | null } | null>(null);
+	let assigning = $state<{ id: string; name: string; assignee: string | null; nextStep: string | null; nextStepDue: string | null } | null>(null);
 	let error = $state('');
 	const statusPills = [
 		['nonmembers', 'All'],
@@ -52,7 +53,7 @@
 		error = '';
 		const fd = new FormData(e.currentTarget as HTMLFormElement);
 		try {
-			await call('PATCH', `/api/v1/people/${assigning!.id}/follow-up`, { assignedTo: String(fd.get('assignedTo') ?? ''), nextStep: String(fd.get('nextStep') ?? ''), nextStepDue: String(fd.get('nextStepDue') ?? '') });
+			await call('PATCH', `/api/v1/people/${assigning!.id}/follow-up`, { assignee: String(fd.get('assignee') ?? ''), nextStep: String(fd.get('nextStep') ?? ''), nextStepDue: String(fd.get('nextStepDue') ?? '') });
 			assigning = null;
 			await invalidateAll();
 		} catch (err) {
@@ -129,7 +130,7 @@
 						<div class="actions">
 							{#if data.canVisit}
 								<a class="linkbtn small" href="/visits/new?person={p.id}&back=/visitors">Record a visit</a>
-								<button class="linkbtn small" type="button" onclick={() => { error = ''; assigning = { id: p.id, name: `${p.preferredName ?? p.firstName} ${p.lastName}`, assignedToId: p.assignedToId, nextStep: p.nextStep, nextStepDue: p.nextStepDue }; }}>Assign</button>
+								<button class="linkbtn small" type="button" onclick={() => { error = ''; assigning = { id: p.id, name: `${p.preferredName ?? p.firstName} ${p.lastName}`, assignee: p.assignee, nextStep: p.nextStep, nextStepDue: p.nextStepDue }; }}>Assign</button>
 							{/if}
 							{#if data.canRecord}<button class="linkbtn small" type="button" onclick={() => (recording = { id: p.id, name: `${p.preferredName ?? p.firstName} ${p.lastName}` })}>Record an event</button>{/if}
 							{#if data.canEdit}<a class="linkbtn small" href="/members/{p.id}/join">Join</a>{/if}
@@ -150,7 +151,7 @@
 	<form onsubmit={saveAssign}>
 		{#if error}<p class="alert error" role="alert">{error}</p>{/if}
 		<p>Who follows up with <strong>{assigning?.name}</strong>, and what is next?</p>
-		<div class="field"><label for="as-user">Assigned to</label><select id="as-user" name="assignedTo" value={assigning?.assignedToId ?? ''}><option value="">Nobody</option>{#each data.workers as w}<option value={w.id}>{w.name}</option>{/each}</select></div>
+		<div class="field"><label for="as-user">Assigned to</label><AssigneeSelect id="as-user" value={assigning?.assignee} pickers={data.pickers} /></div>
 		<div class="field"><label for="as-step">Next step</label><input id="as-step" name="nextStep" value={assigning?.nextStep ?? ''} /></div>
 		<div class="field"><label for="as-due">Due</label><input id="as-due" name="nextStepDue" type="date" value={assigning?.nextStepDue ?? ''} /></div>
 		<button class="btn primary" type="submit">Save</button>
