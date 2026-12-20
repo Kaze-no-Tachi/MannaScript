@@ -43,7 +43,7 @@
 	</div>
 </Section>
 
-<Section title="Contact" icon="mail" tint="nv">
+<Section title="Contact" icon="mail" tint="nv" id="contact">
 	<div class="form-stack">
 		<div class="field mid"><label for={id('mobile')}>Mobile phone</label><input id={id('mobile')} name="mobilePhone" type="tel" value={v('mobilePhone')} /></div>
 		<div class="field wide"><label for={id('email')}>Email</label><input id={id('email')} name="email" type="email" value={v('email')} /></div>

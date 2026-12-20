@@ -74,7 +74,6 @@
 	</div>
 	{#if data.canEdit}
 		<div class="row">
-			<a class="btn" href="/settings/import?preset=servant-keeper-people">Import from Servant Keeper</a>
 			<a class="btn primary" href="/members/new?joining=received_experience_baptism">Add member</a>
 		</div>
 	{/if}
@@ -178,7 +177,7 @@
 						<td>{#if 'mobilePhone' in p && (p.mobilePhone ?? p.homePhone)}{p.mobilePhone ?? p.homePhone}{/if}</td>
 					</tr>
 				{:else}
-					<tr><td colspan="7" class="muted">Nobody matches. {#if data.canEdit}<a href="/members/new">Add someone</a>{/if}</td></tr>
+					<tr><td colspan="7" class="muted">Nobody matches. {#if data.canEdit}<a href="/members/new">Add someone</a>{#if !page.url.search}, or <a href="/settings/import?preset=servant-keeper-people">import from Servant Keeper</a>{/if}.{/if}</td></tr>
 				{/each}
 			</tbody>
 		</table>

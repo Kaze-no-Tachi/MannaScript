@@ -186,3 +186,20 @@ Not done here, to do by hand:
 Tests: `visitation-workers.test.ts` (migration from user to person assignments on a scratch database, workers, teams, assignment, "Assigned to me", who went, no access for workers), `my-visits.test.ts`, `visit-links.test.ts` (only its stops and fields, headers, expiry, revoke, rate limit, pending until approved, approval writes the visit and the salvation), `visit-sheets.test.ts` (PDF text snapshots with and without spiritual.view), and `tests/e2e/visitation-teams.spec.ts` on a 390 by 844 screen (record a visit from My visits; open a visit link, report, approve as the leader). Screenshots in light and dark: `docs/screenshots/visitation/`.
 
 **Visitation teams: left out.** SMS for visit links waits for the planned messaging work (the prompt says so). Visit links were tested on the local stack only: they need HTTPS on the church's own domain before real use. The visit sheet's QR code points at a visit link only when printed from Send visit link right after making it (tokens are stored hashed). There is no separate "visitation leader" permission; visitation.log covers it (see DECISIONS).
+
+## Polish pass (prompts/polish-pass.md)
+
+Before and after screenshots: `docs/screenshots/polish/` (`before-*` from the commit before the pass, `after-*` from `tests/e2e/polish-shots.spec.ts`).
+
+| # | Item | Status |
+| --- | --- | --- |
+| 1 | Slashed zeros: the font has no feature to turn the slash off, so the zero is redrawn as a plain ring in the bundled Atkinson Hyperlegible Next files (`scripts/fonts/unslash-zero.py`, font URLs versioned); tabular numbers in every table cell and `.money` | Done |
+| 2 | Recent changes name the record and link the name ("Demo Clerk updated Caleb Demoford"; "recorded Received by letter for ...") | Done |
+| 3 | Tag field placeholder: "for example piano" | Done |
+| 4 | Sidebar: group names and top links stay on one line with a smaller group badge, a slightly wider sidebar and tighter padding; long Visitation labels shortened (Follow-up, Night sheet, Visit reports) | Done |
+| 5 | One "Record an event" (the header); the Church book and Spiritual records sections get "Add" with their icon, opening the dialog on that section's choices | Done |
+| 6 | One "Edit" in the header; Contact's button is "Edit contact" and opens the form at `#contact` | Done |
+| 7 | Giving: the top tabs are gone; "Giving units" is the first Giving link in the sidebar, the one menu | Done |
+| 8 | Import buttons removed from Members and Giving units; a short import link stays in the empty state | Done |
+| 9 | "Require a second counter" moved to Settings › Church details › Giving (Church details opens to giving.edit for that section only); Offerings shows a one-line note with a link when it is on | Done |
+

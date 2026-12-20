@@ -1,9 +1,21 @@
-import { requireAny } from '$lib/server/actor';
+import { can, requireAny } from '$lib/server/actor';
 import { getChurch, getEmailSettings, getSecurity, twoFactorRisk } from '$lib/server/services/settings';
 import { getVisitationSettings } from '$lib/server/services/visits';
+import { getGivingSettings } from '$lib/server/services/batches';
 import type { PageServerLoad } from './$types';
 
+/** Church details: everything for admin.settings; the Giving section for giving.edit (the treasurer). */
 export const load: PageServerLoad = async ({ locals }) => {
-	const a = requireAny(locals.actor, 'admin.settings');
-	return { twoFactorRisk: await twoFactorRisk(a), settings: await getChurch(), security: await getSecurity(a), email: await getEmailSettings(a), visitation: await getVisitationSettings(a), myEmail: a.email };
+	const a = requireAny(locals.actor, 'admin.settings', 'giving.edit');
+	const admin = can(a, 'admin.settings');
+	return {
+		admin,
+		giving: can(a, 'giving.edit') ? await getGivingSettings(a) : null,
+		twoFactorRisk: admin ? await twoFactorRisk(a) : null,
+		settings: admin ? await getChurch() : null,
+		security: admin ? await getSecurity(a) : null,
+		email: admin ? await getEmailSettings(a) : null,
+		visitation: admin ? await getVisitationSettings(a) : null,
+		myEmail: a.email
+	};
 };

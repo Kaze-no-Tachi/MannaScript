@@ -77,7 +77,7 @@ test('a visitation worker records a Saved visit on a phone; the clerk baptizes a
 	// Already saved (from the visit), so the dialog opens on Baptized.
 	const sp = clerk.getByRole('dialog', { name: 'Record an event' });
 	await expect(async () => {
-		if (!(await sp.isVisible())) await clerk.getByRole('region', { name: 'Spiritual records' }).getByRole('button', { name: 'Record an event' }).click();
+		if (!(await sp.isVisible())) await clerk.getByRole('region', { name: 'Spiritual records' }).getByRole('button', { name: 'Add salvation or baptism' }).click();
 		await expect(sp).toBeVisible({ timeout: 2000 });
 	}).toPass({ timeout: 30_000 });
 	await expect(sp.getByLabel('Baptized', { exact: true })).toBeChecked();

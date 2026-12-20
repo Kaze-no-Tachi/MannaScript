@@ -89,7 +89,7 @@ test('clerk records a baptism at another church on the member page', async ({ pa
 	// Spiritual records' button opens the one Record an event dialog with a spiritual record picked.
 	const sp = page.getByRole('dialog', { name: 'Record an event' });
 	await expect(async () => {
-		if (!(await sp.isVisible())) await page.getByRole('region', { name: 'Spiritual records' }).getByRole('button', { name: 'Record an event' }).click();
+		if (!(await sp.isVisible())) await page.getByRole('region', { name: 'Spiritual records' }).getByRole('button', { name: 'Add salvation or baptism' }).click();
 		await expect(sp).toBeVisible({ timeout: 2000 });
 	}).toPass({ timeout: 30_000 });
 	await sp.getByLabel('Baptized', { exact: true }).check();

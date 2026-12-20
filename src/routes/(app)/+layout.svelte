@@ -63,7 +63,7 @@
 							{@const total = groupTotal(e)}
 							<li class="grp" data-group={e.label}>
 								<div class="grp-row">
-									<a href={e.href} aria-current={current === e.href ? 'page' : undefined} onclick={() => (menuOpen = false)}>
+									<a href={e.href} aria-current={current === e.href && !e.links.some((l) => l.href === e.href) ? 'page' : undefined} onclick={() => (menuOpen = false)}>
 										<Icon name={e.icon} /><span class="nl">{e.label}</span>
 										{#if !open && total}<span class="badge" aria-label="{total === '!' ? 'needs attention' : `${total} waiting`}">{total}</span>{/if}
 									</a>
@@ -117,8 +117,8 @@
 	.skip { position: absolute; left: -999px; top: 8px; background: var(--sf); color: var(--tx); padding: 8px 12px; z-index: 10; border-radius: 8px; }
 	.skip:focus { left: 8px; }
 	.shell { min-height: 100vh; display: flex; }
-	aside { flex: 0 0 17rem; padding: 1rem; position: sticky; top: 0; height: 100vh; display: flex; }
-	.card-nav { flex: 1; min-width: 0; background: var(--sd); border-radius: 1.375rem; padding: 1.375rem .75rem; display: flex; flex-direction: column; gap: 1.125rem; box-shadow: var(--spop); overflow-y: auto; }
+	aside { flex: 0 0 18rem; padding: 1rem; position: sticky; top: 0; height: 100vh; display: flex; }
+	.card-nav { flex: 1; min-width: 0; background: var(--sd); border-radius: 1.375rem; padding: 1.375rem .5rem; display: flex; flex-direction: column; gap: 1.125rem; box-shadow: var(--spop); overflow-y: auto; }
 	.top { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 0 .5rem; }
 	.home { text-decoration: none; min-width: 0; }
 	.menu { display: none; align-items: center; gap: 8px; min-height: 2.75rem; padding: 0 14px; border-radius: 12px; border: 1px solid var(--sline); background: var(--sfill); color: var(--sbrand); font: 700 1rem var(--font); cursor: pointer; }
@@ -126,10 +126,14 @@
 	.sub { margin: 2px 0 6px 1.125rem; padding-left: .5rem; border-left: 1px solid var(--sline); }
 	.sub[hidden] { display: none; }
 	.grp-row { display: flex; align-items: center; gap: 2px; }
-	.grp-row > a { flex: 1; min-width: 0; }
+	.grp-row > a { flex: 1; min-width: 0; padding-right: .5rem; gap: .5rem; }
+	/* A folded group's badge sits beside its label on one line, at the normal width and at large print. */
+	.grp-row .badge { min-width: 1.375rem; height: 1.25rem; padding: 0 .3125rem; font-size: .8125rem; }
 	nav a { display: flex; align-items: center; gap: .625rem; padding: .625rem .75rem; border-radius: 12px; color: var(--stx); text-decoration: none; font-weight: 600; font-size: 1.0625rem; }
 	.sub a { font-size: 1rem; padding: .5rem .625rem; }
 	.nl { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+	/* Group names and top links stay on one line (sub-links may wrap rather than be cut off). */
+	.grp-row .nl, .top-link .nl { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	nav a:hover { background: var(--sfill); color: var(--sbrand); }
 	nav a[aria-current='page'] { background: var(--sab); color: var(--sat); box-shadow: var(--lift); }
 	nav a:focus-visible, .fold:focus-visible { outline-color: var(--sbrand); }

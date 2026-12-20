@@ -46,7 +46,7 @@
 <div class="spread page-head">
 	<div><h1>Giving units</h1><p>Who gives, by envelope number. Each unit is what a year-end statement is addressed to.</p></div>
 	<div class="row">
-		{#if data.canEdit}<a class="btn" href="/settings/import?target=giving">Import giving history</a><button class="btn" type="button" onclick={() => (open = true)}>Add giving unit</button>{/if}
+		{#if data.canEdit}<button class="btn" type="button" onclick={() => (open = true)}>Add giving unit</button>{/if}
 		{#if data.canGift}<button class="btn primary" type="button" onclick={() => (gift = true)}><Icon name="plus" size={18} />Record a gift</button>{/if}
 		{#if data.canRecord}<button class="btn" type="button" onclick={() => (recording = true)}>Record an offering</button>{/if}
 	</div>
@@ -70,7 +70,7 @@
 					<td class="num">{u.gifts}</td>
 					<td class="num">{fmtMoney(u.yearTotalCents)}</td>
 				</tr>
-			{:else}<tr><td colspan="5" class="muted">No giving units yet. Import giving history or add one.</td></tr>{/each}
+			{:else}<tr><td colspan="5" class="muted">No giving units yet. Add one{#if data.canEdit}, or <a href="/settings/import?target=giving">import giving history</a>{/if}.</td></tr>{/each}
 		</tbody>
 	</table>
 </div>

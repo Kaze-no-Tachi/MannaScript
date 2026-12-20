@@ -1,5 +1,5 @@
 import { error } from '@sveltejs/kit';
-import { and, desc, eq, or, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { db, schema } from '../db';
 import { audit } from '../audit';
@@ -256,13 +256,34 @@ export async function deleteSavedList(actor: Actor | null, id: string) {
 	});
 }
 
+/**
+ * The last few changes to people, households and the church book, for the dashboard. Each names the
+ * record ("updated Caleb Demoford") and links to it while it still exists.
+ */
 export async function recentChanges(actor: Actor | null, limit = 8) {
-	const a = requireAny(actor, 'people.view');
-	void a;
-	return db
+	requireAny(actor, 'people.view');
+	const rows = await db
 		.select({ at: schema.auditLog.at, userName: schema.auditLog.userName, action: schema.auditLog.action, entity: schema.auditLog.entity, entityId: schema.auditLog.entityId, meta: schema.auditLog.meta })
 		.from(schema.auditLog)
 		.where(sql`${schema.auditLog.entity} in ('person', 'household', 'membership_event') and ${schema.auditLog.action} in ('create', 'update', 'move', 'delete')`)
 		.orderBy(desc(schema.auditLog.id))
 		.limit(limit);
+	const personOf = (r: (typeof rows)[number]) => (r.entity === 'person' ? r.entityId : r.entity === 'membership_event' ? ((r.meta as { personId?: string } | null)?.personId ?? null) : null);
+	const uuid = /^[0-9a-f-]{36}$/i;
+	const pids = [...new Set(rows.map(personOf).filter((x): x is string => !!x && uuid.test(x)))];
+	const hids = [...new Set(rows.filter((r) => r.entity === 'household').map((r) => r.entityId).filter((x): x is string => !!x && uuid.test(x)))];
+	const people = pids.length ? await db.select({ id: schema.person.id, first: schema.person.firstName, pref: schema.person.preferredName, last: schema.person.lastName, deletedAt: schema.person.deletedAt }).from(schema.person).where(inArray(schema.person.id, pids)) : [];
+	const households = hids.length ? await db.select({ id: schema.household.id, name: schema.household.name, deletedAt: schema.household.deletedAt }).from(schema.household).where(inArray(schema.household.id, hids)) : [];
+	const VERB: Record<string, string> = { create: 'added', update: 'updated', move: 'moved', delete: 'removed' };
+	return rows.map((r) => {
+		const pid = personOf(r);
+		const p = pid ? people.find((x) => x.id === pid) : undefined;
+		const h = r.entity === 'household' ? households.find((x) => x.id === r.entityId) : undefined;
+		const label = (r.meta as { label?: string } | null)?.label;
+		const name = p ? `${p.pref ?? p.first} ${p.last}` : h ? h.name : r.entity === 'household' ? 'a household' : 'a person';
+		const href = p && !p.deletedAt ? `/members/${p.id}` : h && !h.deletedAt ? `/households/${h.id}` : null;
+		// A church book entry: "recorded Received by letter for Caleb Demoford".
+		const verb = r.entity === 'membership_event' ? (r.action === 'delete' ? `removed ${label ?? 'a church book entry'} for` : r.action === 'update' ? `changed ${label ?? 'a church book entry'} for` : `recorded ${label ?? 'a church book entry'} for`) : (VERB[r.action] ?? r.action);
+		return { at: r.at, userName: r.userName, verb, name, href };
+	});
 }

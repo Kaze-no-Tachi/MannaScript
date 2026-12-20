@@ -11,7 +11,8 @@
 	import { fmtDate } from '$lib/format';
 	import { EVENT_LABEL, RECEIVED_TYPES, DISMISSED_TYPES } from '$lib/churchbook';
 
-	type Preselect = '' | 'spiritual' | 'saved' | 'baptized' | 'dismissed_letter' | (typeof RECEIVED_TYPES)[number];
+	/** 'spiritual' opens on Saved or Baptized; 'churchbook' shows only the church book entries. */
+	type Preselect = '' | 'spiritual' | 'churchbook' | 'saved' | 'baptized' | 'dismissed_letter' | (typeof RECEIVED_TYPES)[number];
 	/** A salvation or baptism to edit: the dialog opens on that record's fields, prefilled, and saves with PATCH. */
 	type EditRecord = { id: string; type: string; eventDate: string | null; place: string | null; byWhom: string | null; notes: string | null; elsewhere: boolean };
 	let { open = $bindable(false), personId, personName, preselect = '', edit = null, onsaved }: { open?: boolean; personId: string; personName: string; preselect?: Preselect; edit?: EditRecord | null; onsaved?: (r: Result) => void } = $props();
@@ -38,7 +39,7 @@
 		}
 		call<Context>('GET', `/api/v1/people/${personId}/events/context`).then((c) => {
 			ctx = c;
-			kind = preselect === 'spiritual' ? (c.can.spiritual ? (c.salvation ? 'baptized' : 'saved') : '') : preselect || '';
+			kind = preselect === 'spiritual' ? (c.can.spiritual ? (c.salvation ? 'baptized' : 'saved') : '') : preselect === 'churchbook' ? '' : preselect || '';
 			elsewhere = false;
 			letterBaptism = false;
 		});
@@ -140,7 +141,7 @@
 			{#if error}<p class="alert error" role="alert">{error}</p>{/if}
 			<fieldset>
 				<legend>What happened</legend>
-				{#if ctx.can.spiritual}
+				{#if ctx.can.spiritual && preselect !== 'churchbook'}
 					<p class="grp">Spiritual</p>
 					<div class="choicegrid">
 						{#each SPIRITUAL as [v, label]}
@@ -148,7 +149,7 @@
 						{/each}
 					</div>
 				{/if}
-				{#if ctx.can.people}
+				{#if ctx.can.people && preselect !== 'spiritual'}
 					<p class="grp">Received</p>
 					<div class="choicegrid">{#each RECEIVED_TYPES as t}<label class="choice"><input type="radio" name="kind" value={t} bind:group={kind} /> {EVENT_LABEL[t].replace(/^Received /, '')}</label>{/each}</div>
 					<p class="grp">Dismissed</p>

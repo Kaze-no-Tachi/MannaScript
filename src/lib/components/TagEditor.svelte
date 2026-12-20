@@ -49,7 +49,7 @@
 		<form class="row" style="margin-top: .875rem; align-items: flex-end" onsubmit={add}>
 			<div class="field mid" style="max-width: 18rem">
 				<label for="tag-new-{kind}">Add a tag</label>
-				<input id="tag-new-{kind}" list={listId} bind:value onfocus={loadKnown} autocomplete="off" placeholder="for example needs a ride" aria-describedby="tag-note-{kind}" />
+				<input id="tag-new-{kind}" list={listId} bind:value onfocus={loadKnown} autocomplete="off" placeholder="for example piano" aria-describedby="tag-note-{kind}" />
 				<datalist id={listId}>{#each known as k (k.id)}<option value={k.name}></option>{/each}</datalist>
 			</div>
 			<button class="btn" type="submit">Add</button>

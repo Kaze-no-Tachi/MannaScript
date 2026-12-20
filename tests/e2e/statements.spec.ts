@@ -58,12 +58,12 @@ test('the treasurer records a banquet ticket, prints the receipt, and runs the y
 	await page.getByRole('link', { name: /Sampleton/ }).first().click();
 	await expect(page.getByText(/% of \$1,200\.00 promised/)).toBeVisible();
 	await expect(page.getByRole('cell', { name: /Two banquet dinners \(e2e\)/ })).toContainText('deductible $60.00');
-	await page.getByRole('navigation', { name: 'Giving' }).getByRole('link', { name: 'Faith promise' }).click();
+	await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Faith promise' }).click();
 	await expect(page.getByRole('heading', { name: 'Faith promise' })).toBeVisible();
 	await expect(page.getByRole('row', { name: /Sampleton/ })).toContainText('$1,200.00');
 
 	// Year-end statements for 2026.
-	await page.getByRole('navigation', { name: 'Giving' }).getByRole('link', { name: 'Statements' }).click();
+	await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Statements' }).click();
 	await page.waitForLoadState('networkidle');
 	await page.getByLabel('Year', { exact: true }).selectOption('2026');
 	await expect(page.getByText('Mail 2026 statements by')).toBeVisible();

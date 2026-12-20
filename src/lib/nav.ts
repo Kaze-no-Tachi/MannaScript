@@ -61,10 +61,10 @@ export const NAV_TREE: NavEntry[] = [
 		blurb: 'Visits, follow-up and visitation night',
 		links: [
 			{ href: '/visits/mine', label: 'My visits', icon: 'walk', any: ['visitation.log'], blurb: 'Your stops and your team’s, on your phone' },
-			{ href: '/visitation/follow-up', label: 'Visits and follow-up', icon: 'list', any: ['people.view'], blurb: 'Your follow-ups, overdue visits and visitors not contacted', count: 'followUp', countText: 'overdue' },
-			{ href: '/visitors/sheet', label: 'Visitation night sheet', icon: 'doc', any: ['visitation.log'], blurb: 'A printable list for one team or one area' },
+			{ href: '/visitation/follow-up', label: 'Follow-up', icon: 'list', any: ['people.view'], blurb: 'Your follow-ups, overdue visits and visitors not contacted', count: 'followUp', countText: 'overdue' },
+			{ href: '/visitors/sheet', label: 'Night sheet', icon: 'doc', any: ['visitation.log'], blurb: 'A printable list for one team or one area' },
 			{ href: '/visitation/links', label: 'Send visit link', icon: 'mail', any: ['visitation.log'], blurb: 'Stops for a worker without an account, on their own phone' },
-			{ href: '/visitation/reports', label: 'Visit reports to review', icon: 'userCheck', any: ['visitation.log'], blurb: 'Reports sent from visit links, waiting for approval', count: 'reports', countText: 'waiting for review' }
+			{ href: '/visitation/reports', label: 'Visit reports', icon: 'userCheck', any: ['visitation.log'], blurb: 'Reports sent from visit links, waiting for approval', count: 'reports', countText: 'waiting for review' }
 		]
 	},
 	{
@@ -73,6 +73,7 @@ export const NAV_TREE: NavEntry[] = [
 		icon: 'gift',
 		blurb: 'Giving units, offerings, statements and funds',
 		links: [
+			{ href: '/giving', label: 'Giving units', icon: 'home', any: ['giving.view'], blurb: 'Households and givers, with envelope numbers and totals' },
 			{ href: '/giving/offerings', label: 'Offerings', icon: 'layers', any: ['giving.batch', 'giving.entry', 'giving.view'], blurb: 'Counting each service’s offering', count: 'offerings', countText: 'open more than two days' },
 			{ href: '/giving/offerings/direct', label: 'Gifts outside offerings', icon: 'mail', any: ['giving.view', 'giving.entry'], blurb: 'Single gifts, for matching to bank deposits', count: 'gifts', countText: 'not yet in a deposit' },
 			{ href: '/giving/statements', label: 'Statements', icon: 'doc', any: ['giving.view'], blurb: 'Year-end and one-giver contribution statements' },
@@ -89,7 +90,7 @@ export const NAV_TREE: NavEntry[] = [
 		blurb: 'Your account and the church’s settings',
 		links: [
 			{ href: '/settings/account', label: 'My account', icon: 'person', any: [], blurb: 'Colors, large print, two-factor and your data' },
-			{ href: '/settings/church', label: 'Church details', icon: 'home', any: ['admin.settings'], blurb: 'Name, address, visitation, sign-in policy and email' },
+			{ href: '/settings/church', label: 'Church details', icon: 'home', any: ['admin.settings', 'giving.edit'], blurb: 'Name, address, visitation, sign-in policy and email' },
 			{ href: '/settings/users', label: 'Users', icon: 'idCard', any: ['admin.users'], blurb: 'Who can sign in, and their roles', count: 'users', countText: 'must set up two-factor' },
 			{ href: '/settings/roles', label: 'Roles and permissions', icon: 'key', any: ['admin.users'], blurb: 'What each role may see and change' },
 			{ href: '/settings/tags', label: 'Tags', icon: 'tag', any: ['people.view'], blurb: 'Every tag with its count; rename and merge' },

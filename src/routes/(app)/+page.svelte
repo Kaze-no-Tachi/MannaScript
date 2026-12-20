@@ -10,7 +10,6 @@
 	let gift = $state(false);
 	let { data } = $props();
 	const has = (p: string) => (data.me.perms as string[]).includes(p);
-	const ENTITY: Record<string, string> = { person: 'person', household: 'household', membership_event: 'church book entry' };
 </script>
 
 <svelte:head><title>Dashboard · MannaScript</title></svelte:head>
@@ -56,7 +55,7 @@
 	<Section title="Recent changes" icon="clock" tint="gy">
 		<ul class="plain">
 			{#each data.recent as r}
-				<li><span class="muted small">{fmtDateTime(r.at)}</span> {r.userName ?? 'System'} {r.action === 'move' ? 'moved' : r.action + 'd'} a {ENTITY[r.entity] ?? r.entity}{#if r.entity === 'person' && r.action !== 'delete'} (<a href="/members/{r.entityId}">open</a>){/if}</li>
+				<li data-testid="recent"><span class="muted small">{fmtDateTime(r.at)}</span> {r.userName ?? 'System'} {r.verb} {#if r.href}<a href={r.href}>{r.name}</a>{:else}{r.name}{/if}</li>
 			{/each}
 		</ul>
 	</Section>

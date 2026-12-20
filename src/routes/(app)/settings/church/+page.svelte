@@ -53,15 +53,16 @@
 	function sendTest() {
 		run('test', () => call('POST', '/api/v1/settings/email/test', { to: testTo }), `Test email sent to ${testTo}. Check that inbox (and its spam folder).`);
 	}
-	const s = $derived(data.settings);
+	// Only the administrator's sections use these; the Giving section alone needs none of them.
+	const s = $derived(data.settings!);
 	// Branding
-	let shortName = $state(data.settings.shortName);
-	let tagline = $state(data.settings.tagline);
-	let times = $state(data.settings.serviceTimes.join('\n'));
-	let primary = $state(data.settings.primaryColor || '#14304D');
-	let accent = $state(data.settings.accentColor || '#1F4E79');
-	let usePrimary = $state(!!data.settings.primaryColor);
-	let useAccent = $state(!!data.settings.accentColor);
+	let shortName = $state(data.settings?.shortName ?? '');
+	let tagline = $state(data.settings?.tagline ?? '');
+	let times = $state((data.settings?.serviceTimes ?? []).join('\n'));
+	let primary = $state(data.settings?.primaryColor || '#14304D');
+	let accent = $state(data.settings?.accentColor || '#1F4E79');
+	let usePrimary = $state(!!data.settings?.primaryColor);
+	let useAccent = $state(!!data.settings?.accentColor);
 	const hexOk = (h: string) => /^#[0-9a-fA-F]{6}$/.test(h);
 	const lightWarn = $derived(usePrimary && tooLightOnWhite(primary));
 	let logoInput: HTMLInputElement | undefined = $state();
@@ -88,10 +89,11 @@
 		}, 'Logo saved.');
 	}
 	const removeLogo = () => run('logo', () => call('DELETE', '/api/v1/settings/branding/logo'), 'Logo removed.');
-	const em = $derived(data.email);
+	const em = $derived(data.email!);
 </script>
 
 <svelte:head><title>Settings · Administration · MannaScript</title></svelte:head>
+{#if data.admin && data.settings && data.email && data.security && data.visitation}
 {#if data.twoFactorRisk}<TwoFactorRisk />{/if}
 
 
@@ -245,6 +247,15 @@
 		{#if err.test}<p class="alert error" role="alert">{err.test}</p>{/if}
 	</div>
 </Section>
+{/if}
+
+{#if data.giving}
+	<Section title="Giving" subtitle="How offerings are counted" icon="gift" tint="gd" id="giving">
+		{#if msg.giving}<p class="alert ok" role="status">{msg.giving}</p>{/if}
+		{#if err.giving}<p class="alert error" role="alert">{err.giving}</p>{/if}
+		<label class="checkbox"><input type="checkbox" checked={data.giving.secondCounterRequired} onchange={(e) => run('giving', () => call('PATCH', '/api/v1/settings/giving', { secondCounterRequired: (e.currentTarget as HTMLInputElement).checked }))} /> Require a second counter to sign off before an offering is closed</label>
+	</Section>
+{/if}
 
 <style>
 	.brand-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.5rem; }

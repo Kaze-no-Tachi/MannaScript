@@ -3,11 +3,11 @@
  * html[data-theme="dark"] (screen only, so printing is always light). Tokens are documented in
  * brand/BRAND.md and brand/tokens.css. Fonts are bundled; nothing is fetched from another host.
  */
-@font-face { font-family: 'Atkinson Hyperlegible Next'; font-weight: 400; font-display: swap; src: url('/fonts/AtkinsonHyperlegibleNext-400.woff2') format('woff2'); }
-@font-face { font-family: 'Atkinson Hyperlegible Next'; font-weight: 500; font-display: swap; src: url('/fonts/AtkinsonHyperlegibleNext-500.woff2') format('woff2'); }
-@font-face { font-family: 'Atkinson Hyperlegible Next'; font-weight: 600; font-display: swap; src: url('/fonts/AtkinsonHyperlegibleNext-600.woff2') format('woff2'); }
-@font-face { font-family: 'Atkinson Hyperlegible Next'; font-weight: 700; font-display: swap; src: url('/fonts/AtkinsonHyperlegibleNext-700.woff2') format('woff2'); }
-@font-face { font-family: 'Atkinson Hyperlegible Next'; font-weight: 800; font-display: swap; src: url('/fonts/AtkinsonHyperlegibleNext-800.woff2') format('woff2'); }
+@font-face { font-family: 'Atkinson Hyperlegible Next'; font-weight: 400; font-display: swap; src: url('/fonts/AtkinsonHyperlegibleNext-400.woff2?v=2') format('woff2'); }
+@font-face { font-family: 'Atkinson Hyperlegible Next'; font-weight: 500; font-display: swap; src: url('/fonts/AtkinsonHyperlegibleNext-500.woff2?v=2') format('woff2'); }
+@font-face { font-family: 'Atkinson Hyperlegible Next'; font-weight: 600; font-display: swap; src: url('/fonts/AtkinsonHyperlegibleNext-600.woff2?v=2') format('woff2'); }
+@font-face { font-family: 'Atkinson Hyperlegible Next'; font-weight: 700; font-display: swap; src: url('/fonts/AtkinsonHyperlegibleNext-700.woff2?v=2') format('woff2'); }
+@font-face { font-family: 'Atkinson Hyperlegible Next'; font-weight: 800; font-display: swap; src: url('/fonts/AtkinsonHyperlegibleNext-800.woff2?v=2') format('woff2'); }
 @font-face { font-family: 'Libre Caslon Text'; font-weight: 400; font-display: swap; src: url('/fonts/LibreCaslonText-Regular.ttf') format('truetype'); }
 @font-face { font-family: 'Libre Caslon Text'; font-weight: 400; font-style: italic; font-display: swap; src: url('/fonts/LibreCaslonText-Italic.ttf') format('truetype'); }
 
@@ -253,6 +253,8 @@ legend { font-weight: 700; padding: 0; margin-bottom: .5rem; }
 .t tbody tr:last-child td, .t tbody tr:last-child th { border-bottom: none; }
 .t tfoot td { font-weight: 800; border-top: 1px solid var(--ln); padding: .6875rem .75rem; }
 .t .num, .num { text-align: right; font-variant-numeric: tabular-nums; }
+/* Numbers line up in tables and money everywhere (the font's zero is redrawn without a slash: scripts/fonts/unslash-zero.py). */
+.t td, .t th, .money { font-variant-numeric: tabular-nums; }
 .t .sub, .sub { font-size: .875rem; color: var(--mu); }
 .mo .t td, .mo .t th { border-color: var(--ln); }
 

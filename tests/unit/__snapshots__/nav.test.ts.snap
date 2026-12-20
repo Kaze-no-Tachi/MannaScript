@@ -5,7 +5,7 @@ exports[`the menu per role > renders the right tree for administrator 1`] = `
   "Dashboard",
   "People > Members, Visitors, Households, Directory, Groups",
   "Church book > Church roll, Spiritual records",
-  "Visitation > My visits, Visits and follow-up, Visitation night sheet, Send visit link, Visit reports to review",
+  "Visitation > My visits, Follow-up, Night sheet, Send visit link, Visit reports",
   "Reports",
   "Settings > My account, Church details, Users, Roles and permissions, Tags, Custom fields, Import, Backups, Audit history",
 ]
@@ -16,7 +16,7 @@ exports[`the menu per role > renders the right tree for clerk 1`] = `
   "Dashboard",
   "People > Members, Visitors, Households, Directory, Groups",
   "Church book > Church roll, Spiritual records",
-  "Visitation > My visits, Visits and follow-up, Visitation night sheet, Send visit link, Visit reports to review",
+  "Visitation > My visits, Follow-up, Night sheet, Send visit link, Visit reports",
   "Reports",
   "Settings > My account, Tags, Import",
 ]
@@ -36,7 +36,7 @@ exports[`the menu per role > renders the right tree for deacon 1`] = `
   "Dashboard",
   "People > Members, Visitors, Households, Directory, Groups",
   "Church book > Church roll, Spiritual records",
-  "Visits and follow-up",
+  "Follow-up",
   "Reports",
   "Settings > My account, Tags",
 ]
@@ -47,8 +47,8 @@ exports[`the menu per role > renders the right tree for pastor 1`] = `
   "Dashboard",
   "People > Members, Visitors, Households, Directory, Groups",
   "Church book > Church roll, Spiritual records",
-  "Visitation > My visits, Visits and follow-up, Visitation night sheet, Send visit link, Visit reports to review",
-  "Giving > Offerings, Gifts outside offerings, Statements, Faith promise, Funds, Deposits",
+  "Visitation > My visits, Follow-up, Night sheet, Send visit link, Visit reports",
+  "Giving > Giving units, Offerings, Gifts outside offerings, Statements, Faith promise, Funds, Deposits",
   "Reports",
   "Settings > My account, Tags, Import",
 ]
@@ -59,7 +59,7 @@ exports[`the menu per role > renders the right tree for superintendent 1`] = `
   "Dashboard",
   "People > Members, Visitors, Households, Directory, Groups",
   "Church book > Church roll, Spiritual records",
-  "Visits and follow-up",
+  "Follow-up",
   "Reports",
   "Settings > My account, Tags",
 ]
@@ -78,10 +78,10 @@ exports[`the menu per role > renders the right tree for treasurer 1`] = `
   "Dashboard",
   "People > Members, Visitors, Households, Directory",
   "Church roll",
-  "Visits and follow-up",
-  "Giving > Offerings, Gifts outside offerings, Statements, Faith promise, Funds, Deposits",
+  "Follow-up",
+  "Giving > Giving units, Offerings, Gifts outside offerings, Statements, Faith promise, Funds, Deposits",
   "Reports",
-  "Settings > My account, Tags, Import",
+  "Settings > My account, Church details, Tags, Import",
 ]
 `;
 
@@ -90,7 +90,7 @@ exports[`the menu per role > renders the right tree for visitation 1`] = `
   "Dashboard",
   "People > Members, Visitors, Households, Directory",
   "Church roll",
-  "Visitation > My visits, Visits and follow-up, Visitation night sheet, Send visit link, Visit reports to review",
+  "Visitation > My visits, Follow-up, Night sheet, Send visit link, Visit reports",
   "Reports",
   "Settings > My account, Tags",
 ]

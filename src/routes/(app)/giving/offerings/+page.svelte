@@ -1,17 +1,11 @@
 <script lang="ts">
 	import Icon from '$lib/components/Icon.svelte';
-	import { invalidateAll } from '$app/navigation';
 	import StartBatch from '$lib/components/StartBatch.svelte';
 	import RecordGift from '$lib/components/RecordGift.svelte';
 	let gift = $state(false);
 	import { fmtDate, fmtMoney } from '$lib/format';
-	import { call } from '$lib/api';
 	let { data } = $props();
 	let open = $state(false);
-	async function setSecond(v: boolean) {
-		await call('PATCH', '/api/v1/settings/giving', { secondCounterRequired: v });
-		await invalidateAll();
-	}
 </script>
 
 <svelte:head><title>Offerings · MannaScript</title></svelte:head>
@@ -22,9 +16,7 @@
 		{#if data.canGift}<button class="btn" type="button" onclick={() => (gift = true)}><Icon name="plus" size={18} />Record a gift</button>{/if}
 	</div>
 </div>
-{#if data.canSettings}
-	<label class="checkbox"><input type="checkbox" checked={data.settings.secondCounterRequired} onchange={(e) => setSecond((e.target as HTMLInputElement).checked)} /> Require a second counter to sign off before an offering is closed</label>
-{/if}
+{#if data.canSettings && data.settings.secondCounterRequired}<p class="small muted" style="margin: 0">A second counter signs off before an offering is closed. <a href="/settings/church#giving">Change in Settings</a></p>{/if}
 {#if data.seesDirect}<p class="small" style="margin: 0"><a href="/giving/offerings/direct">Gifts outside offerings</a>: single gifts recorded with Record a gift, for matching to bank deposits.</p>{/if}
 <div class="table-wrap">
 	<table class="t">

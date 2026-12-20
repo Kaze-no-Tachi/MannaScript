@@ -25,7 +25,7 @@
 	let error = $state('');
 	let busy = $state(false);
 	/** What Record an event opens with: nothing, a spiritual record, or Dismissed by letter. */
-	let preselect = $state<'' | 'spiritual' | 'dismissed_letter'>('');
+	let preselect = $state<'' | 'spiritual' | 'churchbook' | 'dismissed_letter'>('');
 	let canRecord = $derived(data.can.edit || data.can.spiritualEdit);
 	function recordEvent(pre: typeof preselect = '') {
 		preselect = pre;
@@ -143,11 +143,7 @@
 	</div>
 	<div class="acts">
 		{#if data.can.edit}<a class="btn" href="/members/{p.id}/edit"><Icon name="pencil" size={18} />Edit</a>{/if}
-		{#if letterEvent}
-			<a class="btn" href="/api/v1/pdf/letter-of-transfer/{letterEvent.id}" target="_blank" rel="noopener">Letter of transfer</a>
-		{:else if data.can.edit}
-			<button class="btn" type="button" aria-disabled="true" title="Record a dismissal by letter first" onclick={() => recordEvent('dismissed_letter')}>Letter of transfer</button>
-		{/if}
+		{#if letterEvent}<a class="btn" href="/api/v1/pdf/letter-of-transfer/{letterEvent.id}" target="_blank" rel="noopener">Letter of transfer</a>{/if}
 		{#if data.givingUnit && !data.giving}<a class="btn" href="/giving/{data.givingUnit.id}">Giving unit{data.givingUnit.envelopeNumber ? ` #${data.givingUnit.envelopeNumber}` : ''}</a>{/if}
 		{#if data.can.edit && ['attender', 'visitor', 'prospect'].includes(data.status)}<a class="btn" href="/members/{p.id}/join">Join</a>{/if}
 		{#if canRecord}<button class="btn primary" type="button" onclick={() => recordEvent()}>Record an event</button>{/if}
@@ -157,7 +153,7 @@
 <div class="cols">
 	<div class="side">
 		<Section title="Contact" icon="mail" tint="nv">
-			{#snippet actions()}{#if data.can.edit}<a class="btn small" href="/members/{p.id}/edit"><Icon name="pencil" size={18} />Edit</a>{/if}{/snippet}
+			{#snippet actions()}{#if data.can.edit}<a class="btn small" href="/members/{p.id}/edit#contact"><Icon name="pencil" size={18} />Edit contact</a>{/if}{/snippet}
 			<div class="kv"><div class="k">Mobile</div><div class="v">{p.mobilePhone || 'None'}</div></div>
 			{#if data.household?.homePhone}<div class="kv"><div class="k">Home</div><div class="v">{data.household.homePhone}</div></div>{/if}
 			<div class="kv"><div class="k">Email</div><div class="v">{#if p.email}<a href="mailto:{p.email}">{p.email}</a>{:else}None{/if}</div></div>
@@ -231,7 +227,7 @@
 
 	<div class="main">
 		<Section title="Church book" subtitle="Membership events, newest first" icon="book" tint="gn" id="church-book">
-			{#snippet actions()}{#if canRecord}<button class="btn small" type="button" onclick={() => recordEvent()}>Record an event</button>{/if}{/snippet}
+			{#snippet actions()}{#if data.can.edit}<button class="btn small" type="button" aria-label="Add a church book entry" onclick={() => recordEvent('churchbook')}><Icon name="book" size={18} />Add</button>{/if}{/snippet}
 			{#each rollEvents as ev, i}
 				<div class="ev">
 					<div class="rail"><div class="dot" class:good={ev.type.startsWith('received_')} class:off={!ev.type.startsWith('received_')}></div>{#if i < rollEvents.length - 1}<div class="line"></div>{/if}</div>
@@ -253,7 +249,7 @@
 
 		{#if data.spiritual}
 			<Section title="Spiritual records" subtitle="Salvation and baptism" icon="water" tint="gd" id="spiritual">
-				{#snippet actions()}{#if data.can.spiritualEdit}<button class="btn small" type="button" onclick={() => recordEvent('spiritual')}>Record an event</button>{/if}{/snippet}
+				{#snippet actions()}{#if data.can.spiritualEdit}<button class="btn small" type="button" aria-label="Add salvation or baptism" onclick={() => recordEvent('spiritual')}><Icon name="water" size={18} />Add</button>{/if}{/snippet}
 				<div class="grid2">
 					<div class="rec">
 						<p class="lbl">Salvation</p>
@@ -298,16 +294,15 @@
 			{/each}
 		</Section>
 
-		<Section title="Pastoral notes" subtitle={data.pastoral ? 'Only the pastoral note roles can read these' : 'Locked'} icon="lock" tint="rk">
-			{#snippet actions()}{#if data.pastoral && data.can.pastoralEdit}<button class="btn small" type="button" onclick={() => show('note')}>Add a note</button>{/if}{/snippet}
-			{#if data.pastoral}
+		<!-- Pastoral notes only for those who may read them: no locked card for anyone else. -->
+		{#if data.pastoral}
+			<Section title="Pastoral notes" subtitle="Only the pastoral note roles can read these" icon="lock" tint="rk">
+				{#snippet actions()}{#if data.can.pastoralEdit}<button class="btn small" type="button" onclick={() => show('note')}>Add a note</button>{/if}{/snippet}
 				<div class="stack" style="gap: .625rem">
 					{#each data.pastoral as n}<div class="note"><div class="small muted">{fmtDateTime(n.createdAt)}</div><div style="white-space: pre-wrap">{n.body}</div></div>{:else}<p class="muted">No notes.</p>{/each}
 				</div>
-			{:else}
-				<p class="muted">Only the Pastor role can see these notes.</p>
-			{/if}
-		</Section>
+			</Section>
+		{/if}
 
 		{#if data.lastChanged}
 			<Section title="History" subtitle="Last changed {fmtDate(new Date(data.lastChanged.at).toISOString().slice(0, 10))} by {data.lastChanged.userName ?? 'the system'}" icon="clock" tint="gy" open={false}>
