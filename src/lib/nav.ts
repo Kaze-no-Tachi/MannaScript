@@ -52,7 +52,7 @@ function soon(slug: string, label: string, icon: IconName, any: Permission[], bl
 }
 
 /** Slugs of Soon items that have shipped: /soon/<slug> redirects to the real page. */
-export const SHIPPED: Record<string, string> = { attendance: '/attendance' };
+export const SHIPPED: Record<string, string> = { attendance: '/attendance', 'custom-reports': '/reports/custom' };
 
 export type NavEntry = NavLink | NavGroup;
 export const isGroup = (e: NavEntry): e is NavGroup => 'links' in e;
@@ -149,7 +149,7 @@ export const NAV_TREE: NavEntry[] = [
 		keepGroup: true,
 		links: [
 			{ href: '/reports', label: 'Reports', icon: 'chart', any: ['people.view', 'giving.view'], blurb: 'Birthdays, the clerk’s report, giving by fund' },
-			soon('custom-reports', 'Custom reports', 'list', ['people.view', 'giving.view'], 'Build your own report', 'Build your own report from people, households, gifts, visits and spiritual records: choose filters and columns, then print, save as CSV or PDF, or print mailing labels. Share a report with a role.')
+			{ href: '/reports/custom', label: 'Custom reports', icon: 'list', any: ['people.view', 'giving.view', 'attendance.view'], blurb: 'Build your own report, save it, and share it with a role' }
 		]
 	},
 	{

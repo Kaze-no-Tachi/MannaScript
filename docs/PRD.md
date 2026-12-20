@@ -137,6 +137,14 @@ The person is the center of the system. Membership, salvation and baptism are da
 - Pictorial directory as PDF, and the in-app directory with photos.
 - Birthdays and anniversaries for the bulletin.
 
+**Custom reports**
+
+- Build your own report (`/reports/new`, for anyone who can see people, giving or attendance): what it lists (People, Households, Gifts, Visits, Spiritual records, or Attendance service counts; only subjects the person may see are offered), the same filters as the lists (status, tags, group or class, age, birthday month, household role, a custom field) plus missing information and a date with a relative range ("This year", "Last 90 days") that moves with time, the columns in order (drag them, or Up and Down), an optional group with counts and sums, and a sort. The preview shows the first 50 rows, the totals and the row count as it is built.
+- Saved reports have a name and an optional description and appear under My reports; shared with roles, they appear under Church reports for those roles. Only the owner changes or deletes one; anyone it is shared with can save a copy of their own.
+- Each run is fresh, for whoever opens it: a subject they can't see is refused, and columns they can't see are left out with a line saying so ("1 column is hidden because you can't see giving."). Grouping or sorting by a hidden column is left out too. Pastoral notes are never a column. Running a report with giving columns is audited (who, which report, how many rows); every CSV, PDF and label export is audited.
+- Output: on screen (sortable), CSV, the branded PDF (landscape past six columns, the report's name and date range in the header, page numbers), and mailing labels on Avery 5160 for People and Households reports (one per household by default, "The Demoford Family", or one per person).
+- No SQL editor: reports are built only from a whitelist of fields per subject.
+
 ## Visitors and visitation
 
 Members and visitors stay one people table, but get separate pages, so a visitor's path from first visit to joining keeps all of its history on one person.
@@ -253,7 +261,6 @@ Sunday school is its own section (Sunday school in the menu, after People), for 
 - Serving schedule: who is serving in the nursery, as ushers, in music and on the sound board each week, with reminders sent ahead.
 - Plan a visitation night: pick the people who have not been visited in a while, grouped by area, and split them among the teams going out that night (Phase 5).
 - Missionaries: the missionaries the church supports: monthly support amounts, field, furlough dates and prayer letters, tied to faith promise.
-- Custom reports: build your own report from people, households, gifts, visits and spiritual records: choose filters and columns, then print, save as CSV or PDF, or print mailing labels. Share a report with a role.
 - Email and text: send an email or text to a group, a class, a saved list or the whole church, with replies kept on each person's record.
 - These planned features show in the menu now, marked Soon, each opening a short Coming soon page; a church setting hides them (see `src/lib/nav.ts`).
 

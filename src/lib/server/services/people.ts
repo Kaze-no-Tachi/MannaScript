@@ -113,6 +113,39 @@ export interface PersonRow {
 	savedDate?: string | null;
 }
 
+/**
+ * The list filter bar's conditions on a person (alias `p`): search text and #tags, status, gender,
+ * household role, birthday month, age, received dates and a custom field. The people list and custom
+ * reports (src/lib/server/reports/custom.ts) both use it, so a saved list and a report filter the same way.
+ * Tags apply only for people.view (not class-only scopes).
+ */
+export function personFilterSql(a: Actor, f: Omit<ListFilters, 'sort' | 'limit'>): SQL[] {
+	const where: SQL[] = [];
+	// "#piano smith": the tag piano, and the text smith.
+	const search = splitTagSearch(f.q);
+	const tagNames = [...parseTagParam(f.tags), ...search.tags];
+	if (tagNames.length && can(a, 'people.view')) {
+		const t = tagFilterSql('person', 'p', tagNames, f.tagMode ?? 'all');
+		if (t) where.push(t);
+	}
+	const text = search.text || undefined;
+	// The same matching as global search: case and accents ignored, "last, first", phones by digits.
+	if (text) where.push(personMatchSql(parseQuery(text), { household: true }));
+	const group = f.status ? STATUS_GROUPS[f.status] : null;
+	if (group) where.push(sql`${statusSql()} in (${sql.join(group.map((s) => sql`${s}`), sql`, `)})`);
+	if (f.gender) where.push(sql`p.gender = ${f.gender}`);
+	if (f.householdRole) where.push(sql`p.household_role = ${f.householdRole}`);
+	if (f.birthdayMonth) where.push(sql`extract(month from p.birth_date) = ${f.birthdayMonth}`);
+	if (f.ageMin !== undefined) where.push(sql`p.birth_date <= current_date - make_interval(years => ${f.ageMin})`);
+	if (f.ageMax !== undefined) where.push(sql`p.birth_date > current_date - make_interval(years => ${f.ageMax + 1})`);
+	if (f.receivedFrom || f.receivedTo) {
+		where.push(sql`exists (select 1 from membership_event e where e.person_id = p.id and e.deleted_at is null and e.type like 'received_%'
+			${f.receivedFrom ? sql`and e.event_date >= ${f.receivedFrom}` : sql``} ${f.receivedTo ? sql`and e.event_date <= ${f.receivedTo}` : sql``})`);
+	}
+	if (f.customKey && f.customValue !== undefined) where.push(sql`p.custom ->> ${f.customKey} = ${f.customValue}`);
+	return where;
+}
+
 /** The people list. Teachers see their class only; counters see names and envelope numbers only. */
 export async function listPeople(actor: Actor | null, input: unknown = {}) {
 	const a = requireAny(actor, 'people.view', 'people.class', 'people.names');
@@ -126,28 +159,7 @@ export async function listPeople(actor: Actor | null, input: unknown = {}) {
 		if (!ids.length) return [];
 		where.push(sql`p.id in (${sql.join(ids.map((i) => sql`${i}::uuid`), sql`, `)})`);
 	}
-	// "#piano smith": the tag piano, and the text smith. Tags are for people.view (not class-only scopes).
-	const search = splitTagSearch(f.q);
-	const tagNames = [...parseTagParam(f.tags), ...search.tags];
-	if (tagNames.length && can(a, 'people.view')) {
-		const t = tagFilterSql('person', 'p', tagNames, f.tagMode ?? 'all');
-		if (t) where.push(t);
-	}
-	f.q = search.text || undefined;
-	// The same matching as global search: case and accents ignored, "last, first", phones by digits.
-	if (f.q) where.push(personMatchSql(parseQuery(f.q), { household: true }));
-	const group = f.status ? STATUS_GROUPS[f.status] : null;
-	if (group) where.push(sql`${statusSql()} in (${sql.join(group.map((s) => sql`${s}`), sql`, `)})`);
-	if (f.gender) where.push(sql`p.gender = ${f.gender}`);
-	if (f.householdRole) where.push(sql`p.household_role = ${f.householdRole}`);
-	if (f.birthdayMonth) where.push(sql`extract(month from p.birth_date) = ${f.birthdayMonth}`);
-	if (f.ageMin !== undefined) where.push(sql`p.birth_date <= current_date - make_interval(years => ${f.ageMin})`);
-	if (f.ageMax !== undefined) where.push(sql`p.birth_date > current_date - make_interval(years => ${f.ageMax + 1})`);
-	if (f.receivedFrom || f.receivedTo) {
-		where.push(sql`exists (select 1 from membership_event e where e.person_id = p.id and e.deleted_at is null and e.type like 'received_%'
-			${f.receivedFrom ? sql`and e.event_date >= ${f.receivedFrom}` : sql``} ${f.receivedTo ? sql`and e.event_date <= ${f.receivedTo}` : sql``})`);
-	}
-	if (f.customKey && f.customValue !== undefined) where.push(sql`p.custom ->> ${f.customKey} = ${f.customValue}`);
+	where.push(...personFilterSql(a, f));
 
 	const spiritual = can(a, 'spiritual.view');
 	const rows = await db.execute<Record<string, unknown>>(sql`

@@ -3,6 +3,7 @@ import { birthdaysAndAnniversaries, clerkReport, listSavedLists } from '#lib/ser
 import { fundReport } from '#lib/server/services/giving';
 import { lastSundaySummary } from '#lib/server/services/attendance';
 import { sundaySchoolReport } from '#lib/server/services/sundaySchool';
+import { listCustomReports } from '#lib/server/reports/custom';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url }) => {
@@ -22,6 +23,8 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		funds: can(a, 'giving.view') ? await fundReport(a, givingYear) : null,
 		attendance: can(a, 'attendance.view') ? { last: await lastSundaySummary(a) } : null,
 		sundaySchool: can(a, 'ss.view') ? await sundaySchoolReport(a, null) : null,
-		canExport: can(a, 'people.view') || can(a, 'giving.view')
+		canExport: can(a, 'people.view') || can(a, 'giving.view'),
+		// My reports and Church reports (custom reports.md part 2).
+		custom: await listCustomReports(a)
 	};
 };
