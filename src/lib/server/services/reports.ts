@@ -258,7 +258,8 @@ export async function deleteSavedList(actor: Actor | null, id: string) {
 
 /**
  * The last few changes to people, households and the church book, for the dashboard. Each names the
- * record ("updated Caleb Demoford") and links to it while it still exists.
+ * record ("updated Caleb Demoford") and links to it while it still exists. Only these entities and
+ * actions are read, so MCP tool calls (action "mcp") never show here; the Settings audit log has them.
  */
 export async function recentChanges(actor: Actor | null, limit = 8) {
 	requireAny(actor, 'people.view');

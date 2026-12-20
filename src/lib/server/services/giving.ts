@@ -415,3 +415,24 @@ export async function fundReport(actor: Actor | null, year: number) {
 		priorYearCents: list.reduce((n, f) => n + f.priorYearCents, 0)
 	};
 }
+
+export const givingByFundSchema = z.object({ from: isoDate, to: isoDate, unitId: z.string().uuid().optional() });
+
+/**
+ * Counted gifts by fund for a date range: the whole church, or one giving unit. The same counted-gift rule
+ * as the reports (closed offerings and direct gifts; voided gifts never count). giving.view.
+ */
+export async function givingByFund(actor: Actor | null, input: unknown) {
+	requireAny(actor, 'giving.view');
+	const d = givingByFundSchema.parse(input);
+	if (d.from > d.to) error(400, 'The start date is after the end date.');
+	if (d.unitId) await loadUnit(db, d.unitId);
+	const rows = await db.execute<{ fund_id: string; name: string; deductible: boolean; cents: string; gifts: number }>(sql`
+		select f.id as fund_id, f.name, f.deductible, sum(c.amount_cents) as cents, count(*)::int as gifts
+		from contribution c join fund f on f.id = c.fund_id
+		where ${COUNTED} and c.gift_date between ${d.from} and ${d.to} ${d.unitId ? sql`and c.giving_unit_id = ${d.unitId}` : sql``}
+		group by f.id, f.name, f.deductible, f.sort_order
+		order by f.sort_order, f.name`);
+	const funds = rows.rows.map((r) => ({ fundId: r.fund_id, fund: r.name, deductible: r.deductible, cents: Number(r.cents), gifts: r.gifts }));
+	return { from: d.from, to: d.to, unitId: d.unitId ?? null, funds, totalCents: funds.reduce((n, f) => n + f.cents, 0) };
+}

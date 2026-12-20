@@ -65,27 +65,29 @@ Read (`mannascript:read`):
 | Tool | What it returns | Needs |
 | --- | --- | --- |
 | `search_people` | People by name, phone, tag, status or household: ids, names, status, household | people.view |
-| `get_person` | Contact details, household, status, church book timeline, groups, tags, recent visits; spiritual records with spiritual.view; a giving summary with giving.view. Never pastoral notes | people.view |
-| `get_household` | Members, address, phone; giving unit summary with giving.view | people.view |
-| `list_visitors` | The Visitors page filters: not contacted, overdue, saved but not baptized, assigned to me | people.view |
-| `my_visits` | Your assigned stops, and your teams' | visitation.log or people.view |
+| `get_person` | Contact details, household, status, church book timeline, groups, tags, the last 5 visits; spiritual records with spiritual.view; a giving summary with giving.view. Never pastoral notes | people.view, or a teacher for their own class |
+| `get_household` | Members, address, phone; giving unit summary with giving.view. Never household notes | people.view |
+| `list_visitors` | The Visitors page filters: not contacted, overdue, saved but not baptized, assigned to me | people.view, or a teacher for their own class |
+| `my_visits` | Your assigned stops, and your teams' | visitation.log |
 | `birthdays_and_anniversaries` | For a month | people.view |
 | `church_roll` | Counts and the list for a date, with received and dismissed | people.view |
-| `list_groups`, `get_group` | Groups; roster, leaders, recent attendance | groups.view |
+| `list_groups`, `get_group` | Groups; roster, leaders, recent attendance | a groups or Sunday school permission |
 | `giving_summary` | One giving unit or the whole church for a date range, by fund | giving.view |
 | `fund_totals` | By fund and month | giving.view |
-| `offerings_status` | Open offerings and deposits not yet made | giving.batch or giving.view |
-| `recent_changes` | The dashboard's recent changes | as the dashboard |
+| `offerings_status` | Open offerings and deposits not yet made | giving.batch, giving.entry or giving.view |
+| `recent_changes` | The dashboard's recent changes | people.view |
 
 Write (`mannascript:write`; the client asks you first):
 
 | Tool | What it does | Needs |
 | --- | --- | --- |
-| `record_visit` | Records a visit: person or household, date, outcomes, who went, note, next step | visitation.log |
+| `record_visit` | Records a visit: person or household, date, outcomes, who went (you, unless you say otherwise), note, next step. A Saved visit also records the salvation, as in the app | visitation.log |
 | `assign_follow_up` | Assigns a person to a worker or team, with a due date | visitation.log |
 | `add_tag`, `remove_tag` | On a person or household | people.edit |
 | `add_person` | A new visitor with a household (never receives members) | people.edit |
-| `record_spiritual_event` | Saved or baptized, with the app's duplicate rules | spiritual.edit |
+| `record_spiritual_event` | Saved or baptized, through Record an event, with its duplicate rules | spiritual.edit |
+
+Tools a person cannot use are not listed for them; the service still checks every call. Long lists come in pages of up to 100 (`limit`, `offset`, `next_offset`).
 
 Help for the assistant: the `church_overview` resource (church name, service times, funds, groups, visitation teams, and your role and permissions), and the prompts `weekly_follow_up`, `visitation_night_plan` and `giving_report` (giving.view only).
 
