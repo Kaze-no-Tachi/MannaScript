@@ -279,7 +279,7 @@ Tests: `tests/unit/searchQuery.test.ts`, `tests/integration/search.test.ts`, the
 | 7 | Settings, Church details, Menu: "Show coming soon features in the menu" (on by default, admin.settings, saved in the church settings as `showSoon`, audited like other church settings) | Done |
 | 8 | A note at the top of nav.ts on what to do when a feature ships | Done |
 
-Tests: `tests/unit/nav.test.ts` (Soon links last, the one-link rule, all-Soon groups, Reports, the setting, permissions, no badges; per-role menu snapshots updated), `tests/integration/coming-soon.test.ts` (the page, 404s, landing sections, the setting), the permission matrix (/services, /messages, /soon/[slug]), and `tests/e2e/coming-soon.spec.ts` (pill and screen-reader name, the page, setting off hides links and gives a 404). Screenshots: `docs/screenshots/navigation/sidebar-soon.png`, `soon-attendance.png`.
+Tests: `tests/unit/nav.test.ts` (Soon links last, the one-link rule, all-Soon groups, Reports, the setting, permissions, no badges; per-role menu snapshots updated), `tests/integration/coming-soon.test.ts` (the page, 404s, landing sections, the setting), the permission matrix (/services, /messages, /soon/[slug]), and `tests/e2e/coming-soon.spec.ts` (pill and screen-reader name, the page, setting off hides links and gives a 404). Screenshots: `docs/screenshots/navigation/sidebar-soon.png`, `soon-events.png`.
 ## Sortable tables (prompts/sortable-tables.md)
 
 | # | Item | Status |
@@ -315,3 +315,19 @@ Tests: `tests/unit/sort.test.ts` (last-name order, dates with blanks last both w
 | 4.2 | Prompts `weekly_follow_up`, `visitation_night_plan` (optional teams) and `giving_report` (giving.view only; optional from and to), naming the tools to use and asking before any change | Done |
 
 Tests: `tests/integration/mcp-oauth.test.ts` (off means 404, metadata, registration, the code flow with sign-in and two-factor, PKCE and code reuse, refresh rotation and reuse, revoke, Deny, personal tokens, Connected apps, tokens ending when MCP is off or the user is disabled), and the permission matrix rows for `/api/v1/apps`. `tests/integration/mcp-read.test.ts`: every read tool against every demo role, no pastoral or household notes, giving and spiritual fields by permission, answers matching the pages, refusals audited, audit rows per call, paging and the size cap. `tests/integration/mcp-write.test.ts`: write tools hidden and refused without the write scope, listed per role, annotations, each tool against the same route in the app (records and audit rows), one mcp audit row per call (refusals too), the duplicate rules for salvation and baptism, church_overview by permission, and the prompts each role sees. `tests/e2e/mcp.spec.ts`: turning MCP on, a personal token made and disconnected, and the consent screen returning to a local app. Setup and the tool list: `docs/MCP.md`.
+
+## Service attendance (prompts/sunday-school.md, "Service attendance")
+
+| # | Item | Status |
+| --- | --- | --- |
+| 1 | Services card in Settings › Church details (admin.settings): name, day, time, on or off, order (Up and Down); defaults from migration 0026; services are turned off, never deleted | Done |
+| 2 | Record a count (`/attendance`, phone first): today, the service nearest now, one big total, optional children and visitors, a note, Other for a special meeting by name; saving again corrects the count, keeping the old number in the audit history and who changed it | Done |
+| 3 | Sunday school's number from the class reports (sum of present); its head count is read-only once any class reported, and the report uses the classes' total | Done |
+| 4 | `attendance.record` and `attendance.view` (Administrator, Pastor, Clerk) as a new area of the access table, and a new Usher role (record only) on the roles screen; an Usher alone lands on the count form | Done |
+| 5 | Attendance report (`/attendance/report`, linked from Reports): per service the latest, 4-week and year averages, high and low, same week last year, year total; one line chart per service; every week; months; special meetings; every table sorts. Dashboard: "Last Sunday: 142 morning, 87 evening" with the change from the week before | Done |
+| 6 | Navigation: Services and events holds Record a count and Attendance report; Attendance is no longer Soon (`/soon/attendance` redirects); Events and Check-in stay Soon | Done |
+| 7 | MCP: `attendance_report` (attendance.view) and `record_service_count` (attendance.record, audited with source mcp); a token with no tools gets an empty tools list | Done |
+| 8 | Demo: 26 weeks of counts for each service, the same weeks a year earlier, one special meeting, and `usher@example.org` | Done |
+| 9 | The save takes a signed-in user or a pass (`saveCount(by, input)`), for passes.md | Ready for passes |
+
+Tests: `tests/unit/attendance.test.ts` (weekdays, same week last year, the service nearest now, averages, high and low, months, the dashboard wording), `tests/integration/attendance.test.ts` (the Usher records and sees nothing else, corrections keep history, refusals, special meetings, Sunday school from class reports, a pass as the counter, the report's numbers, the dashboard line, services in Settings, both MCP tools), the permission matrix rows and the audit scenario, `tests/e2e/attendance.spec.ts` (a count on a 400px phone; the report). Screenshots: `docs/screenshots/attendance/`.

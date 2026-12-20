@@ -108,6 +108,13 @@
 	</Section>
 {/if}
 
+{#if data.attendance}
+	<Section title="Attendance" subtitle="Head counts for each service" icon="chart" tint="nv" id="attendance">
+		{#if data.attendance.last}<p>Last Sunday ({fmtDate(data.attendance.last.date)}): {data.attendance.last.items.map((i) => `${i.total} at ${i.name}`).join(', ')}.</p>{:else}<p class="muted">Nothing counted on a Sunday in the last six weeks.</p>{/if}
+		<p><a href="/attendance/report">Attendance report</a>: each service by week, the 4-week and year averages, high and low, the same week last year, and months.</p>
+	</Section>
+{/if}
+
 {#if data.lists.length}
 	<Section title="Saved lists" icon="list" tint="gy" id="lists">
 		<ul class="plain">{#each data.lists as l}<li><a href="/members?list={l.id}">{l.name}</a> <span class="small muted">saved {fmtDate(new Date(l.createdAt).toISOString().slice(0, 10))}</span> <button class="linkbtn small" type="button" onclick={() => removeList(l.id)}>Remove</button></li>{/each}</ul>

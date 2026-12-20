@@ -50,7 +50,7 @@ function soon(slug: string, label: string, icon: IconName, any: Permission[], bl
 }
 
 /** Slugs of Soon items that have shipped: /soon/<slug> redirects to the real page. */
-export const SHIPPED: Record<string, string> = {};
+export const SHIPPED: Record<string, string> = { attendance: '/attendance' };
 
 export type NavEntry = NavLink | NavGroup;
 export const isGroup = (e: NavEntry): e is NavGroup => 'links' in e;
@@ -90,7 +90,8 @@ export const NAV_TREE: NavEntry[] = [
 		icon: 'calendar',
 		blurb: 'Attendance, the church calendar and check-in',
 		links: [
-			soon('attendance', 'Attendance', 'userCheck', ['people.view', 'ss.class'], 'Who was at each service and class', 'Record who was at each service and class, by head count or by name. See who has been missing for several weeks so someone can reach out. Sunday school teachers take their own class roll.'),
+			{ href: '/attendance', label: 'Record a count', icon: 'people', any: ['attendance.record'], blurb: 'The head count for a service, from the back of the room' },
+			{ href: '/attendance/report', label: 'Attendance report', icon: 'chart', any: ['attendance.view'], blurb: 'Each service by week, with averages and last year' },
 			soon('events', 'Events', 'calendar', ['people.view'], 'The church calendar', 'A church calendar of services, revival meetings, fellowships and special days. Events can publish to the church website through Tentmaker.'),
 			soon('check-in', 'Check-in', 'tag', ['people.view'], 'Children into nursery and classes, with name tags', 'Check children into nursery and classes with a printed name tag and a matching pickup tag for the parent.')
 		]

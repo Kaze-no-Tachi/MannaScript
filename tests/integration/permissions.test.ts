@@ -276,6 +276,12 @@ const ROUTES: Entry[] = [
 	{ method: 'DELETE', route: '/api/v1/roles/[id]', path: () => `/api/v1/roles/${NONE}`, any: admin },
 	{ method: 'GET', route: '/api/v1/backups', path: () => '/api/v1/backups', any: settings },
 	{ method: 'POST', route: '/api/v1/backups', path: () => '/api/v1/backups', any: settings },
+	{ method: 'GET', route: '/api/v1/attendance', path: () => '/api/v1/attendance?date=2026-12-13', any: ['attendance.record', 'attendance.view'] },
+	{ method: 'POST', route: '/api/v1/attendance/counts', path: () => '/api/v1/attendance/counts', any: ['attendance.record'], body: {} },
+	{ method: 'GET', route: '/api/v1/attendance/report', path: () => '/api/v1/attendance/report', any: ['attendance.view'] },
+	{ method: 'GET', route: '/api/v1/services', path: () => '/api/v1/services', any: ['admin.settings', 'attendance.record', 'attendance.view'] },
+	{ method: 'POST', route: '/api/v1/services', path: () => '/api/v1/services', any: settings, body: {} },
+	{ method: 'PATCH', route: '/api/v1/services/[id]', path: () => `/api/v1/services/${NONE}`, any: settings, body: {} },
 	{ method: 'POST', route: '/api/v1/backups/[name]/restore', path: () => '/api/v1/backups/mannascript-20000101-000000/restore', any: settings, body: { confirm: 'no' } }
 ];
 
@@ -297,9 +303,12 @@ const PAGES: Page[] = [
 	{ route: '/people', path: () => '/people', any: ['people.view', 'people.class', 'people.names'], okAs: [303] },
 	{ route: '/church-book', path: () => '/church-book', any: ['people.view', 'spiritual.view'] },
 	// Planned features (Soon): a page the user could not see in the menu is the normal 404.
-	{ route: '/services', path: () => '/services', any: ['people.view', 'ss.class'], deniedAs: [404] },
+	{ route: '/services', path: () => '/services', any: ['attendance.record', 'attendance.view'], deniedAs: [404] },
 	{ route: '/messages', path: () => '/messages', any: ['people.view'], deniedAs: [404] },
-	{ route: '/soon/[slug]', path: () => '/soon/attendance', any: ['people.view', 'ss.class'], deniedAs: [404] },
+	{ route: '/soon/[slug]', path: () => '/soon/events', any: ['people.view'], deniedAs: [404] },
+	// Service attendance (head counts).
+	{ route: '/attendance', path: () => '/attendance', any: ['attendance.record'] },
+	{ route: '/attendance/report', path: () => '/attendance/report', any: ['attendance.view'] },
 	{ route: '/visitation', path: () => '/visitation', any: ['people.view', 'visitation.log'], okAs: [303] },
 	{ route: '/visits', path: () => '/visits', any: ['people.view', 'visitation.log'], okAs: [303] },
 	// Any address no page answers: a 404 inside the layout, for everyone signed in.

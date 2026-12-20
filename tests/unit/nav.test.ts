@@ -66,12 +66,14 @@ describe('planned features (Soon)', () => {
 	it('never make an empty group visible, unless every link in the group is Soon', () => {
 		// The counter sees nothing in People, so its Soon links do not bring the group back.
 		expect(visibleNav(['people.names', 'giving.batch']).some((e) => isGroup(e) && e.label === 'People')).toBe(false);
-		// Services and events and Messages are all Soon: they show, with the pill on the heading.
+		// Messages is all Soon: it shows, with the pill on the heading. Services and events has real links now.
 		const groups = visibleNav(pastor).filter(isGroup);
 		const services = groups.find((g) => g.label === 'Services and events')!;
-		expect(services.soon).toBe(true);
-		expect(services.links.map((l) => l.label)).toEqual(['Attendance', 'Events', 'Check-in']);
+		expect(services.soon).toBeUndefined();
+		expect(services.links.map((l) => l.label)).toEqual(['Record a count', 'Attendance report', 'Events', 'Check-in']);
 		expect(groups.find((g) => g.label === 'Messages')).toMatchObject({ soon: true, links: [{ label: 'Email and text' }] });
+		// The deacon sees no attendance page, so Events and Check-in do not bring the group back.
+		expect(visibleNav(builtinPermissions('deacon')).some((e) => e.label === 'Services and events')).toBe(false);
 		expect(groups.find((g) => g.label === 'People')!.soon).toBeUndefined();
 	});
 
@@ -86,18 +88,21 @@ describe('planned features (Soon)', () => {
 		expect(soonLabels(pastor).length).toBeGreaterThan(5);
 		expect(soonLabels(pastor, false)).toEqual([]);
 		const labels = visibleNav(pastor, { soon: false }).map((e) => e.label);
-		expect(labels).not.toContain('Services and events');
+		expect(labels).toContain('Services and events');
 		expect(labels).not.toContain('Messages');
-		expect(visibleGroup(pastor, '/services', { soon: false })).toBeNull();
-		expect(soonItem(pastor, 'attendance', { soon: false })).toBeNull();
+		expect(visibleGroup(pastor, '/services', { soon: false })!.links.map((l) => l.label)).toEqual(['Record a count', 'Attendance report']);
+		expect(visibleGroup(pastor, '/messages', { soon: false })).toBeNull();
+		expect(soonItem(pastor, 'events', { soon: false })).toBeNull();
 	});
 
 	it('still follow permissions', () => {
-		// Attendance is for people.view or a teacher's own class; Events and Check-in need people.view.
+		// Attendance shipped: Record a count needs attendance.record, the report attendance.view; Events and Check-in need people.view.
 		const teacher = builtinPermissions('teacher');
-		expect(visibleGroup(teacher, '/services')!.links.map((l) => l.label)).toEqual(['Attendance']);
-		expect(soonItem(teacher, 'attendance')).not.toBeNull();
+		expect(visibleGroup(teacher, '/services')).toBeNull();
+		expect(soonItem(teacher, 'attendance')).toBeNull();
 		expect(soonItem(teacher, 'events')).toBeNull();
+		expect(visibleNav(builtinPermissions('usher'))).toMatchObject([{ label: 'Dashboard' }, { label: 'Record a count', href: '/attendance' }, { label: 'My account' }]);
+		expect(visibleGroup(builtinPermissions('clerk'), '/services')!.links.map((l) => l.label)).toEqual(['Record a count', 'Attendance report', 'Events', 'Check-in']);
 		// Missionaries is giving.view; Member portal is admin.settings.
 		expect(soonLabels(builtinPermissions('treasurer'))).toContain('Missionaries');
 		expect(soonLabels(pastor)).not.toContain('Member portal');

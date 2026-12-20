@@ -9,7 +9,7 @@ import { makeHousehold, makePerson } from '../helpers/fixtures';
 import { callTool, personalToken, rpc, setMcp } from '../helpers/mcp';
 import { loadActor } from '../../src/lib/server/actor';
 
-const WRITE = ['record_visit', 'assign_follow_up', 'add_tag', 'remove_tag', 'add_person', 'record_spiritual_event'];
+const WRITE = ['record_visit', 'assign_follow_up', 'add_tag', 'remove_tag', 'add_person', 'record_spiritual_event', 'record_service_count'];
 const RW = ['mannascript:read', 'mannascript:write'];
 const tokens: Partial<Record<RoleKey, string>> = {};
 const tok = async (role: RoleKey, scopes = RW) => (tokens[role] ??= (await personalToken(role, scopes)).token);
@@ -49,6 +49,7 @@ describe('write tools: scope and permissions', () => {
 		expect(by.record_visit).toMatchObject({ idempotentHint: false });
 		expect(by.add_person).toMatchObject({ idempotentHint: false });
 		expect(by.record_spiritual_event).toMatchObject({ idempotentHint: false });
+		expect(by.record_service_count).toMatchObject({ idempotentHint: true });
 	});
 
 	it('each role sees only the write tools its permissions allow', async () => {
@@ -57,6 +58,7 @@ describe('write tools: scope and permissions', () => {
 		expect(await names('treasurer')).toEqual([]);
 		expect(await names('teacher')).toEqual([]);
 		expect(await names('visitation')).toEqual(['assign_follow_up', 'record_visit']);
+		expect(await names('usher')).toEqual(['record_service_count']);
 		expect(await names('pastor')).toEqual([...WRITE].sort());
 	});
 

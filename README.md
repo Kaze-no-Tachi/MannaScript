@@ -40,7 +40,7 @@ MannaScript is church management software for independent Baptist churches: the 
 ### Want to look around first?
 
 Put `SEED_DEMO=true` in `.env` before the first start. MannaScript then loads a made-up church (every name is obviously fictional) with one user per role, all with the password in `DEMO_PASSWORD`:
-`admin@example.org`, `pastor@example.org`, `clerk@example.org`, `treasurer@example.org`, `counter@example.org`, `superintendent@example.org`, `teacher@example.org`, `deacon@example.org`, `visitation@example.org` (Visitation team).
+`admin@example.org`, `pastor@example.org`, `clerk@example.org`, `treasurer@example.org`, `counter@example.org`, `superintendent@example.org`, `teacher@example.org`, `deacon@example.org`, `visitation@example.org` (Visitation team), `usher@example.org` (Usher).
 To start over with real data later: `docker compose down -v` (this erases everything), set `SEED_DEMO=false`, and start again.
 
 ### Who can reach it

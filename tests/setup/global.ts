@@ -34,7 +34,7 @@ declare module 'vitest' {
 	}
 }
 
-const ROLES = ['pastor', 'clerk', 'treasurer', 'counter', 'superintendent', 'teacher', 'deacon', 'visitation'];
+const ROLES = ['pastor', 'clerk', 'treasurer', 'counter', 'superintendent', 'teacher', 'deacon', 'visitation', 'usher'];
 const GIVING_ROLES = new Set(['pastor', 'treasurer', 'counter']);
 export const WORKERS = Math.max(1, Math.min(8, Number(process.env.INTEGRATION_WORKERS ?? 4) || 4));
 

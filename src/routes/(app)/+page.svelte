@@ -3,9 +3,10 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import Section from '#lib/components/Section.svelte';
 	import { page } from '$app/state';
-	import { fmtDateTime, fmtMoney, monthName } from '#lib/format';
+	import { fmtDate, fmtDateTime, fmtMoney, monthName } from '#lib/format';
 	import StartBatch from '#lib/components/StartBatch.svelte';
 	import RecordGift from '#lib/components/RecordGift.svelte';
+	import { changeText, shortServiceName } from '#lib/attendance';
 	let recording = $state(false);
 	let gift = $state(false);
 	let { data } = $props();
@@ -23,6 +24,14 @@
 <div class="grid2">
 	{#if data.roll !== null}<a class="stat link" href="/roll"><div class="lbl">On the roll today</div><div class="v">{data.roll}</div></a>{/if}
 	{#if data.bulletin}<a class="stat link" href="/reports#bulletin"><div class="lbl">Birthdays in {monthName(data.month)}</div><div class="v">{data.bulletin.birthdays.length}</div></a>{/if}
+	{#if data.attendance}
+		{@const at = data.attendance}
+		<a class="stat link" href="/attendance/report" data-testid="last-sunday">
+			<div class="lbl">Last Sunday, {fmtDate(at.date)}</div>
+			<div class="att">Last Sunday: {at.items.map((i) => `${i.total} ${shortServiceName(i.name)}`).join(', ')}</div>
+			{#if at.items.some((i) => i.previous !== null)}<div class="small muted">From the week before: {at.items.filter((i) => i.previous !== null).map((i) => `${shortServiceName(i.name)} ${changeText(i.total, i.previous)}`).join(', ')}</div>{/if}
+		</a>
+	{/if}
 	{#if data.giving}<a class="stat link" href="/giving"><div class="lbl">Given this year ({data.giving.units} giving units)</div><div class="v">{fmtMoney(data.giving.totalCents)}</div></a>{/if}
 </div>
 
@@ -76,5 +85,6 @@
 <style>
 	.link { text-decoration: none; color: inherit; }
 	.link:hover { border-color: var(--pr); }
+	.att { font-size: 1.25rem; font-weight: 800; margin-top: .25rem; font-variant-numeric: tabular-nums; }
 	.plain { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; }
 </style>

@@ -2,5 +2,7 @@
 import type { ToolDef } from '../define';
 import { READ_TOOLS } from './read';
 import { WRITE_TOOLS } from './write';
+import { ATTENDANCE_TOOLS } from './attendance';
 
-export const TOOLS: ToolDef[] = [...READ_TOOLS, ...WRITE_TOOLS];
+const [attendanceRead, attendanceWrite] = ATTENDANCE_TOOLS;
+export const TOOLS: ToolDef[] = [...READ_TOOLS, attendanceRead, ...WRITE_TOOLS, attendanceWrite];

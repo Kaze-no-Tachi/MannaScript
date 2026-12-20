@@ -8,6 +8,7 @@ import { audit } from './audit';
 import { config } from './config';
 import { insertUser } from './services/users';
 import { churchSettingsSchema } from './services/settings';
+import { seedAttendance } from './seedAttendance';
 
 /** Small deterministic random generator so every demo install looks the same. */
 function rng(seed: number) {
@@ -241,7 +242,8 @@ async function seedDemo(tx: Tx) {
 		['superintendent', 'Demo Superintendent', 'superintendent'],
 		['teacher', 'Demo Teacher', 'teacher'],
 		['deacon', 'Demo Deacon', 'deacon'],
-		['visitation', 'Demo Soul-winner', 'visitation']
+		['visitation', 'Demo Soul-winner', 'visitation'],
+		['usher', 'Demo Usher', 'usher']
 	];
 	for (const [local, name, role] of demo) {
 		const email = `${local}@example.org`;
@@ -301,6 +303,9 @@ async function seedDemo(tx: Tx) {
 		await tx.insert(schema.visit).values({ personId: p.id, visitDate: last, outcomes, workers: went, note: saved ? 'Prayed at the kitchen table (sample).' : null, nextStep, nextStepDue: due, ...assignee, source: n % 5 === 0 ? 'bus_route' : 'visitation_night', salvationRecordId, createdBy: soulWinner });
 		await tx.update(schema.person).set({ followUpPersonId: assignee.assignedPersonId, followUpTeamId: assignee.assignedTeamId, followUpStep: nextStep, followUpDue: due }).where(sql`id = ${p.id}`);
 	}
+
+	// Service head counts, entered by the demo usher.
+	await seedAttendance(tx, r, await userId('usher@example.org'));
 
 	if (firstHead) await tx.insert(schema.pastoralNote).values({ personId: firstHead.id, body: 'Sample note: visited in the hospital; recovering well.' });
 

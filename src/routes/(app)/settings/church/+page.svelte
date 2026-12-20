@@ -3,6 +3,7 @@
 	import { invalidateAll } from '$app/navigation';
 	import { call, formObject } from '#lib/api';
 	import Section from '#lib/components/Section.svelte';
+	import ServicesCard from '#lib/components/ServicesCard.svelte';
 	import { tooLightOnWhite } from '#lib/color';
 	let { data } = $props();
 	let msg = $state<Record<string, string>>({});
@@ -198,6 +199,8 @@
 		<div><button class="btn primary" type="submit" disabled={busy}>Save</button></div>
 	</form>
 </Section>
+
+{#if data.services}<ServicesCard services={data.services} />{/if}
 
 <Section title="Menu" subtitle="Planned features, marked Soon, so the church sees what is coming" icon="list" tint="nv">
 	{#if msg.menu}<p class="alert ok" role="status">{msg.menu}</p>{/if}

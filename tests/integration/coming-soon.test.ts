@@ -17,15 +17,15 @@ afterAll(async () => {
 
 describe('coming soon', () => {
 	it('a Soon page shows the name, "Coming soon" and the summary, and the menu marks the link', async () => {
-		const r = await page('pastor', '/soon/attendance');
+		const r = await page('pastor', '/soon/events');
 		expect(r.status).toBe(200);
-		expect(r.html).toContain('Attendance');
+		expect(r.html).toContain('Events');
 		expect(r.html).toContain('Coming soon');
-		expect(r.html).toContain('Sunday school teachers take their own class roll.');
+		expect(r.html).toContain('Events can publish to the church website through Tentmaker.');
 		expect(r.html).toContain('Back to the dashboard');
 		expect(r.html).not.toMatch(/<form[^>]*action="\/soon|notify me/i);
 		// The sidebar link to it carries the Soon pill and the screen-reader words.
-		expect(r.html).toMatch(/href="\/soon\/attendance"[^>]*aria-label="Attendance, coming soon"[^>]*>[\s\S]*?Attendance[\s\S]*?Soon/);
+		expect(r.html).toMatch(/href="\/soon\/events"[^>]*aria-label="Events, coming soon"[^>]*>[\s\S]*?Events[\s\S]*?Soon/);
 	});
 
 	it('is the normal 404 for an unknown slug or a user who could not see the item', async () => {
@@ -33,7 +33,13 @@ describe('coming soon', () => {
 		expect((await page('pastor', '/soon/portal')).status).toBe(404);
 		expect((await page('administrator', '/soon/portal')).status).toBe(200);
 		expect((await page('counter', '/soon/events')).status).toBe(404);
-		expect((await page('teacher', '/soon/attendance')).status).toBe(200);
+		expect((await page('teacher', '/soon/events')).status).toBe(404);
+	});
+
+	it('a shipped feature\'s old address goes to the real page', async () => {
+		const r = await (await as('pastor')).fetch('/soon/attendance', { headers: { accept: 'text/html' }, redirect: 'manual' });
+		expect(r.status).toBe(308);
+		expect(r.headers.get('location')).toBe('/attendance');
 	});
 
 	it('landing pages list Soon items in their own Coming soon section', async () => {
@@ -52,13 +58,14 @@ describe('coming soon', () => {
 		try {
 			const dash = await page('pastor', '/reports');
 			expect(dash.html).not.toContain('/soon/');
-			expect(dash.html).not.toContain('Services and events');
-			expect((await page('pastor', '/soon/attendance')).status).toBe(404);
-			expect((await page('pastor', '/services')).status).toBe(404);
+			expect(dash.html).not.toContain('>Events<');
+			expect((await page('pastor', '/soon/events')).status).toBe(404);
+			// Services and events still has its real pages.
+			expect((await page('pastor', '/services')).status).toBe(200);
 			expect((await page('pastor', '/messages')).status).toBe(404);
 		} finally {
 			await admin.patch('/api/v1/settings/church', { showSoon: true });
 		}
-		expect((await page('pastor', '/soon/attendance')).status).toBe(200);
+		expect((await page('pastor', '/soon/events')).status).toBe(200);
 	});
 });
