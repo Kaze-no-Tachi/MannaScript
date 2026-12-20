@@ -42,7 +42,7 @@
 </form>
 <TagBar kind="household" known={data.tags} bind:selected canEdit={data.canEdit} />
 <div class="table-wrap">
-	<table class="t stack">
+	<table class="t t-stack">
 		<thead><tr>{#if data.canEdit}<th scope="col" style="width: 2.5rem"><input type="checkbox" aria-label="Select all" checked={selected.length > 0 && selected.length === data.households.length} onchange={(e) => (selected = (e.target as HTMLInputElement).checked ? data.households.map((x) => x.id) : [])} /></th>{/if}<th scope="col">Household</th><th scope="col">People</th><th scope="col">Address</th><th scope="col">Home phone</th></tr></thead>
 		<tbody>
 			{#each data.households as h (h.id)}

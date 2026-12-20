@@ -39,7 +39,7 @@
 {#snippet list(rows: Row[], empty: string)}
 	{#if rows.length}
 		<div class="table-wrap">
-			<table class="t stack">
+			<table class="t t-stack">
 				<thead><tr><th scope="col">Name</th><th scope="col">Next step</th><th scope="col">Due</th><th scope="col">Assigned to</th><th scope="col">Last contact</th>{#if data.canVisit}<th scope="col"><span class="sr-only">Actions</span></th>{/if}</tr></thead>
 				<tbody>
 					{#each rows as p (p.id)}

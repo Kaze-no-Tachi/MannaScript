@@ -211,7 +211,7 @@ test('people lists stack on a phone: name and status on one line, the status on 
 	await signIn(page, 'clerk@example.org');
 	for (const [url, name] of [['/members', 'members'], ['/visitors', 'visitors'], ['/households', 'households'], ['/visitation/follow-up', 'follow-up']] as const) {
 		await settle(page, url);
-		const row = page.locator('table.stack tbody tr').first();
+		const row = page.locator('table.t-stack tbody tr').first();
 		await expect(row).toBeVisible();
 		expect(await row.evaluate((el) => getComputedStyle(el).display)).toBe('grid');
 		const rb = (await row.boundingBox())!;

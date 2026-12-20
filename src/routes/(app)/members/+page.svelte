@@ -146,7 +146,7 @@
 	{/if}
 
 	<div class="table-wrap">
-		<table class="t stack" style="min-width: 860px">
+		<table class="t t-stack" style="min-width: 860px">
 			<thead>
 				<tr>
 {#if data.canEdit && data.scope === 'all'}<th scope="col" style="width: 2.5rem"><input type="checkbox" aria-label="Select all" checked={selected.length > 0 && selected.length === data.people.length} onchange={(e) => (selected = (e.target as HTMLInputElement).checked ? data.people.map((x) => x.id) : [])} /></th>{/if}

@@ -312,17 +312,17 @@ dialog::backdrop { background: var(--scrim); }
  * cells are left out at that width.
  */
 @media (max-width: 640px) {
-	.t.stack { min-width: 0 !important; display: block; }
-	.t.stack thead { display: none; }
-	.t.stack tbody { display: block; }
-	.t.stack tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'name status' 'house act' 'phone act'; gap: .125rem .75rem; padding: .75rem .25rem; border-bottom: 1px solid var(--ln); }
-	.t.stack tr > * { display: block; padding: 0; border: 0; min-width: 0; }
-	.t.stack .c-name { grid-area: name; }
-	.t.stack .c-status { grid-area: status; justify-self: end; }
-	.t.stack .c-house { grid-area: house; font-size: .9375rem; }
-	.t.stack .c-phone { grid-area: phone; font-size: .9375rem; color: var(--mu); }
-	.t.stack .c-act { grid-area: act; justify-self: end; align-self: center; }
-	.t.stack .c-hide, .t.stack .c-check { display: none; }
-	.t.stack td[colspan] { grid-column: 1 / -1; }
+	.t.t-stack { min-width: 0 !important; display: block; }
+	.t.t-stack thead { display: none; }
+	.t.t-stack tbody { display: block; }
+	.t.t-stack tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'name status' 'house act' 'phone act'; gap: .125rem .75rem; padding: .75rem .25rem; border-bottom: 1px solid var(--ln); }
+	.t.t-stack tr > * { display: block; padding: 0; border: 0; min-width: 0; }
+	.t.t-stack .c-name { grid-area: name; }
+	.t.t-stack .c-status { grid-area: status; justify-self: end; }
+	.t.t-stack .c-house { grid-area: house; font-size: .9375rem; }
+	.t.t-stack .c-phone { grid-area: phone; font-size: .9375rem; color: var(--mu); }
+	.t.t-stack .c-act { grid-area: act; justify-self: end; align-self: center; }
+	.t.t-stack .c-hide, .t.t-stack .c-check { display: none; }
+	.t.t-stack td[colspan] { grid-column: 1 / -1; }
 }
 
