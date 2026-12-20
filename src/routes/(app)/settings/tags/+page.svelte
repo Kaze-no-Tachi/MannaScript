@@ -1,9 +1,20 @@
 <script lang="ts">
+	import SortTh from '#lib/components/SortTh.svelte';
+	import SortBar from '#lib/components/SortBar.svelte';
+	import { TableSort } from '#lib/tableSort.svelte';
 	import { invalidateAll } from '$app/navigation';
 	import Modal from '#lib/components/Modal.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import { call } from '#lib/api';
 	let { data } = $props();
+	const sort = new TableSort<(typeof data.tags)[number]>(
+		'tags',
+		{
+			name: { label: 'Tag', type: 'text', get: (x) => x.name },
+			people: { label: 'People', type: 'number', get: (x) => x.people },
+			households: { label: 'Households', type: 'number', get: (x) => x.households }
+		}
+	);
 	let editing = $state<{ id: string; name: string } | null>(null);
 	let mode = $state<'rename' | 'merge'>('rename');
 	let error = $state('');
@@ -32,11 +43,12 @@
 	<label class="checkbox"><input type="checkbox" checked={data.settings.inPrintedDirectory} onchange={(e) => togglePrint((e.target as HTMLInputElement).checked)} /> Show tags in the printed directory</label>
 {/if}
 {#if error && !editing}<p class="alert error" role="alert">{error}</p>{/if}
+<SortBar sort={sort} />
 <div class="table-wrap">
 	<table class="t">
-		<thead><tr><th scope="col">Tag</th><th scope="col" class="num">People</th><th scope="col" class="num">Households</th>{#if data.canManage}<th scope="col"><span class="sr-only">Actions</span></th>{/if}</tr></thead>
+		<thead><tr><SortTh sort={sort} key="name">Tag</SortTh><SortTh sort={sort} key="people" class="num">People</SortTh><SortTh sort={sort} key="households" class="num">Households</SortTh>{#if data.canManage}<th scope="col"><span class="sr-only">Actions</span></th>{/if}</tr></thead>
 		<tbody>
-			{#each data.tags as t (t.id)}
+			{#each sort.rows(data.tags) as t (t.id)}
 				<tr>
 					<th scope="row"><span class="chip info">{t.name}</span></th>
 					<td class="num"><a href="/members?tags={encodeURIComponent(t.name)}&status=all">{t.people}</a></td>

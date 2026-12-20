@@ -1,9 +1,31 @@
 <script lang="ts">
+	import SortTh from '#lib/components/SortTh.svelte';
+	import SortBar from '#lib/components/SortBar.svelte';
+	import { TableSort } from '#lib/tableSort.svelte';
 	import { goto, invalidateAll } from '$app/navigation';
 	import { fmtDate } from '#lib/format';
 	import Modal from '#lib/components/Modal.svelte';
 	import { call } from '#lib/api';
 	let { data } = $props();
+	const sort = new TableSort<(typeof data.users)[number]>(
+		'users',
+		{
+			name: { label: 'Name', type: 'name', get: (x) => x.name },
+			email: { label: 'Email', type: 'text', get: (x) => x.email },
+			roles: { label: 'Roles', type: 'text', get: (x) => x.roles.map((r) => r.name).join(', ') },
+			twofactor: { label: 'Two-factor', type: 'text', get: (x) => x.twoFactorEnabled ? 'On' : 'Off' },
+			other: { label: 'Other sign-in', type: 'text', get: (x) => [x.google ? 'Google' : '', x.passkeys ? 'Passkeys' : ''].filter(Boolean).join(', ') }
+		}
+	);
+	const deletedSort = new TableSort<(typeof data.users)[number] & { deletedEmail?: string | null; deletedAt?: string | Date | null }>(
+		'deleted-users',
+		{
+			name: { label: 'Name', type: 'name', get: (x) => x.name },
+			email: { label: 'Email', type: 'text', get: (x) => x.deletedEmail },
+			deleted: { label: 'Deleted', type: 'date', get: (x) => x.deletedAt }
+		},
+		{ param: 'deleted' }
+	);
 	let open = $state(false);
 	let editing = $state<(typeof data.users)[number] | null>(null);
 	let error = $state('');
@@ -106,21 +128,23 @@
 </div>
 <label class="checkbox" style="margin: .5rem 0"><input type="checkbox" checked={data.showDeleted} onchange={(e) => goto((e.currentTarget as HTMLInputElement).checked ? '?deleted=1' : '?', { replace: true })} /> Show deleted users</label>
 {#if data.showDeleted}
+	<SortBar sort={deletedSort} />
 	<div class="table-wrap">
 		<table class="t" data-testid="deleted-users">
-			<thead><tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Deleted</th></tr></thead>
+			<thead><tr><SortTh sort={deletedSort} key="name">Name</SortTh><SortTh sort={deletedSort} key="email">Email</SortTh><SortTh sort={deletedSort} key="deleted">Deleted</SortTh></tr></thead>
 			<tbody>
-				{#each data.users as u (u.id)}<tr><th scope="row">{u.name}</th><td>{u.deletedEmail ?? ''}</td><td>{u.deletedAt ? fmtDate(new Date(u.deletedAt).toISOString().slice(0, 10)) : ''}</td></tr>{:else}<tr><td colspan="3" class="muted">No deleted users.</td></tr>{/each}
+				{#each deletedSort.rows(data.users) as u (u.id)}<tr><th scope="row">{u.name}</th><td>{u.deletedEmail ?? ''}</td><td>{u.deletedAt ? fmtDate(new Date(u.deletedAt).toISOString().slice(0, 10)) : ''}</td></tr>{:else}<tr><td colspan="3" class="muted">No deleted users.</td></tr>{/each}
 			</tbody>
 		</table>
 	</div>
 {:else}
 <div class="table-wrap">
 	{#if adminMsg}<p class="alert info" role="status">{adminMsg}</p>{/if}
+<SortBar sort={sort} />
 <table class="t">
-		<thead><tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Roles</th><th scope="col">Two-factor</th><th scope="col">Other sign-in</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+		<thead><tr><SortTh sort={sort} key="name">Name</SortTh><SortTh sort={sort} key="email">Email</SortTh><SortTh sort={sort} key="roles">Roles</SortTh><SortTh sort={sort} key="twofactor">Two-factor</SortTh><SortTh sort={sort} key="other">Other sign-in</SortTh><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
 		<tbody>
-			{#each data.users as u (u.id)}
+			{#each sort.rows(data.users) as u (u.id)}
 				<tr>
 					<th scope="row">{u.name}{#if !u.active} <span class="chip neutral">Disabled</span>{/if}</th>
 					<td>{u.email}</td>

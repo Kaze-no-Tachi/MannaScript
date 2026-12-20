@@ -1,4 +1,7 @@
 <script lang="ts">
+	import SortTh from '#lib/components/SortTh.svelte';
+	import SortBar from '#lib/components/SortBar.svelte';
+	import { TableSort } from '#lib/tableSort.svelte';
 	import { goto, invalidateAll } from '$app/navigation';
 	import Section from '#lib/components/Section.svelte';
 	import Modal from '#lib/components/Modal.svelte';
@@ -6,6 +9,29 @@
 	import { call } from '#lib/api';
 	import { fmtDate, fmtMoney, monthName, todayIso } from '#lib/format';
 	let { data } = $props();
+	const sort = new TableSort<(typeof data.list.months)[number]['deposits'][number]>(
+		'deposits',
+		{
+			date: { label: 'Date', type: 'date', get: (x) => x.depositDate },
+			account: { label: 'Account', type: 'text', get: (x) => x.accountName },
+			status: { label: 'Status', type: 'text', get: (x) => x.status === 'deposited' ? 'Deposited' : 'Open' },
+			ref: { label: 'Bank reference', type: 'text', get: (x) => x.bankReference },
+			cash: { label: 'Cash', type: 'number', get: (x) => x.cashCents },
+			checks: { label: 'Checks', type: 'number', get: (x) => x.checkCents },
+			total: { label: 'Total', type: 'number', get: (x) => x.totalCents }
+		},
+		{ defaultKey: 'date' }
+	);
+	const waitSort = new TableSort<(typeof data.waiting.items)[number]>(
+		'deposits-waiting',
+		{
+			date: { label: 'Date', type: 'date', get: (x) => x.date },
+			what: { label: 'What', type: 'text', get: (x) => x.label },
+			cash: { label: 'Cash', type: 'number', get: (x) => x.cashCents },
+			checks: { label: 'Checks', type: 'number', get: (x) => x.checks.reduce((n, c) => n + c.amountCents, 0) }
+		},
+		{ defaultKey: 'date', param: 'waiting' }
+	);
 	let starting = $state(false);
 	let error = $state('');
 	let accountsText = $derived(data.accounts.join('\n'));
@@ -46,21 +72,23 @@
 			<div class="tile"><div class="lbl">Cash</div><div class="v">{fmtMoney(data.waiting.totals.cashCents)}</div></div>
 			<div class="tile"><div class="lbl">Checks ({data.waiting.totals.checkCount})</div><div class="v">{fmtMoney(data.waiting.totals.checkCents)}</div></div>
 		</div>
+		<SortBar sort={waitSort} />
 		<table class="t">
-			<thead><tr><th scope="col">Date</th><th scope="col">What</th><th scope="col" class="num">Cash</th><th scope="col" class="num">Checks</th></tr></thead>
-			<tbody>{#each data.waiting.items as i (i.kind + i.id)}<tr><td>{fmtDate(i.date)}</td><td>{i.label}</td><td class="num">{fmtMoney(i.cashCents)}</td><td class="num">{fmtMoney(i.checks.reduce((n, c) => n + c.amountCents, 0))}</td></tr>{/each}</tbody>
+			<thead><tr><SortTh sort={waitSort} key="date">Date</SortTh><SortTh sort={waitSort} key="what">What</SortTh><SortTh sort={waitSort} key="cash" class="num">Cash</SortTh><SortTh sort={waitSort} key="checks" class="num">Checks</SortTh></tr></thead>
+			<tbody>{#each waitSort.rows(data.waiting.items) as i (i.kind + i.id)}<tr><td>{fmtDate(i.date)}</td><td>{i.label}</td><td class="num">{fmtMoney(i.cashCents)}</td><td class="num">{fmtMoney(i.checks.reduce((n, c) => n + c.amountCents, 0))}</td></tr>{/each}</tbody>
 		</table>
 	{:else}<p class="muted">Everything counted is in a deposit.</p>{/if}
 </Section>
 
 <Section title="Deposits in {year}" subtitle="By month, newest first" icon="landmark" tint="nv">
+	<SortBar {sort} />
 	{#each data.list.months as m (m.month)}
 		<details class="mo" open>
 			<summary><span class="cv" aria-hidden="true"><Icon name="chevron" size={14} /></span><span>{monthName(Number(m.month.slice(5, 7)))} {m.month.slice(0, 4)}</span><span class="num" style="margin-left: auto">{fmtMoney(m.totalCents)}</span></summary>
 			<div class="mo-body">
 				<table class="t">
-					<thead><tr><th scope="col">Date</th><th scope="col">Account</th><th scope="col">Status</th><th scope="col">Bank reference</th><th scope="col" class="num">Cash</th><th scope="col" class="num">Checks</th><th scope="col" class="num">Total</th></tr></thead>
-					<tbody>{#each m.deposits as d (d.id)}<tr><td><a href="/giving/deposits/{d.id}">{fmtDate(d.depositDate)}</a></td><td>{d.accountName ?? ''}</td><td>{#if d.status === 'deposited'}<span class="chip good">Deposited</span>{:else}<span class="chip warn">Open</span>{/if}</td><td>{d.bankReference ?? ''}</td><td class="num">{fmtMoney(d.cashCents)}</td><td class="num">{fmtMoney(d.checkCents)}</td><td class="num">{fmtMoney(d.totalCents)}</td></tr>{/each}</tbody>
+					<thead><tr><SortTh sort={sort} key="date">Date</SortTh><SortTh sort={sort} key="account">Account</SortTh><SortTh sort={sort} key="status">Status</SortTh><SortTh sort={sort} key="ref">Bank reference</SortTh><SortTh sort={sort} key="cash" class="num">Cash</SortTh><SortTh sort={sort} key="checks" class="num">Checks</SortTh><SortTh sort={sort} key="total" class="num">Total</SortTh></tr></thead>
+					<tbody>{#each sort.rows(m.deposits) as d (d.id)}<tr><td><a href="/giving/deposits/{d.id}">{fmtDate(d.depositDate)}</a></td><td>{d.accountName ?? ''}</td><td>{#if d.status === 'deposited'}<span class="chip good">Deposited</span>{:else}<span class="chip warn">Open</span>{/if}</td><td>{d.bankReference ?? ''}</td><td class="num">{fmtMoney(d.cashCents)}</td><td class="num">{fmtMoney(d.checkCents)}</td><td class="num">{fmtMoney(d.totalCents)}</td></tr>{/each}</tbody>
 				</table>
 			</div>
 		</details>

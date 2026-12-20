@@ -7,7 +7,22 @@
 	import Modal from '#lib/components/Modal.svelte';
 	import HouseholdFields from '#lib/components/HouseholdFields.svelte';
 	import { call, formObject } from '#lib/api';
+	import SortTh from '#lib/components/SortTh.svelte';
+	import SortBar from '#lib/components/SortBar.svelte';
+	import { TableSort } from '#lib/tableSort.svelte';
 	let { data } = $props();
+	type Row = (typeof data.households)[number];
+	const sort = new TableSort<Row>(
+		'households',
+		{
+			name: { label: 'Household', type: 'text', get: (h) => householdShort(h.name) },
+			people: { label: 'People', type: 'number', get: (h) => h.people.length },
+			address: { label: 'Address', type: 'text', get: (h) => [h.address1, h.city].filter(Boolean).join(', ') },
+			phone: { label: 'Home phone', type: 'text', get: (h) => h.homePhone }
+		},
+		{ defaultKey: 'name' }
+	);
+	let rows = $derived(sort.rows(data.households));
 	let q = $state(untrack(() => data.q ?? ''));
 	// Back, Forward or Clear all change the search in the address: show it, unless someone is typing in the box.
 	$effect.pre(() => {
@@ -41,11 +56,12 @@
 	<button class="btn" type="submit">Search</button>
 </form>
 <TagBar kind="household" known={data.tags} bind:selected canEdit={data.canEdit} />
+<SortBar {sort} stacked />
 <div class="table-wrap">
 	<table class="t t-stack">
-		<thead><tr>{#if data.canEdit}<th scope="col" style="width: 2.5rem"><input type="checkbox" aria-label="Select all" checked={selected.length > 0 && selected.length === data.households.length} onchange={(e) => (selected = (e.target as HTMLInputElement).checked ? data.households.map((x) => x.id) : [])} /></th>{/if}<th scope="col">Household</th><th scope="col">People</th><th scope="col">Address</th><th scope="col">Home phone</th></tr></thead>
+		<thead><tr>{#if data.canEdit}<th scope="col" style="width: 2.5rem"><input type="checkbox" aria-label="Select all" checked={selected.length > 0 && selected.length === data.households.length} onchange={(e) => (selected = (e.target as HTMLInputElement).checked ? data.households.map((x) => x.id) : [])} /></th>{/if}<SortTh {sort} key="name">Household</SortTh><SortTh {sort} key="people">People</SortTh><SortTh {sort} key="address">Address</SortTh><SortTh {sort} key="phone">Home phone</SortTh></tr></thead>
 		<tbody>
-			{#each data.households as h (h.id)}
+			{#each rows as h (h.id)}
 				<tr>
 					{#if data.canEdit}<td class="c-check"><input type="checkbox" aria-label="Select {h.name}" bind:group={selected} value={h.id} /></td>{/if}
 					<th scope="row" class="c-name"><a href="/households/{h.id}" style="text-decoration: none">{householdShort(h.name)}</a>{#if h.tags.length}<div class="tagpills">{#each h.tags as t (t.id)}<a class="chip info" href="?tags={encodeURIComponent(t.name)}">{t.name}</a>{/each}</div>{/if}</th>

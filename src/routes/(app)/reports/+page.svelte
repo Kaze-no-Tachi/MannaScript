@@ -1,4 +1,7 @@
 <script lang="ts">
+	import SortTh from '#lib/components/SortTh.svelte';
+	import SortBar from '#lib/components/SortBar.svelte';
+	import { TableSort } from '#lib/tableSort.svelte';
 	import Section from '#lib/components/Section.svelte';
 	import { goto, invalidateAll } from '$app/navigation';
 	import { page } from '$app/state';
@@ -6,6 +9,16 @@
 	import { fmtDate, fmtMoney, monthName } from '#lib/format';
 	import { call } from '#lib/api';
 	let { data } = $props();
+	type FundRow = NonNullable<typeof data.funds>['funds'][number];
+	/** Giving by fund: by name, any month, the year or last year. */
+	const fundSort = new TableSort<FundRow>('giving-by-fund', {
+		name: { label: 'Fund', type: 'text', get: (x) => x.name },
+		...Object.fromEntries(
+			Array.from({ length: 12 }, (_, i) => [`m${i + 1}`, { label: monthName(i + 1), type: 'number' as const, get: (x: FundRow) => x.months[i] || null }])
+		),
+		year: { label: 'This year', type: 'number', get: (x) => x.totalCents },
+		prior: { label: 'Last year', type: 'number', get: (x) => x.priorYearCents }
+	});
 	const thisYear = new Date().getFullYear();
 	const years = Array.from({ length: 12 }, (_, i) => thisYear - i);
 	function set(k: string, v: string) {
@@ -80,11 +93,12 @@
 			<label class="sr-only" for="gyear">Year</label>
 			<select id="gyear" class="hsel" value={String(data.givingYear)} onchange={(e) => set('givingYear', (e.target as HTMLSelectElement).value)}>{#each years as y}<option value={String(y)}>{y}</option>{/each}</select>
 		{/snippet}
+		<SortBar sort={fundSort} />
 		<div class="table-wrap">
 			<table class="t" style="min-width: 1100px">
-				<thead><tr><th scope="col">Fund</th>{#each Array.from({ length: 12 }, (_, i) => i + 1) as m}<th scope="col" class="num">{monthName(m).slice(0, 3)}</th>{/each}<th scope="col" class="num">{f.year}</th><th scope="col" class="num">{f.year - 1}</th></tr></thead>
+				<thead><tr><SortTh sort={fundSort} key="name">Fund</SortTh>{#each Array.from({ length: 12 }, (_, i) => i + 1) as m}<SortTh sort={fundSort} key="m{m}" class="num">{monthName(m).slice(0, 3)}</SortTh>{/each}<SortTh sort={fundSort} key="year" class="num">{f.year}</SortTh><SortTh sort={fundSort} key="prior" class="num">{f.year - 1}</SortTh></tr></thead>
 				<tbody>
-					{#each f.funds as row (row.fundId)}
+					{#each fundSort.rows(f.funds) as row (row.fundId)}
 						<tr><th scope="row">{row.name}{#if !row.deductible} <span class="chip neutral">Not deductible</span>{/if}</th>{#each row.months as m}<td class="num">{m ? fmtMoney(m) : ''}</td>{/each}<td class="num"><strong>{fmtMoney(row.totalCents)}</strong></td><td class="num muted">{fmtMoney(row.priorYearCents)}</td></tr>
 					{/each}
 				</tbody>

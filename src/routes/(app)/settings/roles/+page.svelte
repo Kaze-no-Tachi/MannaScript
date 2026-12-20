@@ -1,8 +1,20 @@
 <script lang="ts">
+	import SortTh from '#lib/components/SortTh.svelte';
+	import SortBar from '#lib/components/SortBar.svelte';
+	import { TableSort } from '#lib/tableSort.svelte';
 	import { invalidateAll } from '$app/navigation';
 	import Modal from '#lib/components/Modal.svelte';
 	import { call } from '#lib/api';
 	let { data } = $props();
+	const sort = new TableSort<(typeof data.roles)[number]>(
+		'roles',
+		{
+			name: { label: 'Role', type: 'text', get: (x) => x.name },
+			can: { label: 'Can (number of permissions)', type: 'number', get: (x) => x.permissions.length },
+			idle: { label: 'Idle sign-out', type: 'number', get: (x) => x.idleTimeoutMinutes },
+			users: { label: 'Users', type: 'number', get: (x) => x.users }
+		}
+	);
 	let open = $state(false);
 	let editing = $state<(typeof data.roles)[number] | null>(null);
 	let error = $state('');
@@ -40,11 +52,12 @@
 	<p class="muted">Built-in roles follow the access table in the product plan and cannot be changed. Copy one to make a custom role.</p>
 	<button class="btn primary" type="button" onclick={() => start(null)}>New custom role</button>
 </div>
+<SortBar sort={sort} />
 <div class="table-wrap">
 	<table class="t">
-		<thead><tr><th scope="col">Role</th><th scope="col">Can</th><th scope="col">Idle sign-out</th><th scope="col">Users</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+		<thead><tr><SortTh sort={sort} key="name">Role</SortTh><SortTh sort={sort} key="can">Can</SortTh><SortTh sort={sort} key="idle">Idle sign-out</SortTh><SortTh sort={sort} key="users">Users</SortTh><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
 		<tbody>
-			{#each data.roles as r (r.id)}
+			{#each sort.rows(data.roles) as r (r.id)}
 				<tr>
 					<th scope="row">{r.name}{#if r.builtin} <span class="chip neutral">Built-in</span>{/if}<div class="sub">{r.description}</div></th>
 					<td class="small">{r.permissions.join(', ')}</td>

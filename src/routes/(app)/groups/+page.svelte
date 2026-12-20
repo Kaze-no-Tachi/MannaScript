@@ -1,9 +1,22 @@
 <script lang="ts">
+	import SortTh from '#lib/components/SortTh.svelte';
+	import SortBar from '#lib/components/SortBar.svelte';
+	import { TableSort } from '#lib/tableSort.svelte';
 	import { goto } from '$app/navigation';
 	import Modal from '#lib/components/Modal.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import { call } from '#lib/api';
 	let { data } = $props();
+	const sort = new TableSort<(typeof data.groups)[number]>(
+		'groups',
+		{
+			name: { label: 'Group', type: 'text', get: (x) => x.name },
+			kind: { label: 'Kind', type: 'text', get: (x) => data.kinds[x.kind as keyof typeof data.kinds] ?? x.kind },
+			meets: { label: 'Meets', type: 'text', get: (x) => [x.meetingDay, x.meetingTime].filter(Boolean).join(', ') },
+			leaders: { label: 'Leaders', type: 'text', get: (x) => x.leaders },
+			members: { label: 'Members', type: 'number', get: (x) => x.members }
+		}
+	);
 	let adding = $state(false);
 	let error = $state('');
 	const filter = (k: string) => goto(`/groups?${new URLSearchParams({ ...(k ? { kind: k } : {}), ...(data.q ? { q: data.q } : {}) })}`);
@@ -32,11 +45,12 @@
 	<button class="pill" type="button" aria-pressed={!data.kind} onclick={() => filter('')}>All</button>
 	{#each Object.entries(data.kinds) as [k, label]}<button class="pill" type="button" aria-pressed={data.kind === k} onclick={() => filter(k)}>{label}</button>{/each}
 </div>
+<SortBar sort={sort} />
 <div class="table-wrap">
 	<table class="t">
-		<thead><tr><th scope="col">Group</th><th scope="col">Kind</th><th scope="col">Meets</th><th scope="col">Leaders</th><th scope="col" class="num">Members</th></tr></thead>
+		<thead><tr><SortTh sort={sort} key="name">Group</SortTh><SortTh sort={sort} key="kind">Kind</SortTh><SortTh sort={sort} key="meets">Meets</SortTh><SortTh sort={sort} key="leaders">Leaders</SortTh><SortTh sort={sort} key="members" class="num">Members</SortTh></tr></thead>
 		<tbody>
-			{#each data.groups as g (g.id)}
+			{#each sort.rows(data.groups) as g (g.id)}
 				<tr>
 					<th scope="row"><a href="/groups/{g.id}" style="text-decoration: none">{g.name}</a>{#if !g.active} <span class="chip neutral">Inactive</span>{/if}</th>
 					<td>{data.kinds[g.kind as keyof typeof data.kinds] ?? g.kind}</td>

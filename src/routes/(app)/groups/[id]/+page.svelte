@@ -1,4 +1,7 @@
 <script lang="ts">
+	import SortTh from '#lib/components/SortTh.svelte';
+	import SortBar from '#lib/components/SortBar.svelte';
+	import { TableSort } from '#lib/tableSort.svelte';
 	import { invalidateAll, goto } from '$app/navigation';
 	import Section from '#lib/components/Section.svelte';
 	import Modal from '#lib/components/Modal.svelte';
@@ -7,6 +10,14 @@
 	import { call } from '#lib/api';
 	import { fmtDate, todayIso } from '#lib/format';
 	let { data } = $props();
+	const sort = new TableSort<(typeof data.attendance)[number]>(
+		'group-attendance',
+		{
+			date: { label: 'Date', type: 'date', get: (x) => x.date },
+			present: { label: 'Present', type: 'number', get: (x) => x.present }
+		},
+		{ param: 'attendance' }
+	);
 	let g = $derived(data.group);
 	let open = $state<'' | 'edit' | 'add'>('');
 	let error = $state('');
@@ -140,7 +151,8 @@
 					{/if}
 				{/if}
 				{#if data.attendance.length}
-					<table class="t" style="margin-top: 1rem; max-width: 24rem"><thead><tr><th scope="col">Date</th><th scope="col" class="num">Present</th></tr></thead><tbody>{#each data.attendance as d}<tr><td>{fmtDate(d.date)}</td><td class="num">{d.present}</td></tr>{/each}</tbody></table>
+					<SortBar sort={sort} />
+					<table class="t" style="margin-top: 1rem; max-width: 24rem"><thead><tr><SortTh sort={sort} key="date">Date</SortTh><SortTh sort={sort} key="present" class="num">Present</SortTh></tr></thead><tbody>{#each sort.rows(data.attendance) as d}<tr><td>{fmtDate(d.date)}</td><td class="num">{d.present}</td></tr>{/each}</tbody></table>
 				{/if}
 			</Section>
 		{/if}

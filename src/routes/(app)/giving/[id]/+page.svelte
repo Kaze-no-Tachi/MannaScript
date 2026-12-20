@@ -1,4 +1,7 @@
 <script lang="ts">
+	import SortTh from '#lib/components/SortTh.svelte';
+	import SortBar from '#lib/components/SortBar.svelte';
+	import { TableSort } from '#lib/tableSort.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import { goto, invalidateAll } from '$app/navigation';
 	import Modal from '#lib/components/Modal.svelte';
@@ -13,6 +16,30 @@
 	import Section from '#lib/components/Section.svelte';
 	import { monthName } from '#lib/format';
 	let { data } = $props();
+	const sort = new TableSort<(typeof data.contributions)[number]>(
+		'unit-history',
+		{
+			date: { label: 'Date', type: 'date', get: (x) => x.giftDate },
+			fund: { label: 'Fund', type: 'text', get: (x) => x.fundName },
+			method: { label: 'Method', type: 'text', get: (x) => METHOD[x.method] ?? x.method },
+			check: { label: 'Check no.', type: 'text', get: (x) => x.checkNumber },
+			envelope: { label: 'Envelope', type: 'text', get: (x) => x.envelopeNumber },
+			offering: { label: 'Offering', type: 'text', get: (x) => (x.source === 'direct' ? 'Direct' : x.batchRef) },
+			amount: { label: 'Amount', type: 'number', get: (x) => (x.method === 'noncash' ? null : x.amountCents) }
+		},
+		{ defaultKey: 'date', defaultDir: 'desc' }
+	);
+	const pendingSort = new TableSort<(typeof data.pending)[number]>(
+		'unit-pending',
+		{
+			date: { label: 'Date', type: 'date', get: (x) => x.giftDate },
+			offering: { label: 'Offering', type: 'text', get: (x) => x.batchLabel },
+			fund: { label: 'Fund', type: 'text', get: (x) => x.fundName },
+			check: { label: 'Check no.', type: 'text', get: (x) => x.checkNumber },
+			amount: { label: 'Amount', type: 'number', get: (x) => x.amountCents }
+		},
+		{ param: 'pending' }
+	);
 	let u = $derived(data.unit);
 	let canOpenPeople = $derived((data.me.perms as string[]).includes('people.view'));
 	let open = $state<'' | 'envelope' | 'edit' | 'noncash' | 'promise' | 'gift' | 'statement'>('');
@@ -110,11 +137,12 @@
 
 {#if data.pending.length}
 	<Section title="Pending (open offering)" subtitle="Still being counted; these join the totals when the offering is closed" icon="clock" tint="gy">
+		<SortBar sort={pendingSort} />
 		<div class="table-wrap">
 			<table class="t">
-				<thead><tr><th scope="col">Date</th><th scope="col">Offering</th><th scope="col">Fund</th><th scope="col">Check no.</th><th scope="col" class="num">Amount</th></tr></thead>
+				<thead><tr><SortTh sort={pendingSort} key="date">Date</SortTh><SortTh sort={pendingSort} key="offering">Offering</SortTh><SortTh sort={pendingSort} key="fund">Fund</SortTh><SortTh sort={pendingSort} key="check">Check no.</SortTh><SortTh sort={pendingSort} key="amount" class="num">Amount</SortTh></tr></thead>
 				<tbody>
-					{#each data.pending as g (g.id)}
+					{#each pendingSort.rows(data.pending) as g (g.id)}
 						<tr><td>{fmtDate(g.giftDate)}</td><td><a href="/giving/offerings/{g.batchId}">{g.batchLabel}</a></td><td>{g.fundName}</td><td>{g.checkNumber ?? ''}</td><td class="num">{fmtMoney(g.amountCents)}</td></tr>
 					{/each}
 				</tbody>
@@ -125,14 +153,15 @@
 
 <Section title="Contributions" subtitle="{data.contributions.length} in {data.year}, newest first" icon="list" tint="nv" flush>
 	{#snippet actions()}{#if data.canEdit}<button class="btn small" type="button" onclick={() => (open = 'noncash')}>Noncash gift</button>{/if}{/snippet}
+	<SortBar {sort} />
 	{#each months as m, i (m.key)}
 		<details class="mo" open={i < 2}>
 			<summary><span class="cv" aria-hidden="true"><Icon name="chevron" size={14} /></span><span>{m.label}</span><span class="small muted" style="font-weight: 500">{m.items.length} {m.items.length === 1 ? 'gift' : 'gifts'}</span><span class="num" style="margin-left: auto">{fmtMoney(m.total)}</span></summary>
 			<div class="mo-body table-wrap">
 				<table class="t" style="min-width: 44rem">
-					<thead><tr><th scope="col">Date</th><th scope="col">Fund</th><th scope="col">Method</th><th scope="col">Check no.</th><th scope="col">Envelope</th><th scope="col">Offering</th><th scope="col" class="num">Amount</th>{#if data.canEdit}<th scope="col"><span class="sr-only">Actions</span></th>{/if}</tr></thead>
+					<thead><tr><SortTh sort={sort} key="date">Date</SortTh><SortTh sort={sort} key="fund">Fund</SortTh><SortTh sort={sort} key="method">Method</SortTh><SortTh sort={sort} key="check">Check no.</SortTh><SortTh sort={sort} key="envelope">Envelope</SortTh><SortTh sort={sort} key="offering">Offering</SortTh><SortTh sort={sort} key="amount" class="num">Amount</SortTh>{#if data.canEdit}<th scope="col"><span class="sr-only">Actions</span></th>{/if}</tr></thead>
 					<tbody>
-						{#each m.items as c (c.id)}
+						{#each sort.rows(m.items) as c (c.id)}
 							<tr>
 								<td>{fmtDate(c.giftDate)}</td>
 								<td>

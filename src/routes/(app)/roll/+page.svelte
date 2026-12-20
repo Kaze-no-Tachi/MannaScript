@@ -1,8 +1,21 @@
 <script lang="ts">
+	import SortTh from '#lib/components/SortTh.svelte';
+	import SortBar from '#lib/components/SortBar.svelte';
+	import { TableSort } from '#lib/tableSort.svelte';
 	import { goto } from '$app/navigation';
 	import { EVENT_SHORT } from '#lib/churchbook';
 	import { fmtDate } from '#lib/format';
 	let { data } = $props();
+	const sort = new TableSort<(typeof data.roll.people)[number]>(
+		'roll',
+		{
+			name: { label: 'Name', type: 'name', get: (x) => x.name },
+			household: { label: 'Household', type: 'text', get: (x) => x.householdName },
+			received: { label: 'Received', type: 'date', get: (x) => x.receivedDate },
+			how: { label: 'How', type: 'text', get: (x) => EVENT_SHORT[x.receivedType] }
+		},
+		{ defaultKey: 'name' }
+	);
 	let date = $derived(data.roll.asOf);
 </script>
 
@@ -17,11 +30,12 @@
 	<button class="btn" type="submit">Show</button>
 </form>
 <div class="stat" style="max-width: 280px"><div class="lbl">On the roll, {fmtDate(data.roll.asOf)}</div><div class="v">{data.roll.count}</div></div>
+<SortBar sort={sort} />
 <div class="table-wrap">
 	<table class="t">
-		<thead><tr><th scope="col">Name</th><th scope="col">Household</th><th scope="col">Received</th><th scope="col">How</th></tr></thead>
+		<thead><tr><SortTh sort={sort} key="name">Name</SortTh><SortTh sort={sort} key="household">Household</SortTh><SortTh sort={sort} key="received">Received</SortTh><SortTh sort={sort} key="how">How</SortTh></tr></thead>
 		<tbody>
-			{#each data.roll.people as p (p.id)}
+			{#each sort.rows(data.roll.people) as p (p.id)}
 				<tr>
 					<th scope="row"><a href="/members/{p.id}" style="text-decoration: none">{p.name}</a>{#if p.nonResident} <span class="chip info">Non-resident</span>{/if}</th>
 					<td>{#if p.householdId}<a href="/households/{p.householdId}">{p.householdName}</a>{/if}</td>
