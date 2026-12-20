@@ -86,6 +86,29 @@
 	</Section>
 {/if}
 
+{#if data.sundaySchool}
+	{@const s = data.sundaySchool}
+	<Section title="Sunday school report" subtitle="The record board: classes and departments, with last week and last year" icon="book" tint="nv" id="sunday-school">
+		{#snippet actions()}
+			<a class="btn small" href="/sunday-school/report?date={s.date}">Open</a>
+			<a class="btn small" href="/api/v1/pdf/sunday-school-report?date={s.date}" target="_blank" rel="noopener">PDF</a>
+		{/snippet}
+		<div class="table-wrap">
+			<table class="t report">
+				<tbody>
+					<tr><th scope="row">Sunday</th><td class="num">{fmtDate(s.date)}</td></tr>
+					<tr><td>Classes reported</td><td class="num">{s.reported} of {s.classCount}</td></tr>
+					<tr><td>Enrolled</td><td class="num">{s.totals.enrolled}</td></tr>
+					<tr><td>Present</td><td class="num"><strong>{s.totals.present}</strong></td></tr>
+					<tr><td>Visitors</td><td class="num">{s.totals.visitors}</td></tr>
+					{#if s.hasLastWeek}<tr><td>Present last week</td><td class="num">{s.lastWeek.present}</td></tr>{/if}
+					{#if s.hasLastYear}<tr><td>Present the same Sunday last year</td><td class="num">{s.lastYear.present}</td></tr>{/if}
+				</tbody>
+			</table>
+		</div>
+	</Section>
+{/if}
+
 {#if data.funds}
 	{@const f = data.funds}
 	<Section title="Giving by fund" subtitle="By month, with last year for comparison" icon="coins" tint="nv" id="giving">

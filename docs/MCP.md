@@ -75,7 +75,10 @@ Read (`mannascript:read`):
 | `my_visits` | Your assigned stops, and your teams' | visitation.log |
 | `birthdays_and_anniversaries` | For a month | people.view |
 | `church_roll` | Counts and the list for a date, with received and dismissed | people.view |
-| `list_groups`, `get_group` | Groups; roster, leaders, recent attendance | a groups or Sunday school permission |
+| `list_groups` | Ministries, committees, teams and visitation teams (never Sunday school classes) | groups.view or groups.edit |
+| `get_group` | One group or class: roster, leaders, recent attendance | a groups or Sunday school permission (a teacher: their own class) |
+| `list_classes` | Sunday school departments and classes: teachers, room, enrolled, last Sunday reported, and how many are not in a class | ss.view |
+| `sunday_school_report` | One Sunday: per class and department, enrolled, present, visitors, Bibles and the class offering, with last week and the same Sunday last year; or the church totals for each Sunday in a range | ss.view |
 | `giving_summary` | One giving unit or the whole church for a date range, by fund | giving.view |
 | `fund_totals` | By fund and month | giving.view |
 | `offerings_status` | Open offerings and deposits not yet made | giving.batch, giving.entry or giving.view |
@@ -92,6 +95,8 @@ Write (`mannascript:write`; the client asks you first):
 | `add_person` | A new visitor with a household (never receives members) | people.edit |
 | `record_spiritual_event` | Saved or baptized, through Record an event, with its duplicate rules | spiritual.edit |
 | `record_service_count` | Enters or corrects one service's head count for a date (by service name, or a special meeting by name), as Record a count does; the old number stays in the history. Sunday school is read-only once classes have reported | attendance.record |
+
+Class rolls and class reports are not written through MCP: teachers send those from My class (or a pass).
 
 Tools a person cannot use are not listed for them; the service still checks every call. Long lists come in pages of up to 100 (`limit`, `offset`, `next_offset`).
 

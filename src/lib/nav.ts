@@ -29,6 +29,8 @@ export interface NavLink {
 	soon?: boolean;
 	/** For a Soon link: two or three plain sentences for its Coming soon page. */
 	summary?: string;
+	/** The label when its group folds into this one link ("Classes" alone reads as "Sunday school"). */
+	aloneLabel?: string;
 }
 
 export interface NavGroup {
@@ -68,10 +70,22 @@ export const NAV_TREE: NavEntry[] = [
 			{ href: '/visitors', label: 'Visitors', icon: 'userPlus', any: ['people.view', 'people.class'], blurb: 'Visitors, prospects and attenders, with follow-up', count: 'visitors', countText: 'need a visit' },
 			{ href: '/households', label: 'Households', icon: 'home', any: ['people.view'], blurb: 'Families and the people who live together' },
 			{ href: '/directory', label: 'Directory', icon: 'bookUser', any: ['people.view', 'people.class'], blurb: 'The pictorial directory, on screen and in print' },
-			{ href: '/groups', label: 'Groups', icon: 'usersRound', any: ['groups.view', 'ss.view', 'ss.class'], blurb: 'Classes, ministries, committees and teams' },
+			{ href: '/groups', label: 'Groups', icon: 'usersRound', any: ['groups.view', 'groups.edit'], blurb: 'Ministries, committees and teams' },
 			soon('serving', 'Serving schedule', 'calendar', ['people.view', 'groups.view'], 'Who serves each week, with reminders', 'Who is serving in the nursery, as ushers, in music and on the sound board each week, with reminders sent ahead.'),
 			soon('prayer', 'Prayer list', 'heart', ['people.view'], 'Requests, answers, and who has been prayed for', 'The church prayer list: requests, answers, and who has been prayed for. Members see the list through the member portal.'),
 			soon('portal', 'Member portal', 'idCard', ['admin.settings'], 'Members update their own address and phone', 'Members sign in on the church website (through Tentmaker) to see the directory, update their own address and phone, and see their giving.')
+		]
+	},
+	{
+		label: 'Sunday school',
+		href: '/sunday-school',
+		icon: 'book',
+		blurb: 'Classes, the weekly report and promotion',
+		links: [
+			{ href: '/sunday-school', label: 'Classes', aloneLabel: 'Sunday school', icon: 'book', any: ['ss.view'], blurb: 'Departments and classes, and who is not in a class' },
+			{ href: '/sunday-school/my-class', label: 'My class', icon: 'userCheck', any: ['ss.class'], blurb: 'Take the roll and send the class report' },
+			{ href: '/sunday-school/sunday', label: 'Sunday report', icon: 'list', any: ['ss.edit'], blurb: 'Which classes have reported, and enter any class' },
+			{ href: '/sunday-school/promotion', label: 'Promotion', icon: 'graduation', any: ['ss.edit'], blurb: 'Next year’s classes on promotion Sunday' }
 		]
 	},
 	{
@@ -201,7 +215,7 @@ export function visibleNav(perms: string[], opts: NavOptions = {}): NavEntry[] {
 		const g = groupFor(e, perms, opts);
 		if (!g) continue;
 		const real = g.links.filter((l) => !l.soon);
-		if (real.length === 1 && (!e.keepGroup || real.length === g.links.length)) out.push(real[0]);
+		if (real.length === 1 && (!e.keepGroup || real.length === g.links.length)) out.push(real[0].aloneLabel ? { ...real[0], label: real[0].aloneLabel } : real[0]);
 		else out.push(g);
 	}
 	return out;

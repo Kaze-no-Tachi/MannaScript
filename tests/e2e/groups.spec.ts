@@ -1,4 +1,4 @@
-/** Groups: the teacher takes attendance for their class; the clerk sees every group. Screenshots in light and dark. */
+/** Groups: ministries, committees and teams for the clerk (classes are under Sunday school). Screenshots in light and dark. */
 import { test, expect, type Page } from '@playwright/test';
 
 async function signIn(page: Page, email: string) {
@@ -10,27 +10,13 @@ async function signIn(page: Page, email: string) {
 	await page.waitForLoadState('networkidle');
 }
 
-test('the teacher takes attendance for their class', async ({ page }) => {
+test('the teacher finds their class under Sunday school, not Groups', async ({ page }) => {
 	await signIn(page, 'teacher@example.org');
-	// Groups start closed: open People, then Groups.
 	const nav = page.getByRole('navigation', { name: 'Main' });
-	await expect(async () => {
-		const show = nav.getByRole('button', { name: /Show People pages/ });
-		if (await show.isVisible()) await show.click();
-		await expect(nav.getByRole('link', { name: 'Groups' })).toBeVisible({ timeout: 2000 });
-	}).toPass({ timeout: 30_000 });
-	await nav.getByRole('link', { name: 'Groups' }).click();
-	await expect(page.getByRole('row')).toHaveCount(2); // header and their one class
-	await page.getByRole('link', { name: 'Junior boys and girls (sample)' }).click();
-	await page.waitForLoadState('networkidle');
-	await page.getByLabel('Meeting date').fill('2026-12-13');
-	await page.getByRole('button', { name: 'Take attendance' }).click();
-	const boxes = page.getByRole('group', { name: /Present on/ }).getByRole('checkbox');
-	await expect(boxes.first()).toBeVisible();
-	await boxes.first().check();
-	await page.getByRole('button', { name: 'Save attendance' }).click();
-	await expect(page.getByRole('status')).toContainText('Attendance for Dec 13, 2026 saved: 1 of');
-	await expect(page.getByRole('button', { name: 'Edit' })).toHaveCount(0);
+	await expect(nav.getByRole('link', { name: 'My class' })).toBeVisible();
+	await expect(nav.getByRole('link', { name: 'Groups' })).toHaveCount(0);
+	await nav.getByRole('link', { name: 'My class' }).click();
+	await expect(page.getByRole('heading', { level: 1, name: 'Junior boys and girls (sample)' })).toBeVisible();
 });
 
 test('the clerk sees every group, light and dark', async ({ page }) => {

@@ -223,10 +223,10 @@ export const READ_TOOLS: ToolDef[] = [
 	defineTool({
 		name: 'list_groups',
 		title: 'List groups',
-		description: 'Groups you can see: Sunday school classes, ministries, committees, teams and visitation teams, with leaders, member count and meeting time.',
+		description: 'Groups you can see: ministries, committees, teams and visitation teams, with leaders, member count and meeting time. Sunday school classes are not listed here: use list_classes.',
 		scope: 'mannascript:read',
-		requires: ['groups.view', 'groups.edit', 'ss.view', 'ss.edit', 'ss.class'],
-		input: { kind: z.string().max(30).optional().describe('class, ministry, committee, team or visitation.'), query: z.string().trim().max(100).optional(), limit, offset },
+		requires: ['groups.view', 'groups.edit'],
+		input: { kind: z.enum(['ministry', 'committee', 'team', 'visitation', 'other']).optional().describe('ministry, committee, team, visitation or other.'), query: z.string().trim().max(100).optional(), limit, offset },
 		run: async ({ actor }, a) => {
 			const rows = await listGroups(actor, { kind: a.kind, q: a.query });
 			const pg = page(rows.map((g) => ({ id: g.id, name: g.name, kind: g.kind, active: g.active, leaders: g.leaders, members: g.members, meets: [g.meetingDay, g.meetingTime].filter(Boolean).join(' ') || null })), a.limit, a.offset);

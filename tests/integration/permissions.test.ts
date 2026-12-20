@@ -47,6 +47,8 @@ interface Fx {
 	batch: string;
 	run: string;
 	group: string;
+	/** A Sunday school class nobody in the test roles teaches. */
+	cls: string;
 	deposit: string;
 	visitor: string;
 }
@@ -186,6 +188,22 @@ const ROUTES: Entry[] = [
 	{ method: 'GET', route: '/api/v1/groups/[id]/roster', path: (f) => `/api/v1/groups/${f.group}/roster`, any: ['groups.view'], scoped: true },
 	{ method: 'GET', route: '/api/v1/groups/[id]/export', path: (f) => `/api/v1/groups/${f.group}/export`, any: ['groups.view'], scoped: true },
 	{ method: 'GET', route: '/api/v1/groups/[id]/emails', path: (f) => `/api/v1/groups/${f.group}/emails`, any: ['groups.view'], scoped: true },
+	{ method: 'GET', route: '/api/v1/sunday-school/departments', path: () => '/api/v1/sunday-school/departments', any: ['ss.view', 'ss.edit', 'ss.class'] },
+	{ method: 'POST', route: '/api/v1/sunday-school/departments', path: () => '/api/v1/sunday-school/departments', any: ['ss.edit'], body: {} },
+	{ method: 'PATCH', route: '/api/v1/sunday-school/departments/[id]', path: () => `/api/v1/sunday-school/departments/${NONE}`, any: ['ss.edit'], body: {} },
+	{ method: 'GET', route: '/api/v1/sunday-school/classes/[id]/roll', path: (f) => `/api/v1/sunday-school/classes/${f.cls}/roll`, any: ['ss.class', 'ss.edit'], scoped: true },
+	{ method: 'PUT', route: '/api/v1/sunday-school/classes/[id]/report', path: (f) => `/api/v1/sunday-school/classes/${f.cls}/report`, any: ['ss.class', 'ss.edit'], scoped: true, body: {} },
+	{ method: 'GET', route: '/api/v1/sunday-school/classes/[id]/visitors', path: (f) => `/api/v1/sunday-school/classes/${f.cls}/visitors?q=Zz`, any: ['ss.class', 'ss.edit'], scoped: true },
+	{ method: 'POST', route: '/api/v1/sunday-school/classes/[id]/visitors', path: (f) => `/api/v1/sunday-school/classes/${f.cls}/visitors`, any: ['ss.class', 'ss.edit'], scoped: true, body: {} },
+	{ method: 'POST', route: '/api/v1/sunday-school/classes/[id]/assign', path: (f) => `/api/v1/sunday-school/classes/${f.cls}/assign`, any: ['ss.class', 'ss.edit'], scoped: true, body: {} },
+	{ method: 'GET', route: '/api/v1/sunday-school/report', path: () => '/api/v1/sunday-school/report', any: ['ss.view'] },
+	{ method: 'GET', route: '/api/v1/sunday-school/not-in-class', path: () => '/api/v1/sunday-school/not-in-class?audience=adult', any: ['ss.view'] },
+	{ method: 'GET', route: '/api/v1/sunday-school/promotion', path: () => '/api/v1/sunday-school/promotion', any: ['ss.edit'] },
+	{ method: 'POST', route: '/api/v1/sunday-school/promotion', path: () => '/api/v1/sunday-school/promotion', any: ['ss.edit'], body: {} },
+	{ method: 'PUT', route: '/api/v1/sunday-school/grades', path: () => '/api/v1/sunday-school/grades', any: ['ss.edit', 'people.edit'], body: {} },
+	{ method: 'GET', route: '/api/v1/settings/sunday-school', path: () => '/api/v1/settings/sunday-school', any: ['ss.view', 'ss.edit', 'admin.settings'] },
+	{ method: 'PATCH', route: '/api/v1/settings/sunday-school', path: () => '/api/v1/settings/sunday-school', any: ['admin.settings', 'ss.edit'], body: { absentWeeks: 0 } },
+	{ method: 'GET', route: '/api/v1/pdf/sunday-school-report', path: () => '/api/v1/pdf/sunday-school-report', any: ['ss.view'] },
 	{ method: 'GET', route: '/api/v1/people/[id]/groups', path: (f) => `/api/v1/people/${f.person}/groups`, any: ['people.view', 'people.class'], scoped: true },
 	{ method: 'GET', route: '/api/v1/settings/groups', path: () => '/api/v1/settings/groups', any: ['groups.view', 'groups.edit', 'ss.view', 'ss.edit', 'ss.class'] },
 	{ method: 'PATCH', route: '/api/v1/settings/groups', path: () => '/api/v1/settings/groups', any: ['groups.edit'], body: {} },
@@ -336,7 +354,14 @@ const PAGES: Page[] = [
 	{ route: '/giving', path: () => '/giving', any: givingView, deniedAs: [403, 303] },
 	{ route: '/giving/[id]', path: (f) => `/giving/${f.unit}`, any: givingView },
 	{ route: '/giving/funds', path: () => '/giving/funds', any: givingView },
-	{ route: '/groups', path: () => '/groups', any: ['groups.view', 'ss.view', 'ss.class'] },
+	{ route: '/groups', path: () => '/groups', any: ['groups.view', 'groups.edit'] },
+	{ route: '/sunday-school', path: () => '/sunday-school', any: ['ss.view'] },
+	{ route: '/sunday-school/not-in-class', path: () => '/sunday-school/not-in-class?audience=children', any: ['ss.view'] },
+	{ route: '/sunday-school/classes/[id]', path: (f) => `/sunday-school/classes/${f.cls}`, any: ['ss.view', 'groups.view'], scoped: true },
+	{ route: '/sunday-school/my-class', path: () => '/sunday-school/my-class', any: ['ss.class', 'ss.edit'] },
+	{ route: '/sunday-school/sunday', path: () => '/sunday-school/sunday', any: ['ss.edit'] },
+	{ route: '/sunday-school/report', path: () => '/sunday-school/report', any: ['ss.view'] },
+	{ route: '/sunday-school/promotion', path: () => '/sunday-school/promotion', any: ['ss.edit'] },
 	{ route: '/groups/[id]', path: (f) => `/groups/${f.group}`, any: ['groups.view'], scoped: true },
 	{ route: '/giving/deposits', path: () => '/giving/deposits', any: ['giving.batch', 'giving.entry', 'giving.view'] },
 	{ route: '/giving/deposits/[id]', path: (f) => `/giving/deposits/${f.deposit}`, any: ['giving.batch', 'giving.entry', 'giving.view'] },
@@ -364,7 +389,7 @@ function expected(role: RoleKey, e: { any: Access; scoped?: boolean }) {
 	if (!hits.length) return false;
 	// Scoped permissions reach only the holder's own records: a teacher's class, a counter's own open batch.
 	// The fixtures are outside both.
-	if (e.scoped && hits.every((p) => p === 'people.class' || p === 'giving.batch')) return false;
+	if (e.scoped && hits.every((p) => p === 'people.class' || p === 'giving.batch' || p === 'ss.class')) return false;
 	return true;
 }
 
@@ -389,9 +414,10 @@ beforeAll(async () => {
 	const [c] = await q(`insert into contribution (giving_unit_id, fund_id, gift_date, amount_cents, method, source, envelope_number) values ($1, $2, '2026-02-01', 1000, 'cash', 'test', $3) returning id`, [unit.id, fundId, envelope]);
 	const run = (await clients.treasurer.post('/api/v1/statement-runs', { year: 2026 })).body.id;
 	const group = (await clients.clerk.post('/api/v1/groups', { name: 'Matrix ministry', kind: 'ministry' })).body.id;
+	const cls = (await clients.clerk.post('/api/v1/groups', { name: 'Matrix class', kind: 'class' })).body.id;
 	const deposit = (await clients.treasurer.post('/api/v1/deposits', { depositDate: '2026-12-13' })).body.id;
 	const batch = (await clients.treasurer.post('/api/v1/batches', { batchDate: '2026-12-20', label: 'Matrix batch', expectedCashCents: 100, expectedCheckCents: 0 })).body.id;
-	fx = { person: p.id, household: h.id, event: ev.id, spiritual: sp.id, note: note.id, unit: unit.id, envelope, contribution: c.id, list: list.id, photo, batch, run, group, deposit, visitor: (await makePerson({ nonMemberStatus: 'visitor' })).id };
+	fx = { person: p.id, household: h.id, event: ev.id, spiritual: sp.id, note: note.id, unit: unit.id, envelope, contribution: c.id, list: list.id, photo, batch, run, group, cls, deposit, visitor: (await makePerson({ nonMemberStatus: 'visitor' })).id };
 	for (const k of Object.keys(fx) as (keyof Fx)[]) if (!fx[k]) throw new Error('fixture missing: ' + k);
 });
 

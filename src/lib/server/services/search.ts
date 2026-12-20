@@ -79,6 +79,8 @@ export interface PersonHit {
 	photoKey: string | null;
 	/** What matched beyond the name: phone, email, household or envelope. */
 	matched: 'name' | 'phone' | 'email' | 'household' | 'envelope';
+	/** Their Sunday school class, for users who see classes (classes themselves are not searched). */
+	className: string | null;
 }
 
 export interface HouseholdHit {
@@ -142,6 +144,8 @@ export async function search(actor: Actor | null, raw: string, limit = 8): Promi
 	const [{ n: hhTotal }] = (await db.execute<{ n: number }>(sql`select count(*)::int as n from household h where h.deleted_at is null and ${hhMatch}`)).rows;
 
 	const digitsOf = (s: string | null) => (s ?? '').replace(/\D/g, '');
+	const { classesFor } = await import('./sundaySchool');
+	const classes = await classesFor(a, people.rows.map((r) => r.id));
 	return {
 		people: people.rows.map((r) => {
 			const shown = r.preferred_name ?? r.first_name;
@@ -156,7 +160,8 @@ export async function search(actor: Actor | null, raw: string, limit = 8): Promi
 				householdName: r.household_name,
 				phone: phoneHit ?? r.mobile_phone ?? r.home_phone ?? null,
 				photoKey: r.photo_key,
-				matched
+				matched,
+				className: classes.get(r.id) ?? null
 			};
 		}),
 		households: households.rows.map((r) => ({

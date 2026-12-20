@@ -366,3 +366,38 @@ export async function visitSheetsPdf(actor: Actor | null, input: unknown, opts: 
 	if (!opts.pngPage) await vs.auditSheetPrint(a, stops, link?.id ?? null);
 	return { pdf, fileName: stops.length === 1 ? `visit-sheet-${stops[0].name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.pdf` : 'visit-sheets.pdf', count: stops.length };
 }
+
+/** The Sunday school report (the record board) for one Sunday: classes by department, with totals. */
+export async function sundaySchoolReportPdf(actor: Actor | null, date: string | null) {
+	const a = requireAny(actor, 'ss.view');
+	const { sundaySchoolReport } = await import('./sundaySchool');
+	const r = await sundaySchoolReport(a, date);
+	const n = (v: number | null | undefined) => (v === null || v === undefined ? '' : String(v));
+	const money = (c: number | null | undefined) => (c === null || c === undefined ? '' : `$${(c / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
+	const totals = (t: { enrolled: number; present: number; visitors: number; bibles: number; offeringCents: number }, lw: { present: number }, ly: { present: number }) => ({
+		enrolled: n(t.enrolled),
+		present: n(t.present),
+		visitors: n(t.visitors),
+		bibles: n(t.bibles),
+		offering: money(t.offeringCents),
+		lastWeek: r.hasLastWeek ? n(lw.present) : '',
+		lastYear: r.hasLastYear ? n(ly.present) : ''
+	});
+	const data = {
+		church: await getChurch(),
+		dateText: longDate(r.date),
+		lastWeekText: longDate(r.lastWeekDate),
+		lastYearText: longDate(r.lastYearDate),
+		reported: r.reported,
+		classCount: r.classCount,
+		departments: r.departments.map((d) => ({
+			name: d.name,
+			classes: d.classes.map((c) => ({ name: c.reported ? c.name : `${c.name} (no report)`, enrolled: n(c.enrolled), present: n(c.present), visitors: n(c.visitors), bibles: n(c.bibles), offering: money(c.offeringCents), lastWeek: n(c.lastWeekPresent), lastYear: n(c.lastYearPresent) })),
+			totals: totals(d.totals, d.lastWeek, d.lastYear)
+		})),
+		totals: totals(r.totals, r.lastWeek, r.lastYear)
+	};
+	const pdf = await renderTypst('sunday-school-report.typ', data);
+	await logPdf(a, 'sunday_school_report', { date: r.date });
+	return { pdf, date: r.date };
+}

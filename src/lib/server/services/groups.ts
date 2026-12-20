@@ -7,6 +7,9 @@
  * - A group's leaders and assistants (as their user account, or the person it is linked to) see their
  *   own groups and take attendance in them (the teacher rule, now for any group).
  * Leaving a group end-dates the row, so history is kept. Every change writes one audit row.
+ *
+ * Sunday school classes are groups of kind "class" but live in their own section (/sunday-school, see
+ * services/sundaySchool.ts): the Groups list leaves them out unless asked for kind "class".
  */
 import { error } from '@sveltejs/kit';
 import { and, eq, isNull, sql } from 'drizzle-orm';
@@ -79,9 +82,38 @@ export const groupSchema = z.object({
 	meetingDay: optText(60),
 	meetingTime: optText(60),
 	takesAttendance: z.boolean().optional(),
-	active: z.boolean().optional()
+	active: z.boolean().optional(),
+	// Sunday school classes only (ignored for other kinds): department, the rules promotion uses, room.
+	departmentId: z.preprocess((v) => (v === '' ? null : v), z.string().uuid().nullable()).optional(),
+	ageMin: classInt(0, 120),
+	ageMax: classInt(0, 120),
+	gradeMin: classInt(-1, 13),
+	gradeMax: classInt(-1, 13),
+	gender: z.preprocess((v) => (v === '' ? null : v), z.enum(['male', 'female']).nullable()).optional(),
+	room: optText(80)
 });
 
+function classInt(min: number, max: number) {
+	return z.preprocess((v) => (v === '' ? null : v), z.coerce.number().int().min(min).max(max).nullable()).optional();
+}
+
+const CLASS_FIELDS = ['departmentId', 'ageMin', 'ageMax', 'gradeMin', 'gradeMax', 'gender', 'room'] as const;
+
+/** Class-only fields are kept for classes and dropped for every other kind. */
+async function classFields<T extends Record<string, unknown>>(q: Q, d: T, kind: string): Promise<T> {
+	if (kind !== 'class') {
+		const out = { ...d };
+		for (const k of CLASS_FIELDS) delete out[k];
+		return out;
+	}
+	if (d.departmentId) {
+		const [dep] = await q.select({ id: schema.ssDepartment.id }).from(schema.ssDepartment).where(eq(schema.ssDepartment.id, d.departmentId as string));
+		if (!dep) error(400, 'That department does not exist.');
+	}
+	return d;
+}
+
+/** Groups the actor may see. Classes only when asked for (kind "class"): they have their own section. */
 export async function listGroups(actor: Actor | null, opts: { kind?: string; q?: string } = {}) {
 	const a = requireAny(actor, ...ANY_GROUP_PERM);
 	const led = await ledGroupIds(a);
@@ -93,7 +125,7 @@ export async function listGroups(actor: Actor | null, opts: { kind?: string; q?:
 				from group_member m left join person p on p.id = m.person_id where m.group_id = g.id and m.left_on is null and m.role = 'leader' and p.id is not null) as leaders
 		from "group" g
 		where g.deleted_at is null
-			${opts.kind ? sql`and g.kind = ${opts.kind}` : sql``}
+			${opts.kind ? sql`and g.kind = ${opts.kind}` : sql`and g.kind <> 'class'`}
 			${like ? sql`and g.name ilike ${like}` : sql``}
 		order by g.active desc, g.kind, g.name`);
 	return rows.rows
@@ -106,7 +138,8 @@ export async function createGroup(actor: Actor | null, input: unknown) {
 	const d = groupSchema.parse(input);
 	if (!canEditKind(a, d.kind)) error(403, 'Your role can add Sunday school classes only.');
 	return db.transaction(async (tx) => {
-		const [row] = await tx.insert(schema.group).values({ ...d, takesAttendance: d.takesAttendance ?? d.kind === 'class' }).returning();
+		const values = await classFields(tx, d, d.kind);
+		const [row] = await tx.insert(schema.group).values({ ...values, takesAttendance: d.takesAttendance ?? d.kind === 'class' }).returning();
 		await audit(tx, a, { action: 'create', entity: 'group', entityId: row.id, after: row });
 		return row;
 	});
@@ -118,7 +151,8 @@ export async function updateGroup(actor: Actor | null, id: string, input: unknow
 		const { g: before } = await loadGroup(tx, a, id, 'edit');
 		const d = groupSchema.partial().parse(input);
 		if (d.kind && !canEditKind(a, d.kind)) error(403, 'Your role can keep Sunday school classes only.');
-		const [after] = await tx.update(schema.group).set({ ...d, updatedAt: new Date() }).where(eq(schema.group.id, id)).returning();
+		const values = await classFields(tx, d, d.kind ?? before.kind);
+		const [after] = await tx.update(schema.group).set({ ...values, updatedAt: new Date() }).where(eq(schema.group.id, id)).returning();
 		await audit(tx, a, { action: 'update', entity: 'group', entityId: id, before, after });
 		return after;
 	});
@@ -134,11 +168,11 @@ export async function deleteGroup(actor: Actor | null, id: string) {
 	});
 }
 
-type MemberRow = { id: string; person_id: string | null; user_id: string | null; role: string; joined_on: string | null; left_on: string | null; first_name: string | null; last_name: string | null; preferred_name: string | null; user_name: string | null; mobile_phone: string | null; email: string | null; birth_date: string | null; photo_key: string | null; household_name: string | null };
+type MemberRow = { id: string; person_id: string | null; user_id: string | null; role: string; substitute: boolean; joined_on: string | null; left_on: string | null; first_name: string | null; last_name: string | null; preferred_name: string | null; user_name: string | null; mobile_phone: string | null; email: string | null; birth_date: string | null; photo_key: string | null; household_name: string | null };
 
 async function members(q: Q, groupId: string) {
 	const rows = await q.execute<MemberRow>(sql`
-		select m.id, m.person_id, m.user_id, m.role, m.joined_on, m.left_on, p.first_name, p.last_name, p.preferred_name, u.name as user_name,
+		select m.id, m.person_id, m.user_id, m.role, m.substitute, m.joined_on, m.left_on, p.first_name, p.last_name, p.preferred_name, u.name as user_name,
 			p.mobile_phone, p.email, p.birth_date, p.photo_key, h.name as household_name
 		from group_member m left join person p on p.id = m.person_id and p.deleted_at is null
 		left join "user" u on u.id = m.user_id
@@ -152,6 +186,7 @@ async function members(q: Q, groupId: string) {
 		name: r.first_name ? `${r.preferred_name ?? r.first_name} ${r.last_name}` : (r.user_name ?? 'Unknown'),
 		lastName: r.last_name ?? '',
 		role: r.role,
+		substitute: r.substitute,
 		joinedOn: r.joined_on,
 		leftOn: r.left_on,
 		phone: r.mobile_phone,
@@ -166,15 +201,19 @@ export async function getGroup(actor: Actor | null, id: string) {
 	const a = requireAny(actor, ...ANY_GROUP_PERM);
 	const { g, leads } = await loadGroup(db, a, id);
 	const all = await members(db, id);
+	const now = today();
+	// A substitute's row carries the dates they fill in: current or coming, not former, until it ends.
+	const sub = (m: (typeof all)[number]) => m.substitute && (!m.leftOn || m.leftOn >= now);
 	const dates = await db.execute<{ d: string; present: number }>(sql`
 		select meeting_date as d, count(*) filter (where present)::int as present from group_attendance where group_id = ${id} group by meeting_date order by meeting_date desc limit 12`);
 	return {
 		group: g,
 		kindLabel: KIND_LABEL[g.kind as keyof typeof KIND_LABEL] ?? g.kind,
 		roleLabels: await roleLabels(),
-		leaders: all.filter((m) => !m.leftOn && m.role !== 'member'),
+		leaders: all.filter((m) => !m.leftOn && m.role !== 'member' && !m.substitute),
+		substitutes: all.filter(sub),
 		members: all.filter((m) => !m.leftOn && m.role === 'member'),
-		former: all.filter((m) => m.leftOn),
+		former: all.filter((m) => m.leftOn && !sub(m)),
 		attendance: dates.rows.map((r) => ({ date: r.d, present: r.present })),
 		can: { edit: canEditKind(a, g.kind), attendance: g.takesAttendance && (canEditKind(a, g.kind) || leads) }
 	};
@@ -184,18 +223,34 @@ export async function getGroup(actor: Actor | null, id: string) {
 // Members
 // ---------------------------------------------------------------------------
 
-export const memberSchema = z.object({ personId: z.string().uuid('Pick the person.'), role: z.enum(GROUP_ROLES).default('member'), joinedOn: optDate });
+export const memberSchema = z.object({
+	personId: z.string().uuid('Pick the person.'),
+	role: z.enum(GROUP_ROLES).default('member'),
+	joinedOn: optDate,
+	/** A substitute teacher (classes only): an assistant for the dates given (joinedOn to leftOn). */
+	substitute: z.boolean().optional(),
+	leftOn: optDate
+});
 
 export async function addMember(actor: Actor | null, groupId: string, input: unknown) {
 	const a = requireAny(actor, ...ANY_GROUP_PERM);
 	return db.transaction(async (tx) => {
 		await loadGroup(tx, a, groupId, 'edit');
 		const d = memberSchema.parse(input);
+		if (d.substitute) {
+			const [g] = await tx.select({ kind: schema.group.kind }).from(schema.group).where(eq(schema.group.id, groupId));
+			if (g?.kind !== 'class') error(400, 'Only Sunday school classes have substitutes.');
+			if (!d.joinedOn || !d.leftOn) error(400, 'Enter the first and last Sunday they fill in.');
+			if (d.leftOn < d.joinedOn) error(400, 'The last Sunday is before the first.');
+		}
 		const [p] = await tx.select({ id: schema.person.id }).from(schema.person).where(and(eq(schema.person.id, d.personId), isNull(schema.person.deletedAt)));
 		if (!p) error(404, 'Person not found.');
-		const [dupe] = await tx.select({ id: schema.groupMember.id }).from(schema.groupMember).where(and(eq(schema.groupMember.groupId, groupId), eq(schema.groupMember.personId, d.personId), isNull(schema.groupMember.leftOn)));
+		const [dupe] = d.substitute ? [] : await tx.select({ id: schema.groupMember.id }).from(schema.groupMember).where(and(eq(schema.groupMember.groupId, groupId), eq(schema.groupMember.personId, d.personId), isNull(schema.groupMember.leftOn)));
 		if (dupe) error(409, 'Already in this group.');
-		const [row] = await tx.insert(schema.groupMember).values({ groupId, personId: d.personId, role: d.role, joinedOn: d.joinedOn ?? today() }).returning();
+		const [row] = await tx
+			.insert(schema.groupMember)
+			.values(d.substitute ? { groupId, personId: d.personId, role: 'assistant', substitute: true, joinedOn: d.joinedOn, leftOn: d.leftOn } : { groupId, personId: d.personId, role: d.role, joinedOn: d.joinedOn ?? today() })
+			.returning();
 		await audit(tx, a, { action: 'create', entity: 'group_member', entityId: row.id, after: row, meta: { groupId } });
 		return row;
 	});
@@ -212,7 +267,8 @@ export async function updateMember(actor: Actor | null, memberId: string, input:
 		const [before] = await tx.select().from(schema.groupMember).where(eq(schema.groupMember.id, memberId));
 		if (!before) error(404, 'Not found.');
 		await loadGroup(tx, a, before.groupId, 'edit');
-		if (before.leftOn) error(409, 'This person has already left the group.');
+		// A substitute's end date can still be moved (or set to today) until it has passed.
+		if (before.leftOn && !(before.substitute && before.leftOn >= today())) error(409, 'This person has already left the group.');
 		const [after] = await tx.update(schema.groupMember).set({ ...(d.role ? { role: d.role } : {}), ...(d.leftOn !== undefined ? { leftOn: d.leftOn } : {}) }).where(eq(schema.groupMember.id, memberId)).returning();
 		await audit(tx, a, { action: d.leftOn ? 'delete' : 'update', entity: 'group_member', entityId: memberId, before, after, meta: { groupId: before.groupId } });
 		return after;

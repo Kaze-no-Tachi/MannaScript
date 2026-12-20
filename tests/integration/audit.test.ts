@@ -30,7 +30,9 @@ const EXEMPT: Record<string, string> = {
 	'POST /api/v1/visit-links/[id]/email': 'needs email set up; writes one email row naming the address',
 	'POST /api/v1/visit-reports/[id]/approve': 'writes the visit, a Saved salvation and the report update (visit-links.test.ts checks every row)',
 	'POST /api/v1/visit-reports/[id]/reject': 'one update row (visit-links.test.ts)',
-	'POST /api/v1/visit-sheets': 'prints sheets for a visit link just made; one pdf row naming everyone (visit-sheets.test.ts)'
+	'POST /api/v1/visit-sheets': 'prints sheets for a visit link just made; one pdf row naming everyone (visit-sheets.test.ts)',
+	'POST /api/v1/sunday-school/classes/[id]/assign': 'the follow-up row, plus one marking the teacher a visitation worker the first time (sunday-school.test.ts)',
+	'POST /api/v1/sunday-school/promotion': 'one row per class membership ended or started, plus one for the promotion (sunday-school.test.ts)'
 };
 
 const covered = new Set<string>();
@@ -209,6 +211,21 @@ describe('audit log: one row per change', () => {
 		const body = { date: '2026-11-14', serviceId: s.id, total: 40 };
 		await step('/api/v1/attendance/counts', 'usher', 'POST', '/api/v1/attendance/counts', body, { entity: 'service_count', action: 'create', before: null, after: { total: 40, countDate: '2026-11-14' } });
 		await step('/api/v1/attendance/counts', 'usher', 'POST', '/api/v1/attendance/counts', { ...body, total: 42 }, { entity: 'service_count', action: 'update', before: { total: 40 }, after: { total: 42 } }, { status: 200 });
+	});
+
+	it('records Sunday school: departments, visitors, class reports, grades and settings', async () => {
+		const sup = await as('superintendent');
+		const now = new Date();
+		const day = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+		const dep = await step('/api/v1/sunday-school/departments', 'superintendent', 'POST', '/api/v1/sunday-school/departments', { name: 'Audit department', audience: 'children', gradeMin: 1, gradeMax: 2 }, { entity: 'ss_department', action: 'create', before: null, after: { name: 'Audit department' } });
+		await step('/api/v1/sunday-school/departments/[id]', 'superintendent', 'PATCH', `/api/v1/sunday-school/departments/${dep.id}`, { active: false }, { entity: 'ss_department', action: 'update', before: { active: true }, after: { active: false } });
+		const cls = (await sup.post('/api/v1/groups', { name: 'Audit class', kind: 'class' })).body;
+		await sup.post(`/api/v1/groups/${cls.id}/members`, { personId: ids.person, role: 'member', joinedOn: '2026-01-04' });
+		const v = await step('/api/v1/sunday-school/classes/[id]/visitors', 'superintendent', 'POST', `/api/v1/sunday-school/classes/${cls.id}/visitors`, { date: day, firstName: 'Audit', lastName: fake('Visitor') }, { entity: 'person', action: 'create', after: { nonMemberStatus: 'visitor', firstVisitDate: day } });
+		await step('/api/v1/sunday-school/classes/[id]/report', 'superintendent', 'PUT', `/api/v1/sunday-school/classes/${cls.id}/report`, { date: day, present: [ids.person, v.personId], bibles: 1, offeringCents: 250 }, { entity: 'ss_report', action: 'create', before: null, after: { present: 2, visitors: 1, offeringCents: 250 } });
+		await step('/api/v1/sunday-school/grades', 'superintendent', 'PUT', '/api/v1/sunday-school/grades', { personId: ids.person, grade: 3 }, { entity: 'person', action: 'update', after: { schoolGrade: 3 } });
+		await step('/api/v1/settings/sunday-school', 'superintendent', 'PATCH', '/api/v1/settings/sunday-school', { absentWeeks: 4 }, { entity: 'setting', action: 'update', entityId: 'sundaySchool', after: { absentWeeks: 4 } });
+		await sup.patch('/api/v1/settings/sunday-school', { absentWeeks: 3 });
 	});
 
 	it('records tags added, removed, renamed and merged', async () => {

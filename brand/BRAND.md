@@ -65,7 +65,7 @@ One set: **Lucide** (`@lucide/svelte`, ISC license), imported icon by icon from 
 | userPlus | user-plus | Visitors |
 | bookUser | book-user | Directory |
 | usersRound | users-round | Groups |
-| book | book-open | Church book |
+| book | book-open | Church book, Sunday school |
 | water | droplet | Spiritual records |
 | walk, pin | map-pin | Visitation, addresses |
 | gift | gift | Giving |
@@ -94,3 +94,5 @@ One set: **Lucide** (`@lucide/svelte`, ISC license), imported icon by icon from 
 | printer | printer | Print buttons |
 | ban | ban | Void and correct |
 | trash | trash-2 | Delete a record |
+| check | check | Present on the class roll |
+| graduation | graduation-cap | Promotion Sunday |
