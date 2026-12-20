@@ -265,6 +265,19 @@ erDiagram
 
 Contributions keep the envelope ID in use on the gift date, so changing a unit’s number next year never rewrites old statements.
 
+## MCP (AI assistants)
+
+A pastor or staff member can work with MannaScript from Claude or another MCP client ("who hasn't been visited in two weeks?", "record that we visited the Smiths tonight, not home"). Setup and the tool list: `docs/MCP.md`.
+
+- **Acts as the signed-in user,** with exactly that user's permissions, through the same service functions the pages use. If a page would not show it to that user, a tool does not return it.
+- **Off by default, twice:** an administrator turns it on (Settings › Church details › Integrations, which says in plain words that tool results go to the AI service), and each user connects their own client.
+- **Sign-in:** OAuth 2.1 (code flow with PKCE, dynamic client registration, the standard metadata), through MannaScript's normal sign-in and two-factor; scopes `mannascript:read` and `mannascript:write`. Personal access tokens (at most 90 days) for local clients. Settings › My account › Connected apps lists each connection with Disconnect; administrators can end anyone's. Disabling or deleting a user ends their tokens.
+- **Never exposed:** pastoral notes (even to the pastor), full exports and backups, user, role and settings administration, imports, any delete or void, and any write to money.
+- **Read tools:** people search, a person, a household, the visitor lists, my visits, birthdays and anniversaries, the church roll, groups, giving summaries and fund totals (giving.view), offerings status, recent changes. Spiritual status and giving fields appear only with their permissions.
+- **Write tools,** each the same path as its page: record a visit, assign follow-up, add or remove a tag, add a visitor with a household, record a salvation or baptism. Nothing that deletes, voids, merges, moves money or changes membership status.
+- **Help for the model:** a `church_overview` resource and the prompts `weekly_follow_up`, `visitation_night_plan` and `giving_report` (giving.view).
+- **Safety:** every call writes an audit row (source mcp, the user, the tool, the record ids, never the response); rate limits per user and per token; result size caps with paging; HTTPS required except on localhost.
+
 ## Security, privacy and data
 
 Member, salvation and giving records are the most private data a church keeps, so the defaults are locked down and the church always owns and can export its data.
