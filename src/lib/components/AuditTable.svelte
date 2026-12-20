@@ -1,7 +1,22 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { fmtDateTime } from '#lib/format';
+	import SortTh from '#lib/components/SortTh.svelte';
+	import SortBar from '#lib/components/SortBar.svelte';
+	import { TableSort } from '#lib/tableSort.svelte';
 	type Row = { id: number; at: string | Date; userName: string | null; action: string; entity: string; entityId: string | null; before: unknown; after: unknown; meta: unknown; ip?: string | null };
-	let { rows, showEntity = false }: { rows: Row[]; showEntity?: boolean } = $props();
+	/** `server`: the list is paged (Settings › Audit log), so the sort goes to the server through the URL. */
+	let { rows, showEntity = false, server = false }: { rows: Row[]; showEntity?: boolean; server?: boolean } = $props();
+	const sort = new TableSort<Row>(
+		'audit',
+		{
+			when: { label: 'When', type: 'date', get: (r) => r.at },
+			who: { label: 'Who', type: 'text', get: (r) => r.userName },
+			what: { label: 'What', type: 'text', get: (r) => r.action },
+			record: { label: 'Record', type: 'text', get: (r) => r.entity }
+		},
+		{ defaultKey: 'when', defaultDir: 'desc', server: untrack(() => server), pageParams: ['before', 'offset'] }
+	);
 	const SKIP = new Set(['updatedAt', 'createdAt', 'deletedAt', 'id']);
 	function changes(r: Row) {
 		const b = (r.before ?? {}) as Record<string, unknown>;
@@ -18,11 +33,12 @@
 	}
 </script>
 
+<SortBar {sort} />
 <div class="table-wrap">
 	<table class="t">
-		<thead><tr><th scope="col">When</th><th scope="col">Who</th><th scope="col">What</th>{#if showEntity}<th scope="col">Record</th>{/if}<th scope="col">Details</th></tr></thead>
+		<thead><tr><SortTh {sort} key="when">When</SortTh><SortTh {sort} key="who">Who</SortTh><SortTh {sort} key="what">What</SortTh>{#if showEntity}<SortTh {sort} key="record">Record</SortTh>{/if}<th scope="col">Details</th></tr></thead>
 		<tbody>
-			{#each rows as r (r.id)}
+			{#each sort.rows(rows) as r (r.id)}
 				{@const c = changes(r)}
 				<tr>
 					<td style="white-space: nowrap">{fmtDateTime(r.at)}</td>

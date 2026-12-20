@@ -1,7 +1,14 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import AuditTable from '#lib/components/AuditTable.svelte';
+	import { page } from '$app/state';
 	let { data } = $props();
+	/** The next page of a sorted log: by offset, keeping the sort. */
+	function more() {
+		const u = new URL(page.url.href);
+		u.searchParams.set('offset', String(data.offset + 100));
+		return u.pathname + u.search;
+	}
 	const kinds = ['', 'session', 'person', 'household', 'membership_event', 'spiritual_record', 'relationship', 'user', 'role', 'import:people', 'import:giving', 'export', 'backup', 'pdf', 'setting'];
 </script>
 
@@ -13,5 +20,8 @@
 		{#each kinds as k}<option value={k}>{k ? k.replaceAll('_', ' ') : 'Everything'}</option>{/each}
 	</select>
 </div>
-<AuditTable rows={data.rows} showEntity />
-{#if data.rows.length === 100}<a class="btn" href="/settings/audit?before={data.rows.at(-1)?.id}{data.entity ? '&entity=' + data.entity : ''}">Older entries</a>{/if}
+<AuditTable rows={data.rows} showEntity server />
+{#if data.rows.length === 100}
+	{#if data.sorted}<a class="btn" href={more()}>More entries</a>
+	{:else}<a class="btn" href="/settings/audit?before={data.rows.at(-1)?.id}{data.entity ? '&entity=' + data.entity : ''}">Older entries</a>{/if}
+{/if}

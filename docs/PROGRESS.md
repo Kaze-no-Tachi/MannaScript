@@ -280,3 +280,19 @@ Tests: `tests/unit/searchQuery.test.ts`, `tests/integration/search.test.ts`, the
 | 8 | A note at the top of nav.ts on what to do when a feature ships | Done |
 
 Tests: `tests/unit/nav.test.ts` (Soon links last, the one-link rule, all-Soon groups, Reports, the setting, permissions, no badges; per-role menu snapshots updated), `tests/integration/coming-soon.test.ts` (the page, 404s, landing sections, the setting), the permission matrix (/services, /messages, /soon/[slug]), and `tests/e2e/coming-soon.spec.ts` (pill and screen-reader name, the page, setting off hides links and gives a 404). Screenshots: `docs/screenshots/navigation/sidebar-soon.png`, `soon-attendance.png`.
+## Sortable tables (prompts/sortable-tables.md)
+
+| # | Item | Status |
+| --- | --- | --- |
+| 0 | Misaligned headers: the stacked-list modifier is `t-stack`, not `stack` (the layout utility); `tests/e2e/table-headers.spec.ts` checks header and column edges at 1280px on Follow-up, Members, Visitors and Households. No other class is used both as a layout utility and as a component modifier (forms with `row` and `stack` use them as layout on purpose) | Done |
+| 1 | One shared sort (`TableSort`, `SortTh`, `SortBar`, comparator `src/lib/sort.ts`) on every list table: Members (both views), Visitors, Households, Follow-up (one sort for every section), Roll, Spiritual (both), Groups, a group's attendance, Giving units, a giving unit's pending gifts and history months, Offerings, an offering's entries, Gifts outside offerings, Deposits (waiting, and the months), a deposit's items and candidates, Faith promise, Funds, Statement runs, a run's statements, Giving by fund (Reports), the giving panel's last gifts, Settings: Users (and deleted users), Roles, Tags, Custom fields, Backups, and the audit log (Settings and a person's history) | Done |
+| 2 | Header is a button inside the `<th>` with `aria-sort`; arrow only on the sorted column, a faint two-way arrow on hover; screen readers hear "Due, sorted ascending, button". Checkbox, action and menu columns are not sortable | Done |
+| 3 | Values: names last then first, dates as dates with blanks ("Not contacted") last both ways, money and counts as numbers, statuses in church order, text ignoring case and accents with natural numbers; ties keep the default order | Done |
+| 4 | Defaults unchanged (Follow-up by due date, Members by name, statement runs newest first); "Reset sort" only when the sort is not the default; the sort is in the URL and remembered per table per browser | Done |
+| 5 | Phone width: stacked lists (Members, Visitors, Households, Follow-up) show a "Sort by" select | Done |
+| 6 | Paged lists sort on the server: the audit log (whitelisted columns; offset paging while sorted). Printing visit sheets follows the order on screen | Done |
+
+Not sortable, on purpose: the Church book summary on Reports (rows of totals with no column headers), the CSV import's column mapping (a form, in the file's column order) and its preview counts (four fixed rows), and the audit log's Details column.
+
+Tests: `tests/unit/sort.test.ts` (last-name order, dates with blanks last both ways, money, status order, natural numbers, accents, stable ties), `tests/integration/audit-sort.test.ts` (the paged audit log sorts on the server, whitelisted columns only, by offset), and `tests/e2e/sortable-tables.spec.ts` (Members, Follow-up, Offerings and Statements: a header clicked twice, order and aria-sort, kept on reload and remembered, Reset, "Due, sorted ascending", and the Sort by select at 400px).
+

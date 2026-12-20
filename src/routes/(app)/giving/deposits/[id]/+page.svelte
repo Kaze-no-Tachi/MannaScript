@@ -1,4 +1,7 @@
 <script lang="ts">
+	import SortTh from '#lib/components/SortTh.svelte';
+	import SortBar from '#lib/components/SortBar.svelte';
+	import { TableSort } from '#lib/tableSort.svelte';
 	import { goto, invalidateAll } from '$app/navigation';
 	import Section from '#lib/components/Section.svelte';
 	import Modal from '#lib/components/Modal.svelte';
@@ -6,6 +9,15 @@
 	import { call } from '#lib/api';
 	import { fmtDate, fmtMoney, todayIso } from '#lib/format';
 	let { data } = $props();
+	const sort = new TableSort<(typeof data.items)[number]>(
+		'deposit-items',
+		{
+			date: { label: 'Date', type: 'date', get: (x) => x.date },
+			what: { label: 'What', type: 'text', get: (x) => x.label },
+			cash: { label: 'Cash', type: 'number', get: (x) => x.cashCents },
+			checks: { label: 'Checks', type: 'number', get: (x) => checksOf(x) }
+		}
+	);
 	let d = $derived(data.deposit);
 	let error = $state('');
 	let marking = $state(false);
@@ -70,10 +82,11 @@
 {/if}
 
 <Section title="In this deposit" subtitle={d.status === 'open' ? 'Move items in and out freely until it is marked deposited' : 'Locked'} icon="landmark" tint="nv">
+	<SortBar sort={sort} />
 	<table class="t">
-		<thead><tr><th scope="col">Date</th><th scope="col">What</th><th scope="col" class="num">Cash</th><th scope="col" class="num">Checks</th>{#if data.can.build}<th scope="col"><span class="sr-only">Actions</span></th>{/if}</tr></thead>
+		<thead><tr><SortTh sort={sort} key="date">Date</SortTh><SortTh sort={sort} key="what">What</SortTh><SortTh sort={sort} key="cash" class="num">Cash</SortTh><SortTh sort={sort} key="checks" class="num">Checks</SortTh>{#if data.can.build}<th scope="col"><span class="sr-only">Actions</span></th>{/if}</tr></thead>
 		<tbody>
-			{#each data.items as i (key(i))}
+			{#each sort.rows(data.items) as i (key(i))}
 				<tr><td>{fmtDate(i.date)}</td><td>{i.label}{#if i.checks.length}<div class="sub">Checks {i.checks.map((c) => `${c.checkNumber ?? '?'} ${fmtMoney(c.amountCents)}`).join(', ')}</div>{/if}</td><td class="num">{fmtMoney(i.cashCents)}</td><td class="num">{fmtMoney(checksOf(i))}</td>{#if data.can.build}<td><button class="linkbtn small" type="button" onclick={() => move(i, 'remove')}>Take out</button></td>{/if}</tr>
 			{:else}<tr><td colspan="5" class="muted">Nothing in this deposit yet.</td></tr>{/each}
 		</tbody>
@@ -84,9 +97,9 @@
 	<Section title="Counted, not yet deposited" subtitle="Tick what is going to the bank" icon="clock" tint="gd">
 		{#snippet actions()}{#if data.candidates.length}<button class="btn small" type="button" onclick={addAll}><Icon name="plus" size={18} />Add all</button>{/if}{/snippet}
 		<table class="t">
-			<thead><tr><th scope="col">Date</th><th scope="col">What</th><th scope="col" class="num">Cash</th><th scope="col" class="num">Checks</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+			<thead><tr><SortTh sort={sort} key="date">Date</SortTh><SortTh sort={sort} key="what">What</SortTh><SortTh sort={sort} key="cash" class="num">Cash</SortTh><SortTh sort={sort} key="checks" class="num">Checks</SortTh><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
 			<tbody>
-				{#each data.candidates as i (key(i))}
+				{#each sort.rows(data.candidates) as i (key(i))}
 					<tr><td>{fmtDate(i.date)}</td><td>{i.label}</td><td class="num">{fmtMoney(i.cashCents)}</td><td class="num">{fmtMoney(checksOf(i))}</td><td><button class="linkbtn small" type="button" onclick={() => move(i, 'add')}>Add</button></td></tr>
 				{:else}<tr><td colspan="5" class="muted">Nothing else is waiting.</td></tr>{/each}
 			</tbody>

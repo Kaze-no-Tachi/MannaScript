@@ -17,7 +17,22 @@
 	import AssigneePicker from '#lib/components/AssigneePicker.svelte';
 	import RowMenu from '#lib/components/RowMenu.svelte';
 	import { parseTagParam } from '#lib/tags';
+	import SortTh from '#lib/components/SortTh.svelte';
+	import SortBar from '#lib/components/SortBar.svelte';
+	import { TableSort } from '#lib/tableSort.svelte';
 	let { data } = $props();
+	type Row = (typeof data.people)[number];
+	/** The default order is the server's: needs follow-up first, then the newest first visit. */
+	const sort = new TableSort<Row>('visitors', {
+		name: { label: 'Name', type: 'name', get: (p) => [p.lastName, p.preferredName ?? p.firstName] },
+		status: { label: 'Status', type: 'status', get: (p) => p.status },
+		first: { label: 'First visit', type: 'date', get: (p) => p.firstVisitDate },
+		visits: { label: 'Visits', type: 'number', get: (p) => p.timesVisited },
+		contact: { label: 'Last contact', type: 'date', get: (p) => p.lastContactDate },
+		assigned: { label: 'Assigned to', type: 'text', get: (p) => p.assignedToName },
+		next: { label: 'Next step (by due date)', type: 'date', get: (p) => p.nextStepDue }
+	});
+	let rows = $derived(sort.rows(data.people));
 	let q = $state(untrack(() => data.params.q ?? ''));
 	// Back, Forward or Clear all change the search in the address: show it, unless someone is typing in the box.
 	$effect.pre(() => {
@@ -89,7 +104,7 @@
 <div class="spread page-head">
 	<div><h1>Visitors</h1><p>Visitors, prospects and attenders. Those who need follow-up come first, then the newest first visit.</p></div>
 	<div class="row">
-		{#if data.people.length}<PrintVisitSheets people={selected.length ? selected : data.people.map((x) => x.id)} label={selected.length ? `Print visit sheets (${selected.length})` : 'Print visit sheets'} />{/if}
+		{#if data.people.length}<PrintVisitSheets people={rows.map((x) => x.id).filter((id) => !selected.length || selected.includes(id))} label={selected.length ? `Print visit sheets (${selected.length})` : 'Print visit sheets'} />{/if}
 		{#if data.canVisit}<a class="btn" href="/visitors/sheet">Visitation sheet</a><a class="btn" href="/visits/new?back=/visitors">Record a visit</a>{/if}
 		{#if data.canEdit}<a class="btn primary" href="/members/new?joining=visitor">Add a visitor</a>{/if}
 	</div>
@@ -122,23 +137,24 @@
 		<button type="button" class="linkbtn small" onclick={() => { q = ''; goto('/visitors', { replace: true }); }}>Clear all</button>
 	</div>
 {/if}
+<SortBar {sort} stacked />
 <div class="table-wrap">
 	<table class="t t-stack" style="min-width: 1100px">
 		<thead>
 			<tr>
 				{#if data.canEdit && data.canTag}<th scope="col" style="width: 2.5rem"><input type="checkbox" aria-label="Select all" checked={selected.length > 0 && selected.length === data.people.length} onchange={(e) => (selected = (e.target as HTMLInputElement).checked ? data.people.map((x) => x.id) : [])} /></th>{/if}
-				<th scope="col">Name</th>
-				<th scope="col">Status</th>
-				<th scope="col">First visit</th>
-				<th scope="col" class="num">Visits</th>
-				<th scope="col">Last contact</th>
-				<th scope="col">Assigned to</th>
-				<th scope="col">Next step</th>
+				<SortTh {sort} key="name">Name</SortTh>
+				<SortTh {sort} key="status">Status</SortTh>
+				<SortTh {sort} key="first">First visit</SortTh>
+				<SortTh {sort} key="visits" class="num">Visits</SortTh>
+				<SortTh {sort} key="contact">Last contact</SortTh>
+				<SortTh {sort} key="assigned">Assigned to</SortTh>
+				<SortTh {sort} key="next">Next step</SortTh>
 				<th scope="col"><span class="sr-only">Actions</span></th>
 			</tr>
 		</thead>
 		<tbody>
-			{#each data.people as p (p.id)}
+			{#each rows as p (p.id)}
 				<tr>
 					{#if data.canEdit && data.canTag}<td class="c-check"><input type="checkbox" aria-label="Select {p.preferredName ?? p.firstName} {p.lastName}" bind:group={selected} value={p.id} /></td>{/if}
 					<th scope="row" class="c-name">

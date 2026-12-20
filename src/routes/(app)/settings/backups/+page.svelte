@@ -1,10 +1,23 @@
 <script lang="ts">
+	import SortTh from '#lib/components/SortTh.svelte';
+	import SortBar from '#lib/components/SortBar.svelte';
+	import { TableSort } from '#lib/tableSort.svelte';
 	import Section from '#lib/components/Section.svelte';
 	import { goto, invalidateAll } from '$app/navigation';
 	import Modal from '#lib/components/Modal.svelte';
 	import { fmtDateTime } from '#lib/format';
 	import { call } from '#lib/api';
 	let { data } = $props();
+	const sort = new TableSort<(typeof data.backups)[number]>(
+		'backups',
+		{
+			name: { label: 'Backup', type: 'text', get: (x) => x.name },
+			made: { label: 'Made', type: 'date', get: (x) => x.createdAt },
+			kind: { label: 'Kind', type: 'text', get: (x) => x.kind },
+			db: { label: 'Database', type: 'number', get: (x) => x.databaseBytes },
+			photos: { label: 'Photos', type: 'number', get: (x) => x.photosBytes }
+		}
+	);
 	let busy = $state(false);
 	let error = $state('');
 	let msg = $state('');
@@ -63,11 +76,12 @@
 {#if msg}<p class="alert ok" role="status">{msg}</p>{/if}
 {#if error && !restoring}<p class="alert error" role="alert">{error}</p>{/if}
 <div><button class="btn primary" type="button" onclick={backup} disabled={busy}>{busy ? 'Working…' : 'Back up now'}</button></div>
+<SortBar sort={sort} />
 <div class="table-wrap">
 	<table class="t">
-		<thead><tr><th scope="col">Backup</th><th scope="col">Made</th><th scope="col">Kind</th><th scope="col" class="num">Database</th><th scope="col" class="num">Photos</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+		<thead><tr><SortTh sort={sort} key="name">Backup</SortTh><SortTh sort={sort} key="made">Made</SortTh><SortTh sort={sort} key="kind">Kind</SortTh><SortTh sort={sort} key="db" class="num">Database</SortTh><SortTh sort={sort} key="photos" class="num">Photos</SortTh><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
 		<tbody>
-			{#each data.backups as b (b.name)}
+			{#each sort.rows(data.backups) as b (b.name)}
 				<tr><th scope="row" class="small">{b.name}</th><td>{fmtDateTime(b.createdAt)}</td><td>{b.kind}</td><td class="num">{mb(b.databaseBytes)}</td><td class="num">{mb(b.photosBytes)}</td><td><button class="linkbtn" type="button" onclick={() => { restoring = b.name; typed = ''; error = ''; }}>Restore</button></td></tr>
 			{:else}<tr><td colspan="6" class="muted">No backups yet. The first runs tonight, or press “Back up now”.</td></tr>{/each}
 		</tbody>

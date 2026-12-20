@@ -1,8 +1,20 @@
 <script lang="ts">
+	import SortTh from '#lib/components/SortTh.svelte';
+	import SortBar from '#lib/components/SortBar.svelte';
+	import { TableSort } from '#lib/tableSort.svelte';
 	import Section from '#lib/components/Section.svelte';
 	import { invalidateAll } from '$app/navigation';
 	import { call } from '#lib/api';
 	let { data } = $props();
+	const sort = new TableSort<(typeof data.fields)[number]>(
+		'custom-fields',
+		{
+			label: { label: 'Field', type: 'text', get: (x) => x.label },
+			kind: { label: 'Kind', type: 'text', get: (x) => x.type === 'boolean' ? 'Yes or no' : x.type },
+			choices: { label: 'Choices', type: 'text', get: (x) => x.choices.join(', ') },
+			status: { label: 'Status', type: 'text', get: (x) => x.active ? 'In use' : 'Retired' }
+		}
+	);
 	let type = $state('text');
 	let error = $state('');
 	async function add(e: SubmitEvent) {
@@ -34,11 +46,12 @@
 		<div class="row"><button class="btn primary" type="submit">Add field</button></div>
 	</form>
 </Section>
+<SortBar sort={sort} />
 <div class="table-wrap">
 	<table class="t">
-		<thead><tr><th scope="col">Field</th><th scope="col">Kind</th><th scope="col">Choices</th><th scope="col">Status</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+		<thead><tr><SortTh sort={sort} key="label">Field</SortTh><SortTh sort={sort} key="kind">Kind</SortTh><SortTh sort={sort} key="choices">Choices</SortTh><SortTh sort={sort} key="status">Status</SortTh><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
 		<tbody>
-			{#each data.fields as f (f.id)}
+			{#each sort.rows(data.fields) as f (f.id)}
 				<tr><th scope="row">{f.label}</th><td>{f.type === 'boolean' ? 'Yes or no' : f.type}</td><td>{f.choices.join(', ')}</td><td>{f.active ? 'In use' : 'Retired'}</td><td>{#if f.active}<button class="linkbtn" type="button" onclick={() => retire(f.id)}>Retire</button>{/if}</td></tr>
 			{:else}<tr><td colspan="5" class="muted">No custom fields yet.</td></tr>{/each}
 		</tbody>

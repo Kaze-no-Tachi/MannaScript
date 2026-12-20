@@ -1,9 +1,24 @@
 <script lang="ts">
+	import SortTh from '#lib/components/SortTh.svelte';
+	import SortBar from '#lib/components/SortBar.svelte';
+	import { TableSort } from '#lib/tableSort.svelte';
 	import Section from '#lib/components/Section.svelte';
 	import { goto, invalidateAll } from '$app/navigation';
 	import { fmtDate, fmtDateTime, fmtMoney } from '#lib/format';
 	import { call } from '#lib/api';
 	let { data } = $props();
+	const sort = new TableSort<(typeof data.runs)[number]>(
+		'statement-runs',
+		{
+			run: { label: 'Run', type: 'date', get: (x) => x.createdAt },
+			period: { label: 'Period', type: 'date', get: (x) => x.periodStart },
+			by: { label: 'By', type: 'name', get: (x) => x.createdByName },
+			count: { label: 'Statements', type: 'number', get: (x) => x.statementCount },
+			emailed: { label: 'Emailed', type: 'number', get: (x) => x.emailed },
+			total: { label: 'Total', type: 'number', get: (x) => x.totalCents }
+		},
+		{ defaultKey: 'run', defaultDir: 'desc' }
+	);
 	/** Enough rows for the wording already there (about 70 characters a line), so none of it hides behind a scroll bar. */
 	const rowsFor = (t: string | null | undefined) => Math.max(3, (t ?? '').split('\n').reduce((n, l) => n + Math.max(1, Math.ceil(l.length / 70)), 0) + 1);
 	let o = $derived(data.overview);
@@ -78,11 +93,12 @@
 {/if}
 
 <h2 style="margin: 4px 0 0">Statement runs</h2>
+<SortBar sort={sort} />
 <div class="table-wrap">
 	<table class="t">
-		<thead><tr><th scope="col">Run</th><th scope="col">Period</th><th scope="col">By</th><th scope="col" class="num">Statements</th><th scope="col" class="num">Emailed</th><th scope="col" class="num">Total</th><th scope="col"><span class="sr-only">Print</span></th></tr></thead>
+		<thead><tr><SortTh sort={sort} key="run">Run</SortTh><SortTh sort={sort} key="period">Period</SortTh><SortTh sort={sort} key="by">By</SortTh><SortTh sort={sort} key="count" class="num">Statements</SortTh><SortTh sort={sort} key="emailed" class="num">Emailed</SortTh><SortTh sort={sort} key="total" class="num">Total</SortTh><th scope="col"><span class="sr-only">Print</span></th></tr></thead>
 		<tbody>
-			{#each data.runs as r (r.id)}
+			{#each sort.rows(data.runs) as r (r.id)}
 				<tr>
 					<th scope="row"><a href="/giving/statements/{r.id}" style="text-decoration: none">{fmtDateTime(r.createdAt)}</a></th>
 					<td>{fmtDate(r.periodStart)} to {fmtDate(r.periodEnd)}</td>

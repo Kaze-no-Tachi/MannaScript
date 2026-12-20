@@ -1,8 +1,22 @@
 <script lang="ts">
+	import SortTh from '#lib/components/SortTh.svelte';
+	import SortBar from '#lib/components/SortBar.svelte';
+	import { TableSort } from '#lib/tableSort.svelte';
 	import { goto } from '$app/navigation';
 	import { fmtMoney } from '#lib/format';
 	let { data } = $props();
 	let r = $derived(data.report);
+	const sort = new TableSort<(typeof data.report.rows)[number]>(
+		'faith-promise',
+		{
+			envelope: { label: 'Envelope', type: 'text', get: (x) => x.envelope },
+			name: { label: 'Giving unit', type: 'text', get: (x) => x.name },
+			promised: { label: 'Promised', type: 'number', get: (x) => x.promisedCents },
+			given: { label: 'Given', type: 'number', get: (x) => x.givenCents },
+			remaining: { label: 'Remaining', type: 'number', get: (x) => x.remainingCents },
+			progress: { label: 'Progress', type: 'number', get: (x) => x.percent }
+		}
+	);
 	const thisYear = new Date().getFullYear();
 	let years = $derived([...new Set([thisYear + 1, thisYear, thisYear - 1, thisYear - 2, r.year])].sort((a, b) => b - a));
 	let pct = $derived(r.promisedCents ? Math.round((r.givenCents / r.promisedCents) * 100) : 0);
@@ -29,11 +43,12 @@
 		</div>
 		<div class="stat"><div class="lbl">Given without a promise</div><div class="v">{fmtMoney(r.givenWithoutPromiseCents)}</div><div class="small muted">{r.unitsWithoutPromise} {r.unitsWithoutPromise === 1 ? 'giving unit' : 'giving units'}</div></div>
 	</div>
+	<SortBar sort={sort} />
 	<div class="table-wrap">
 		<table class="t">
-			<thead><tr><th scope="col">Envelope</th><th scope="col">Giving unit</th><th scope="col" class="num">Promised</th><th scope="col" class="num">Given</th><th scope="col" class="num">Remaining</th><th scope="col">Progress</th></tr></thead>
+			<thead><tr><SortTh sort={sort} key="envelope">Envelope</SortTh><SortTh sort={sort} key="name">Giving unit</SortTh><SortTh sort={sort} key="promised" class="num">Promised</SortTh><SortTh sort={sort} key="given" class="num">Given</SortTh><SortTh sort={sort} key="remaining" class="num">Remaining</SortTh><SortTh sort={sort} key="progress">Progress</SortTh></tr></thead>
 			<tbody>
-				{#each r.rows as row (row.givingUnitId)}
+				{#each sort.rows(r.rows) as row (row.givingUnitId)}
 					<tr>
 						<td>{row.envelope ?? ''}</td>
 						<th scope="row"><a href="/giving/{row.givingUnitId}?year={r.year}" style="text-decoration: none">{row.name}</a>{#if row.notes}<div class="sub">{row.notes}</div>{/if}</th>

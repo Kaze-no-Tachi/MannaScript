@@ -1,4 +1,7 @@
 <script lang="ts">
+	import SortTh from '#lib/components/SortTh.svelte';
+	import SortBar from '#lib/components/SortBar.svelte';
+	import { TableSort } from '#lib/tableSort.svelte';
 	import Section from '#lib/components/Section.svelte';
 	import { goto, invalidateAll } from '$app/navigation';
 	import { tick } from 'svelte';
@@ -7,6 +10,17 @@
 	import { call, fieldError, type ApiError } from '#lib/api';
 
 	let { data } = $props();
+	const sort = new TableSort<(typeof data.entries)[number]>(
+		'offering-entries',
+		{
+			envelope: { label: 'Envelope', type: 'text', get: (x) => x.envelopeNumber },
+			name: { label: 'Name', type: 'text', get: (x) => x.name ?? 'Loose or unidentified' },
+			gifts: { label: 'Gifts', type: 'text', get: (x) => x.gifts.map((g) => g.fundName).join(', ') },
+			method: { label: 'Method', type: 'text', get: (x) => x.method },
+			check: { label: 'Check no.', type: 'text', get: (x) => x.checkNumber },
+			amount: { label: 'Amount', type: 'number', get: (x) => x.totalCents }
+		}
+	);
 	let b = $derived(data.batch);
 	let canOpenUnits = $derived((data.me.perms as string[]).includes('giving.view'));
 	let s = $derived(data.summary);
@@ -219,11 +233,12 @@
 	</Section>
 {/if}
 
+<SortBar sort={sort} />
 <div class="table-wrap">
 	<table class="t">
-		<thead><tr><th scope="col">Envelope</th><th scope="col">Name</th><th scope="col">Gifts</th><th scope="col">Method</th><th scope="col">Check no.</th><th scope="col" class="num">Amount</th>{#if data.can.work}<th scope="col"><span class="sr-only">Actions</span></th>{/if}</tr></thead>
+		<thead><tr><SortTh sort={sort} key="envelope">Envelope</SortTh><SortTh sort={sort} key="name">Name</SortTh><SortTh sort={sort} key="gifts">Gifts</SortTh><SortTh sort={sort} key="method">Method</SortTh><SortTh sort={sort} key="check">Check no.</SortTh><SortTh sort={sort} key="amount" class="num">Amount</SortTh>{#if data.can.work}<th scope="col"><span class="sr-only">Actions</span></th>{/if}</tr></thead>
 		<tbody>
-			{#each data.entries as e (e.entryId)}
+			{#each sort.rows(data.entries) as e (e.entryId)}
 				<tr>
 					<td>{e.envelopeNumber ?? ''}</td>
 					<td>{#if e.name && e.givingUnitId && canOpenUnits}<a href="/giving/{e.givingUnitId}">{e.name}</a>{:else}{e.name ?? 'Loose or unidentified'}{/if}</td>

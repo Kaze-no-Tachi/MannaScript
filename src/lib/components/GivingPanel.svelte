@@ -1,4 +1,7 @@
 <script lang="ts">
+	import SortTh from '#lib/components/SortTh.svelte';
+	import SortBar from '#lib/components/SortBar.svelte';
+	import { TableSort } from '#lib/tableSort.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	/**
 	 * The Giving panel on member and household pages. The server sends it only to giving.view holders;
@@ -36,6 +39,16 @@
 	let open = $state<'' | 'gift' | 'noncash' | 'envelope' | 'promise' | 'statement' | 'setup'>('');
 	const refresh = () => invalidateAll();
 	const METHOD: Record<string, string> = { cash: 'Cash', check: 'Check', other: 'Other', noncash: 'Noncash' };
+	const sort = new TableSort<NonNullable<Panel['giving']>['recent'][number]>(
+		'giving-panel',
+		{
+			date: { label: 'Date', type: 'date', get: (x) => x.giftDate },
+			fund: { label: 'Fund', type: 'text', get: (x) => x.fund },
+			method: { label: 'Method', type: 'text', get: (x) => METHOD[x.method] ?? x.method },
+			amount: { label: 'Amount', type: 'number', get: (x) => x.amountCents }
+		},
+		{ defaultKey: 'date', defaultDir: 'desc', param: 'gifts' }
+	);
 </script>
 
 <Section title="Giving" subtitle={g ? `${g.unit.name}${g.envelopeNumber ? `, envelope ${g.envelopeNumber}` : ''}` : 'Not set up'} icon="coins" tint="nv" data-panel="giving">
@@ -55,9 +68,10 @@
 			</div>
 		{/if}
 		{#if g.recent.length}
+			<SortBar sort={sort} />
 			<table class="t compact" aria-label="Last five gifts">
-				<thead><tr><th scope="col">Date</th><th scope="col">Fund</th><th scope="col">Method</th><th scope="col" class="num">Amount</th></tr></thead>
-				<tbody>{#each g.recent as r (r.id)}<tr><td>{fmtDate(r.giftDate)}</td><td>{r.fund}{#if r.noncashDescription}<div class="sub">{r.noncashDescription}</div>{/if}</td><td>{METHOD[r.method] ?? r.method}{r.checkNumber ? ` ${r.checkNumber}` : ''}{r.offering === 'Direct' ? ' · Direct' : ''}</td><td class="num">{r.method === 'noncash' ? 'No value' : fmtMoney(r.amountCents)}</td></tr>{/each}</tbody>
+				<thead><tr><SortTh sort={sort} key="date">Date</SortTh><SortTh sort={sort} key="fund">Fund</SortTh><SortTh sort={sort} key="method">Method</SortTh><SortTh sort={sort} key="amount" class="num">Amount</SortTh></tr></thead>
+				<tbody>{#each sort.rows(g.recent) as r (r.id)}<tr><td>{fmtDate(r.giftDate)}</td><td>{r.fund}{#if r.noncashDescription}<div class="sub">{r.noncashDescription}</div>{/if}</td><td>{METHOD[r.method] ?? r.method}{r.checkNumber ? ` ${r.checkNumber}` : ''}{r.offering === 'Direct' ? ' · Direct' : ''}</td><td class="num">{r.method === 'noncash' ? 'No value' : fmtMoney(r.amountCents)}</td></tr>{/each}</tbody>
 			</table>
 		{/if}
 		<p class="small" style="margin: 8px 0 0"><a href="/giving/{g.unit.id}">Full giving history</a></p>

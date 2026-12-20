@@ -1,4 +1,7 @@
 <script lang="ts">
+	import SortTh from '#lib/components/SortTh.svelte';
+	import SortBar from '#lib/components/SortBar.svelte';
+	import { TableSort } from '#lib/tableSort.svelte';
 	import { untrack, onDestroy } from 'svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import { goto } from '$app/navigation';
@@ -10,6 +13,17 @@
 	import { fmtMoney } from '#lib/format';
 	import { call } from '#lib/api';
 	let { data } = $props();
+	const sort = new TableSort<(typeof data.units)[number]>(
+		'giving-units',
+		{
+			envelope: { label: 'Envelope', type: 'text', get: (x) => x.envelopeNumber },
+			name: { label: 'Giving unit', type: 'text', get: (x) => x.name },
+			kind: { label: 'Kind', type: 'text', get: (x) => x.kind === 'household' ? 'Household' : 'Individual' },
+			gifts: { label: 'Gifts', type: 'number', get: (x) => x.gifts },
+			total: { label: 'Total', type: 'number', get: (x) => x.yearTotalCents }
+		},
+		{ defaultKey: 'envelope' }
+	);
 	/** Kind is shown only when the list mixes households and individuals. */
 	let showKind = $derived(new Set(data.units.map((u) => u.kind)).size > 1);
 	/** Searches as you type (after a short pause); Enter searches at once. */
@@ -74,11 +88,12 @@
 	<label for="gy" class="sr-only">Year</label>
 	<select id="gy" style="max-width: 120px" value={String(data.year)} onchange={(e) => goto(`/giving?year=${(e.target as HTMLSelectElement).value}`)}>{#each years as y}<option value={String(y)}>{y}</option>{/each}</select>
 </form>
+<SortBar sort={sort} />
 <div class="table-wrap">
 	<table class="t">
-		<thead><tr><th scope="col">Envelope</th><th scope="col">Giving unit</th>{#if showKind}<th scope="col">Kind</th>{/if}<th scope="col" class="num">Gifts in {data.year}</th><th scope="col" class="num">Total {data.year}</th></tr></thead>
+		<thead><tr><SortTh sort={sort} key="envelope">Envelope</SortTh><SortTh sort={sort} key="name">Giving unit</SortTh>{#if showKind}<SortTh sort={sort} key="kind">Kind</SortTh>{/if}<SortTh sort={sort} key="gifts" class="num">Gifts in {data.year}</SortTh><SortTh sort={sort} key="total" class="num">Total {data.year}</SortTh></tr></thead>
 		<tbody>
-			{#each data.units as u (u.id)}
+			{#each sort.rows(data.units) as u (u.id)}
 				<tr>
 					<td>{#if u.envelopeNumber}<strong>#{u.envelopeNumber}</strong>{/if}</td>
 					<th scope="row"><a href="/giving/{u.id}?year={data.year}" style="text-decoration: none">{u.name}</a>{#if !u.active} <span class="chip neutral">Inactive</span>{/if}</th>

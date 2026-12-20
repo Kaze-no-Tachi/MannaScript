@@ -6,9 +6,26 @@
 	import { call } from '#lib/api';
 	import { invalidateAll } from '$app/navigation';
 	import AssigneePicker from '#lib/components/AssigneePicker.svelte';
+	import SortTh from '#lib/components/SortTh.svelte';
+	import SortBar from '#lib/components/SortBar.svelte';
+	import { TableSort } from '#lib/tableSort.svelte';
 	let { data } = $props();
-	/** Everyone on the page once, for the one Print visit sheets button. */
-	let everyone = $derived([...new Set([...(data.mine ?? []), ...data.overdue, ...data.stale, ...data.saved].map((p) => p.id))]);
+	type Row = (typeof data.overdue)[number];
+	const name = (p: Row) => `${p.preferredName ?? p.firstName} ${p.lastName}`;
+	/** One sort for every section (they are the same shape); the default is by due date, as before. */
+	const sort = new TableSort<Row>(
+		'follow-up',
+		{
+			name: { label: 'Name', type: 'name', get: (p) => [p.lastName, p.preferredName ?? p.firstName] },
+			step: { label: 'Next step', type: 'text', get: (p) => p.nextStep },
+			due: { label: 'Due', type: 'date', get: (p) => p.nextStepDue },
+			assigned: { label: 'Assigned to', type: 'text', get: (p) => p.assignedToName },
+			contact: { label: 'Last contact', type: 'date', get: (p) => p.lastContactDate }
+		},
+		{ defaultKey: 'due' }
+	);
+	/** Everyone on the page once, in the order shown, for the one Print visit sheets button. */
+	let everyone = $derived([...new Set([...sort.rows(data.mine ?? []), ...sort.rows(data.overdue), ...sort.rows(data.stale), ...sort.rows(data.saved)].map((p) => p.id))]);
 	/** The row whose Assign picker is open, in place. */
 	let assigning = $state<string | null>(null);
 	let assignTo = $state('');
@@ -23,8 +40,6 @@
 			error = (e as Error).message;
 		}
 	}
-	type Row = (typeof data.overdue)[number];
-	const name = (p: Row) => `${p.preferredName ?? p.firstName} ${p.lastName}`;
 </script>
 
 <svelte:head><title>Visits and follow-up · MannaScript</title></svelte:head>
@@ -37,13 +52,14 @@
 </div>
 
 {#if error}<p class="alert error" role="alert">{error}</p>{/if}
+<SortBar {sort} stacked />
 {#snippet list(rows: Row[], empty: string)}
 	{#if rows.length}
 		<div class="table-wrap">
 			<table class="t t-stack">
-				<thead><tr><th scope="col">Name</th><th scope="col">Next step</th><th scope="col">Due</th><th scope="col">Assigned to</th><th scope="col">Last contact</th>{#if data.canVisit}<th scope="col"><span class="sr-only">Actions</span></th>{/if}</tr></thead>
+				<thead><tr><SortTh {sort} key="name">Name</SortTh><SortTh {sort} key="step">Next step</SortTh><SortTh {sort} key="due">Due</SortTh><SortTh {sort} key="assigned">Assigned to</SortTh><SortTh {sort} key="contact">Last contact</SortTh>{#if data.canVisit}<th scope="col"><span class="sr-only">Actions</span></th>{/if}</tr></thead>
 				<tbody>
-					{#each rows as p (p.id)}
+					{#each sort.rows(rows) as p (p.id)}
 						<tr>
 							<th scope="row" class="c-name"><a href="/members/{p.id}" style="text-decoration: none">{name(p)}</a>{#if p.phone}<div class="sub">{p.phone}</div>{/if}</th>
 							<td class="c-house">{p.nextStep ?? ''}</td>

@@ -11,6 +11,9 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	let list: { id: string; name: string } | null = null;
 	let filters: Record<string, unknown> = { ...params };
 	delete filters.list;
+	// ?sort=&dir= are the table's sort, done in the browser (the list is not paged): not a server filter.
+	delete filters.sort;
+	delete filters.dir;
 	if (params.list && can(a, 'people.view')) {
 		const saved = await getSavedList(a, params.list);
 		list = { id: saved.id, name: saved.name };

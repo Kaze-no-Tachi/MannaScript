@@ -130,9 +130,17 @@ export type AuditRow = typeof schema.auditLog.$inferSelect;
  * - Without it: only the history of one record (entity and entityId both given) of a type the actor can already open.
  *   IP addresses are left out.
  */
+/** Columns the audit table can be sorted by on the server. Never interpolated from the request. */
+const AUDIT_SORT: Record<string, SQL> = {
+	when: sql`${schema.auditLog.at}`,
+	who: sql`lower(${schema.auditLog.userName})`,
+	what: sql`${schema.auditLog.action}`,
+	record: sql`${schema.auditLog.entity}`
+};
+
 export async function listAudit(
 	actor: Actor | null,
-	opts: { entity?: string; entityId?: string; before?: number; limit?: number } = {}
+	opts: { entity?: string; entityId?: string; before?: number; limit?: number; sort?: string | null; dir?: string | null; offset?: number } = {}
 ): Promise<AuditRow[]> {
 	const a = requireAny(actor);
 	const full = can(a, 'audit.view');
@@ -147,11 +155,15 @@ export async function listAudit(
 	if (opts.entity) where.push(eq(schema.auditLog.entity, opts.entity));
 	if (opts.entityId) where.push(eq(schema.auditLog.entityId, opts.entityId));
 	if (opts.before) where.push(lt(schema.auditLog.id, opts.before));
+	// The table's sort (Settings › Audit log is paged, so it sorts here): whitelisted columns only.
+	const col = opts.sort && Object.hasOwn(AUDIT_SORT, opts.sort) ? AUDIT_SORT[opts.sort] : undefined;
+	const order = col ? [opts.dir === 'desc' ? sql`${col} desc nulls last` : sql`${col} asc nulls last`, desc(schema.auditLog.id)] : [desc(schema.auditLog.id)];
 	const rows = await db
 		.select()
 		.from(schema.auditLog)
 		.where(where.length ? and(...where) : sql`true`)
-		.orderBy(desc(schema.auditLog.id))
-		.limit(Math.min(opts.limit ?? 100, 500));
+		.orderBy(...order)
+		.limit(Math.min(opts.limit ?? 100, 500))
+		.offset(col ? Math.max(0, Math.floor(opts.offset ?? 0)) : 0);
 	return full ? rows : rows.map((r) => ({ ...r, ip: null }));
 }

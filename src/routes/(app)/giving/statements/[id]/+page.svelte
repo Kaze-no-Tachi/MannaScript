@@ -1,10 +1,24 @@
 <script lang="ts">
+	import SortTh from '#lib/components/SortTh.svelte';
+	import SortBar from '#lib/components/SortBar.svelte';
+	import { TableSort } from '#lib/tableSort.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import { invalidateAll } from '$app/navigation';
 	import { onDestroy } from 'svelte';
 	import { fmtDate, fmtDateTime, fmtMoney } from '#lib/format';
 	import { call } from '#lib/api';
 	let { data } = $props();
+	const sort = new TableSort<(typeof data.statements)[number]>(
+		'statements',
+		{
+			name: { label: 'Giving unit', type: 'text', get: (x) => x.name },
+			email: { label: 'Email', type: 'text', get: (x) => x.email },
+			total: { label: 'Contributed', type: 'number', get: (x) => x.totalCents },
+			deductible: { label: 'Deductible', type: 'number', get: (x) => x.deductibleCents },
+			notes: { label: 'Notes', type: 'text', get: (x) => [x.noncash ? `${x.noncash} noncash` : '', x.benefits ? `${x.benefits} bought something` : ''].filter(Boolean).join(', ') }
+		},
+		{ defaultKey: 'name' }
+	);
 	let r = $derived(data.run);
 	let error = $state('');
 	let note = $state('');
@@ -45,11 +59,12 @@
 {#if data.canEmail && !data.mailConfigured}<p class="alert warn">Email is not set up, so these can only be printed. An administrator sets it up in Administration → Settings → Email.</p>{/if}
 <p class="small muted">{r.emailed} emailed{r.failed ? `, ${r.failed} not accepted` : ''}{noEmail ? `, ${noEmail} with no email address (print and mail these)` : ''}.</p>
 
+<SortBar sort={sort} />
 <div class="table-wrap">
 	<table class="t">
-		<thead><tr><th scope="col">Giving unit</th><th scope="col">Email</th><th scope="col" class="num">Contributed</th><th scope="col" class="num">Deductible</th><th scope="col">Notes</th><th scope="col"><span class="sr-only">Statement</span></th></tr></thead>
+		<thead><tr><SortTh sort={sort} key="name">Giving unit</SortTh><SortTh sort={sort} key="email">Email</SortTh><SortTh sort={sort} key="total" class="num">Contributed</SortTh><SortTh sort={sort} key="deductible" class="num">Deductible</SortTh><SortTh sort={sort} key="notes">Notes</SortTh><th scope="col"><span class="sr-only">Statement</span></th></tr></thead>
 		<tbody>
-			{#each data.statements as s (s.id)}
+			{#each sort.rows(data.statements) as s (s.id)}
 				<tr>
 					<th scope="row"><a href="/giving/{s.givingUnitId}?year={r.year}" style="text-decoration: none">{s.name}</a></th>
 					<td>{#if !s.email}<span class="muted">None, print</span>{:else if s.emailedAt}<span class="chip good">Sent</span> <span class="small muted">{s.email}</span>{:else if s.emailError}<span class="chip warn">Not sent</span> <span class="small">{s.emailError}</span>{:else}<span class="small">{s.email}</span>{/if}</td>

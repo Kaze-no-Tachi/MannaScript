@@ -10,6 +10,9 @@
 	import { fmtDate, householdShort, monthName } from '#lib/format';
 	import { call } from '#lib/api';
 	import TagBar from '#lib/components/TagBar.svelte';
+	import SortTh from '#lib/components/SortTh.svelte';
+	import SortBar from '#lib/components/SortBar.svelte';
+	import { TableSort } from '#lib/tableSort.svelte';
 	let selected = $state<string[]>([]);
 
 	let { data } = $props();
@@ -50,7 +53,7 @@
 		e.preventDefault();
 		saveError = '';
 		const name = String(new FormData(e.currentTarget as HTMLFormElement).get('name') ?? '');
-		const filters = Object.fromEntries(Object.entries(data.filters).filter(([k, v]) => v !== '' && v !== undefined && k !== 'limit'));
+		const filters = Object.fromEntries(Object.entries(data.filters).filter(([k, v]) => v !== '' && v !== undefined && k !== 'limit' && k !== 'sort' && k !== 'dir'));
 		try {
 			const row = await call('POST', '/api/v1/lists', { name, filters });
 			saveOpen = false;
@@ -60,6 +63,30 @@
 			saveError = (err as Error).message;
 		}
 	}
+	type Row = Record<string, any>;
+	const first = (p: Row) => p.preferredName ?? p.firstName;
+	const sort = new TableSort<Row>(
+		'members',
+		{
+			name: { label: 'Name', type: 'name', get: (p) => [p.lastName, first(p)] },
+			household: { label: 'Household', type: 'text', get: (p) => (p.householdName ? householdShort(p.householdName) : null) },
+			status: { label: 'Status', type: 'status', get: (p) => p.status ?? null },
+			received: { label: 'Received', type: 'date', get: (p) => p.receivedDate ?? null },
+			baptized: { label: 'Baptized', type: 'text', get: (p) => (p.baptized === 'yes' ? 'Yes' : p.baptized === 'yes_elsewhere' ? 'Yes (elsewhere)' : null) },
+			phone: { label: 'Phone', type: 'text', get: (p) => p.mobilePhone ?? p.homePhone ?? null }
+		},
+		{ defaultKey: 'name' }
+	);
+	const namesSort = new TableSort<Row>(
+		'members-names',
+		{
+			name: { label: 'Name', type: 'name', get: (p) => [p.lastName, first(p)] },
+			envelope: { label: 'Envelope', type: 'text', get: (p) => p.envelopeNumber ?? null }
+		},
+		{ defaultKey: 'name' }
+	);
+	let rows = $derived(sort.rows(data.people as Row[]));
+	let nameRows = $derived(namesSort.rows(data.people as Row[]));
 	function received(p: Record<string, any>) {
 		if ((p.status === 'former_member' || p.status === 'deceased') && p.dismissedDate) {
 			return { main: fmtDate(p.receivedDate, 'Not recorded'), sub: `${EVENT_SHORT[p.dismissedType ?? ''] ?? 'Dismissed'}, ${fmtDate(p.dismissedDate)}`, muted: !p.receivedDate };
@@ -89,11 +116,12 @@
 		<label for="search" class="sr-only">Search names</label>
 		<input id="search" type="search" placeholder="Search by name" bind:value={q} oninput={search} style="max-width: 420px" />
 	</div>
+	<SortBar sort={namesSort} />
 	<div class="table-wrap">
 		<table class="t">
-			<thead><tr><th scope="col">Name</th><th scope="col">Envelope</th></tr></thead>
+			<thead><tr><SortTh sort={namesSort} key="name">Name</SortTh><SortTh sort={namesSort} key="envelope">Envelope</SortTh></tr></thead>
 			<tbody>
-				{#each data.people as p (p.id)}
+				{#each nameRows as p (p.id)}
 					<tr><th scope="row">{p.preferredName ?? p.firstName} {p.lastName}</th><td>{'envelopeNumber' in p ? (p.envelopeNumber ?? '') : ''}</td></tr>
 				{/each}
 			</tbody>
@@ -145,21 +173,22 @@
 		</details>
 	{/if}
 
+	<SortBar {sort} stacked keys={['name', 'household', ...(showStatus ? ['status'] : []), 'received', ...(data.canSpiritual ? ['baptized'] : []), 'phone']} />
 	<div class="table-wrap">
 		<table class="t t-stack" style="min-width: 860px">
 			<thead>
 				<tr>
 {#if data.canEdit && data.scope === 'all'}<th scope="col" style="width: 2.5rem"><input type="checkbox" aria-label="Select all" checked={selected.length > 0 && selected.length === data.people.length} onchange={(e) => (selected = (e.target as HTMLInputElement).checked ? data.people.map((x) => x.id) : [])} /></th>{/if}
-					<th scope="col" style="width: 24%">Name</th>
-					<th scope="col" style="width: 16%">Household</th>
-					{#if showStatus}<th scope="col" style="width: 13%">Status</th>{/if}
-					<th scope="col" style="width: 22%">Received</th>
-					{#if data.canSpiritual}<th scope="col" style="width: 12%">Baptized</th>{/if}
-					<th scope="col" style="width: 13%">Phone</th>
+					<SortTh {sort} key="name" style="width: 24%">Name</SortTh>
+					<SortTh {sort} key="household" style="width: 16%">Household</SortTh>
+					{#if showStatus}<SortTh {sort} key="status" style="width: 13%">Status</SortTh>{/if}
+					<SortTh {sort} key="received" style="width: 22%">Received</SortTh>
+					{#if data.canSpiritual}<SortTh {sort} key="baptized" style="width: 12%">Baptized</SortTh>{/if}
+					<SortTh {sort} key="phone" style="width: 13%">Phone</SortTh>
 				</tr>
 			</thead>
 			<tbody>
-				{#each data.people as p (p.id)}
+				{#each rows as p (p.id)}
 					{@const r = received(p)}
 					<tr>
 						{#if data.canEdit && data.scope === 'all'}<td class="c-check"><input type="checkbox" aria-label="Select {p.preferredName ?? p.firstName} {p.lastName}" bind:group={selected} value={p.id} /></td>{/if}
