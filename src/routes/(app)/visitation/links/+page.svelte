@@ -96,6 +96,10 @@
 			<button class="btn primary" type="button" onclick={share}>Share</button>
 			<button class="btn" type="button" onclick={copy}>Copy link</button>
 			{#if made.canEmail}<button class="btn" type="button" onclick={email}>Email to {made.worker.email}</button>{/if}
+			<form method="POST" action="/api/v1/visit-sheets" target="_blank" style="display: contents">
+				<input type="hidden" name="linkId" value={made.id} /><input type="hidden" name="url" value={made.url} />
+				<button class="btn" type="submit" title="One stop per half sheet; each QR code opens this link">Print visit sheets</button>
+			</form>
 			<button class="btn" type="button" onclick={() => (made = null)}>Done</button>
 		</div>
 		{#if msg}<p class="alert info" role="status">{msg}</p>{/if}

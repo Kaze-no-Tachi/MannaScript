@@ -326,28 +326,36 @@ export async function brandingSamplePdf(actor: Actor | null) {
 	return pdf;
 }
 
-/** Visitor cards: front and back for each person, one per 4 x 6 card or four per letter sheet. */
-export async function visitorCardsPdf(actor: Actor | null, input: unknown, opts: RenderOpts = {}) {
-	const vc = await import('./visitorCards');
+/**
+ * Visit sheets: one stop per half-letter sheet, two to a letter page, one side only. The QR code opens
+ * the stop in My visits; printed with a new visit link (`link`), it opens that link instead.
+ */
+export async function visitSheetsPdf(actor: Actor | null, input: unknown, opts: RenderOpts = {}, link: { id: string; url: string; personIds: string[] } | null = null) {
+	const vs = await import('./visitSheets');
 	const a = requireAny(actor, 'people.view', 'visitation.log');
-	const q = vc.cardsQuerySchema.parse(input);
-	const people = await vc.cardPeople(a, q);
-	const cards = await vc.cardData(a, people);
-	const layout = await vc.cardLayoutFor(a, q.layout);
+	const people = link ? link.personIds : await vs.sheetPeople(a, vs.sheetsQuerySchema.parse(input));
+	if (!people.length) error(400, 'Choose at least one person.');
+	const stops = await vs.stopData(a, people);
 	const church = await getChurch();
 	const extra: Record<string, string> = {};
 	const list = [];
-	for (const [i, c] of cards.entries()) {
-		extra[`qr-${i}.svg`] = await vc.qrSvg(c.qr);
+	for (const [i, c] of stops.entries()) {
+		extra[`qr-${i}.svg`] = await vs.qrSvg(link ? link.url : c.qr);
 		list.push({
-			...c,
+			name: c.name,
+			address: c.address,
+			phones: c.phones,
+			reason: c.reason,
+			assignment: c.assignment,
+			spiritual: c.spiritual,
 			qrFile: `qr-${i}.svg`,
+			qrLabel: link ? 'Scan to open your visits' : 'Scan to record this visit',
 			firstVisitText: c.firstVisit ? longDate(c.firstVisit) : null,
-			lastVisit: c.lastVisit ? { ...c.lastVisit, dateText: longDate(c.lastVisit.date) } : null,
-			household: c.household.map((m) => (m.age !== null ? `${m.name} (${m.age})` : m.name))
+			lastVisit: c.lastVisit ? { date: c.lastVisit.date, workers: c.lastVisit.workers, outcomes: c.lastVisit.outcomes, dateText: longDate(c.lastVisit.date) } : null,
+			household: c.household.map((m) => (m.age !== null && m.age < 18 ? `${m.name.split(' ')[0]} (${m.age})` : m.name.split(' ')[0]))
 		});
 	}
-	const pdf = await renderTypst('visitor-cards.typ', { church, layout, checks: vc.BACK_CHECKS, cards: list }, {}, undefined, { ...opts, inline: extra });
-	if (!opts.pngPage) await vc.auditCardPrint(a, cards, layout);
-	return { pdf, fileName: cards.length === 1 ? `visitor-card-${cards[0].name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.pdf` : 'visitor-cards.pdf', count: cards.length };
+	const pdf = await renderTypst('visit-sheet.typ', { church, checks: vs.REPORT_CHECKS, sheets: list }, {}, undefined, { ...opts, inline: extra });
+	if (!opts.pngPage) await vs.auditSheetPrint(a, stops, link?.id ?? null);
+	return { pdf, fileName: stops.length === 1 ? `visit-sheet-${stops[0].name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.pdf` : 'visit-sheets.pdf', count: stops.length };
 }

@@ -6,7 +6,7 @@
 	import Modal from '$lib/components/Modal.svelte';
 	import RecordEvent from '$lib/components/RecordEvent.svelte';
 	import TagBar from '$lib/components/TagBar.svelte';
-	import PrintCards from '$lib/components/PrintCards.svelte';
+	import PrintVisitSheets from '$lib/components/PrintVisitSheets.svelte';
 	let selected = $state<string[]>([]);
 	let recording = $state<{ id: string; name: string } | null>(null);
 	import { fmtDate } from '$lib/format';
@@ -66,7 +66,7 @@
 <div class="spread page-head">
 	<div><h1>Visitors</h1><p>Visitors, prospects and attenders. Those who need follow-up come first, then the newest first visit.</p></div>
 	<div class="row">
-		{#if data.people.length}<PrintCards people={selected.length ? selected : data.people.map((x) => x.id)} label={selected.length ? `Print cards (${selected.length})` : 'Print cards'} />{/if}
+		{#if data.people.length}<PrintVisitSheets people={selected.length ? selected : data.people.map((x) => x.id)} label={selected.length ? `Print visit sheets (${selected.length})` : 'Print visit sheets'} />{/if}
 		{#if data.canVisit}<a class="btn" href="/visitors/sheet">Visitation sheet</a><a class="btn" href="/visits/new?back=/visitors">Record a visit</a>{/if}
 		{#if data.canEdit}<a class="btn primary" href="/members/new?joining=visitor">Add a visitor</a>{/if}
 	</div>

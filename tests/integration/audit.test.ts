@@ -26,7 +26,8 @@ const EXEMPT: Record<string, string> = {
 	'DELETE /api/v1/visit-links/[id]': 'one revoke row (visit-links.test.ts)',
 	'POST /api/v1/visit-links/[id]/email': 'needs email set up; writes one email row naming the address',
 	'POST /api/v1/visit-reports/[id]/approve': 'writes the visit, a Saved salvation and the report update (visit-links.test.ts checks every row)',
-	'POST /api/v1/visit-reports/[id]/reject': 'one update row (visit-links.test.ts)'
+	'POST /api/v1/visit-reports/[id]/reject': 'one update row (visit-links.test.ts)',
+	'POST /api/v1/visit-sheets': 'prints sheets for a visit link just made; one pdf row naming everyone (visit-sheets.test.ts)'
 };
 
 const covered = new Set<string>();

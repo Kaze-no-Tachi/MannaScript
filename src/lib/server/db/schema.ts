@@ -63,8 +63,6 @@ export const user = pgTable('user', {
 	largeType: boolean().notNull().default(false),
 	/** Color theme: system (follow the device), light or dark. */
 	theme: text().notNull().default('system'),
-	/** Last visitor card layout printed: card (one per 4 x 6 card) or sheet (four per letter sheet). */
-	cardLayout: text().notNull().default('card'),
 	/** Google sign-in: off after the user or an administrator disconnects it, until the user connects again. */
 	googleAllowed: boolean().notNull().default(true)
 });

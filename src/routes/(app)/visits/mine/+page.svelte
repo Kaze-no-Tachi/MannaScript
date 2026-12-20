@@ -8,9 +8,10 @@
 	import { onMount } from 'svelte';
 	import { fmtDate } from '$lib/format';
 	import Icon from '$lib/components/Icon.svelte';
+	import PrintVisitSheets from '$lib/components/PrintVisitSheets.svelte';
 
 	let { data } = $props();
-	const ORDER = ['overdue', 'tonight', 'week', 'later'] as const;
+	const ORDER = ['scanned', 'overdue', 'tonight', 'week', 'later'] as const;
 	let groups = $derived(ORDER.map((b) => ({ b, label: data.labels[b], stops: data.stops.filter((s) => s.bucket === b) })).filter((g) => g.stops.length));
 
 	/** Directions open the phone's own maps: a geo: link on Android, Apple Maps on iPhone and iPad, Google Maps elsewhere. */
@@ -30,7 +31,10 @@
 </script>
 
 <svelte:head><title>My visits · MannaScript</title></svelte:head>
-<div class="page-head"><h1>My visits</h1><p>Stops assigned to you and your team.</p></div>
+<div class="spread page-head">
+	<div><h1>My visits</h1><p>Stops assigned to you and your team.</p></div>
+	{#if data.canPrint && data.stops.length}<PrintVisitSheets people={data.stops.flatMap((s) => s.people.map((p) => p.personId))} />{/if}
+</div>
 
 {#if !data.stops.length}
 	<p class="empty">Nothing is assigned to you right now.</p>
@@ -41,7 +45,7 @@
 	<ul class="stops">
 		{#each g.stops as s (s.key)}
 			{@const first = s.people[0]}
-			<li class="stop" data-testid="stop">
+			<li class="stop" data-testid="stop" id="stop-{first.personId}">
 				<div class="top">
 					<div>
 						<h3>{s.names}</h3>

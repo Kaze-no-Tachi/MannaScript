@@ -7,7 +7,7 @@
 #heading(level: 1)[Print sample]
 #text(fill: muted)[#data.dateText]
 #v(8pt)
-This page shows the church's logo, name and colors as they print on letters, statements, the directory and visitor cards. Body text, like this paragraph, always prints near black so it stays easy to read.
+This page shows the church's logo, name and colors as they print on letters, statements, the directory and visit sheets. Body text, like this paragraph, always prints near black so it stays easy to read.
 #v(8pt)
 #heading(level: 2)[A section heading]
 #line(length: 100%, stroke: 1pt + blue)

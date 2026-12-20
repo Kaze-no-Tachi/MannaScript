@@ -323,3 +323,16 @@ export async function rejectVisitReport(actor: Actor | null, id: string, input: 
 		return after;
 	});
 }
+
+/**
+ * A link the leader just made, for printing its stops on visit sheets with the link in the QR code. The
+ * url must be this link's own (its token hashes to the stored hash), and the link must still work.
+ */
+export async function linkForPrint(actor: Actor | null, input: unknown) {
+	requireAny(actor, 'visitation.log');
+	const d = z.object({ linkId: z.string().uuid(), url: z.string().url() }).parse(input);
+	const [link] = await db.select().from(schema.visitLink).where(eq(schema.visitLink.id, d.linkId));
+	if (!link || link.revokedAt || link.expiresAt <= new Date()) error(404, 'That link is no longer active.');
+	if (tokenHash(d.url.split('/v/')[1] ?? '') !== link.tokenHash) error(400, 'That is not this link.');
+	return { id: link.id, url: d.url, personIds: link.personIds };
+}

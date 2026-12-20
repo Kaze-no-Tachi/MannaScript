@@ -1,6 +1,6 @@
 <script lang="ts">
 	import Section from '$lib/components/Section.svelte';
-	import PrintCards from '$lib/components/PrintCards.svelte';
+	import PrintVisitSheets from '$lib/components/PrintVisitSheets.svelte';
 	import { goto } from '$app/navigation';
 	import { fmtDate } from '$lib/format';
 	import { OUTCOME_LABEL } from '$lib/visitation';
@@ -24,7 +24,7 @@
 <div class="spread page-head">
 	<div><h1>Visitation sheet</h1><p>Everyone with a follow-up assigned, grouped by who is assigned. Print it for visitation night, then come back here to record each visit.</p></div>
 	<div class="row">
-		{#if count}<PrintCards query={'sheet=1' + (data.query ? '&' + data.query.replace(/^\?/, '') : '')} label="Visitor cards" />{/if}
+		{#if count}<PrintVisitSheets query={'sheet=1' + (data.query ? '&' + data.query.replace(/^\?/, '') : '')} label="Visit sheets" />{/if}
 		<a class="btn primary" href="/api/v1/pdf/visitation-sheet{data.query}" download>Download PDF</a>
 	</div>
 </div>

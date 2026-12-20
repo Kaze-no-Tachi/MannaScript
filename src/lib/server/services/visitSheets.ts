@@ -1,11 +1,13 @@
 /**
- * Visitor cards: a card for whoever goes on a visit, with what they need to know on the front and a
- * visit report to fill in by hand on the back. Cards leave the building with addresses on them, so
- * each print writes one audit row naming everyone printed.
+ * Stops and visit sheets. stopData builds what a visitation worker needs about each stop; My visits shows
+ * it on a phone and the visit sheet prints it: one stop per half-letter sheet, the stop on the top half
+ * and the visit report on the bottom, two to a letter page, one side only. Sheets leave the building with
+ * addresses on them, so each print writes one audit row naming everyone printed.
  *
- * Never printed: pastoral notes, giving, or anything locked (none of it is even read here).
- * Salvation and baptism print only for someone with spiritual.view.
- * Who may print: people.view for anyone; visitation.log alone for people assigned to the printer.
+ * Never read here: pastoral notes or giving. Never printed: notes (the household notes show only in
+ * My visits). Salvation and baptism only for someone with spiritual.view.
+ * Who may print: people.view for anyone; visitation.log alone for people assigned to the printer or to a
+ * team they are on.
  */
 import { error } from '@sveltejs/kit';
 import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
@@ -20,17 +22,14 @@ import { today } from './common';
 import { visitationSheet } from './visits';
 import { OUTCOME_LABEL, type Outcome } from '$lib/visitation';
 
-export const CARD_LAYOUTS = ['card', 'sheet'] as const;
-export type CardLayout = (typeof CARD_LAYOUTS)[number];
-
-/** The checkboxes on the back, matching the visit outcomes (phone calls are not visits on foot). */
-export const BACK_CHECKS = ['Visited', 'Not home', OUTCOME_LABEL.left_card, OUTCOME_LABEL.gospel_presented, 'Saved', 'Assurance', OUTCOME_LABEL.invited, OUTCOME_LABEL.prayed_with, 'Asked for another visit'];
+/** The checkboxes in the report, matching the visit outcomes (phone calls are not visits on foot). */
+export const REPORT_CHECKS = ['Visited', 'Not home', OUTCOME_LABEL.left_card, OUTCOME_LABEL.gospel_presented, 'Saved', 'Assurance', OUTCOME_LABEL.invited, OUTCOME_LABEL.prayed_with, 'Asked for another visit'];
 
 const NOTES_MAX = 260;
 
-/** The only thing a card's QR code holds: the address of the Record a visit form for that person. */
-export function visitUrl(personId: string) {
-	return `${(config.baseUrl || 'http://localhost:3000').replace(/\/$/, '')}/visits/new?person=${personId}`;
+/** What a sheet's QR code holds for users: the stop in My visits. */
+export function stopUrl(personId: string) {
+	return `${(config.baseUrl || 'http://localhost:3000').replace(/\/$/, '')}/visits/mine?stop=${personId}`;
 }
 
 export async function qrSvg(text: string) {
@@ -44,16 +43,15 @@ function age(birth: string | null, on: string) {
 	return ty - by - (tm < bm || (tm === bm && td < bd) ? 1 : 0);
 }
 
-export const cardsQuerySchema = z.object({
+export const sheetsQuerySchema = z.object({
 	people: z.preprocess((v) => (typeof v === 'string' ? v.split(',').filter(Boolean) : v), z.array(z.string().uuid()).max(200).default([])),
-	layout: z.enum(CARD_LAYOUTS).optional(),
-	/** From the visitation night sheet: one card per stop, in the sheet's order, with the sheet's filters. */
+	/** From the visitation night sheet: one sheet per stop, in route order, with the night sheet's filters. */
 	sheet: z.preprocess((v) => v === '1' || v === 'true' || v === true, z.boolean()).default(false),
 	team: z.string().optional(),
 	zip: z.string().optional()
 });
 
-export interface CardData {
+export interface StopData {
 	personId: string;
 	name: string;
 	household: { name: string; age: number | null }[];
@@ -71,8 +69,8 @@ export interface CardData {
 	qr: string;
 }
 
-/** Builds card contents for the people given (in that order). Checks access for every person first. */
-export async function cardData(actor: Actor | null, personIds: string[]): Promise<CardData[]> {
+/** What each stop needs, for the people given (in that order). Checks access for every person first. */
+export async function stopData(actor: Actor | null, personIds: string[]): Promise<StopData[]> {
 	const a = requireAny(actor, 'people.view', 'visitation.log');
 	if (!personIds.length) error(400, 'Choose at least one person.');
 	const ids = [...new Set(personIds)];
@@ -82,7 +80,7 @@ export async function cardData(actor: Actor | null, personIds: string[]): Promis
 		// visitation.log alone: only people assigned to the printer.
 		const mine = await myPersonId(a);
 		const teams = await myTeamIds(a);
-		if (rows.some((p) => !((mine && p.followUpPersonId === mine) || (p.followUpTeamId && teams.includes(p.followUpTeamId))))) error(403, 'You can print cards only for people assigned to you or your team.');
+		if (rows.some((p) => !((mine && p.followUpPersonId === mine) || (p.followUpTeamId && teams.includes(p.followUpTeamId))))) error(403, 'You can only see stops assigned to you or your team.');
 	}
 	const showSpiritual = can(a, 'spiritual.view');
 	const on = today();
@@ -104,7 +102,7 @@ export async function cardData(actor: Actor | null, personIds: string[]): Promis
 		(await db.execute<{ person_id: string }>(sql`select pt.person_id from person_tag pt join tag t on t.id = pt.tag_id where t.name_key in ('shut-in', 'shut in', 'shutin', 'homebound') and pt.person_id in (${sql.join(ids.map((i) => sql`${i}`), sql`, `)})`)).rows.map((r) => r.person_id)
 	);
 
-	const out: CardData[] = [];
+	const out: StopData[] = [];
 	for (const id of personIds) {
 		const p = byId.get(id)!;
 		const h = p.householdId ? hhById.get(p.householdId) : undefined;
@@ -154,30 +152,21 @@ export async function cardData(actor: Actor | null, personIds: string[]): Promis
 			assignedTo: userName.get(p.followUpPersonId ?? p.followUpTeamId ?? '') ?? null,
 			notes: notes && notes.length > NOTES_MAX ? notes.slice(0, NOTES_MAX).replace(/\s+\S*$/, '') + '… more in MannaScript' : notes,
 			spiritual,
-			qr: visitUrl(id)
+			qr: stopUrl(id)
 		});
 	}
 	return out;
 }
 
-/** People for the cards: the ids given, or the visitation night sheet's stops in its order. */
-export async function cardPeople(actor: Actor | null, q: z.infer<typeof cardsQuerySchema>) {
+/** People for the sheets: the ids given, or the visitation night sheet's stops in its order. */
+export async function sheetPeople(actor: Actor | null, q: z.infer<typeof sheetsQuerySchema>) {
 	if (!q.sheet) return q.people;
 	const sheet = await visitationSheet(actor, { team: q.team ?? '', zip: q.zip ?? '' });
 	return sheet.groups.flatMap((g) => g.entries.map((e) => e.personIds[0].id));
 }
 
-export async function cardLayoutFor(actor: Actor, wanted?: CardLayout): Promise<CardLayout> {
-	if (wanted) {
-		await db.update(schema.user).set({ cardLayout: wanted }).where(eq(schema.user.id, actor.userId));
-		return wanted;
-	}
-	const [u] = await db.select({ l: schema.user.cardLayout }).from(schema.user).where(eq(schema.user.id, actor.userId));
-	return (u?.l as CardLayout | undefined) ?? 'card';
+export async function auditSheetPrint(actor: Actor, stops: StopData[], viaLink: string | null = null) {
+	await audit(db, actor, { action: 'pdf', entity: 'pdf', entityId: 'visit_sheets', meta: { people: stops.map((c) => ({ id: c.personId, name: c.name })), ...(viaLink ? { visitLinkId: viaLink } : {}) } });
 }
 
-export async function auditCardPrint(actor: Actor, cards: CardData[], layout: CardLayout) {
-	await audit(db, actor, { action: 'pdf', entity: 'pdf', entityId: 'visitor_cards', meta: { layout, people: cards.map((c) => ({ id: c.personId, name: c.name })) } });
-}
-
-export const canPrintCards = (a: Actor | null) => canAny(a, 'people.view', 'visitation.log');
+export const canPrintSheets = (a: Actor | null) => canAny(a, 'people.view', 'visitation.log');

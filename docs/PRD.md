@@ -45,7 +45,7 @@ One codebase ships two ways: a self-hosted Docker stack and a hosted instance we
 - Database migrations run automatically on container start. Updating is `docker compose pull && docker compose up -d`.
 - Nightly backup on by default: a Postgres dump plus a photo archive to the backup volume, with an optional S3-compatible target (Backblaze B2, Cloudflare R2). Keep 30 days.
 - One-click restore from the admin screen, plus a full export (CSV and photos as a zip) so a church can always leave with its data.
-- Runs on a small VPS or a church office mini PC; target footprint under 1 GB RAM. A church server on the internal network only works inside the building: QR links on visitor cards, check-in, calendars and the member portal all need the app reachable from outside, so internet hosting is the recommended setup.
+- Runs on a small VPS or a church office mini PC; target footprint under 1 GB RAM. A church server on the internal network only works inside the building: QR links on visit sheets, visit links, check-in, calendars and the member portal all need the app reachable from outside, so internet hosting is the recommended setup.
 
 **Hosted (the plan for Maranatha)**
 
