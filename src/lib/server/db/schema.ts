@@ -296,6 +296,17 @@ export const person = pgTable(
 		/** Phone and email for visitation messages; blank means the person's own. */
 		workerPhone: text(),
 		workerEmail: text(),
+		/**
+		 * An usher: can be given a pass (a phone signed in once by email) that records service head counts.
+		 * Gives no access to MannaScript otherwise.
+		 */
+		usher: boolean().notNull().default(false),
+		/**
+		 * School grade (0 = kindergarten, 1 to 12) as of the school year starting in schoolGradeYear. The
+		 * current grade is computed from these two, so grades move up each school year on their own.
+		 */
+		schoolGrade: integer(),
+		schoolGradeYear: integer(),
 		custom: jsonb().notNull().default({}),
 		externalRef: text().unique(),
 		createdAt: created(),
@@ -527,11 +538,24 @@ export const group = pgTable(
 		/** Classes take attendance by default; other kinds can switch it on. */
 		takesAttendance: boolean().notNull().default(false),
 		active: boolean().notNull().default(true),
+		/** Sunday school classes only: the department, the class rules used for promotion, and the room. */
+		departmentId: uuid().references((): AnyPgColumn => ssDepartment.id),
+		ageMin: integer(),
+		ageMax: integer(),
+		gradeMin: integer(),
+		gradeMax: integer(),
+		/** male | female, or null for a mixed class. */
+		gender: text(),
+		room: text(),
 		createdAt: created(),
 		updatedAt: updated(),
 		deletedAt: ts()
 	},
-	(t) => [check('group_kind', sql`${t.kind} in ('class','ministry','committee','team','visitation','other')`)]
+	(t) => [
+		check('group_kind', sql`${t.kind} in ('class','ministry','committee','team','visitation','other')`),
+		check('group_gender', sql`${t.gender} is null or ${t.gender} in ('male','female')`),
+		index().on(t.departmentId)
+	]
 );
 
 /**
@@ -548,6 +572,8 @@ export const groupMember = pgTable(
 		personId: uuid().references(() => person.id),
 		userId: text().references(() => user.id),
 		role: text().notNull().default('member'),
+		/** A substitute teacher: an assistant row whose joinedOn and leftOn are the dates they fill in. */
+		substitute: boolean().notNull().default(false),
 		joinedOn: day(),
 		leftOn: day(),
 		createdAt: created()
@@ -990,4 +1016,177 @@ export const appToken = pgTable(
 		revokedAt: ts()
 	},
 	(t) => [index().on(t.userId), check('app_token_kind', sql`${t.kind} in ('oauth','personal')`)]
+);
+
+// ---------------------------------------------------------------------------
+// Sunday school: departments and the weekly class report (classes are groups of kind "class")
+// ---------------------------------------------------------------------------
+
+/** A Sunday school department (Nursery, Beginners, Primary, Juniors, Teens, Adults). */
+export const ssDepartment = pgTable(
+	'ss_department',
+	{
+		id: uuid().primaryKey().defaultRandom(),
+		name: text().notNull(),
+		sortOrder: integer().notNull().default(0),
+		/** children | youth | adult. Adult classes are by choice and never promoted. */
+		audience: text().notNull(),
+		/** The age or grade range used for promotion (grade 0 is kindergarten). Null for Adults. */
+		ageMin: integer(),
+		ageMax: integer(),
+		gradeMin: integer(),
+		gradeMax: integer(),
+		active: boolean().notNull().default(true),
+		createdAt: created(),
+		updatedAt: updated()
+	},
+	(t) => [check('ss_department_audience', sql`${t.audience} in ('children','youth','adult')`)]
+);
+
+/**
+ * One class's report for one Sunday: the record board numbers. The class offering is for the report only;
+ * nothing here creates gifts (the money is counted with the church offering).
+ */
+export const ssReport = pgTable(
+	'ss_report',
+	{
+		id: uuid().primaryKey().defaultRandom(),
+		groupId: uuid()
+			.notNull()
+			.references(() => group.id),
+		reportDate: day().notNull(),
+		/** Enrolled when the report was submitted (a snapshot, so later roll changes don't rewrite history). */
+		enrolled: integer().notNull(),
+		present: integer().notNull(),
+		visitors: integer().notNull().default(0),
+		bibles: integer(),
+		offeringCents: bigint({ mode: 'number' }),
+		note: text(),
+		/** A user id, or null when it came from a pass (then submittedByPersonId and passDeviceId say who). */
+		submittedBy: text(),
+		submittedByPersonId: uuid().references(() => person.id),
+		passDeviceId: uuid().references((): AnyPgColumn => passDevice.id),
+		submittedAt: created(),
+		editedBy: text(),
+		editedByPersonId: uuid().references(() => person.id),
+		editedAt: ts()
+	},
+	(t) => [
+		uniqueIndex('ss_report_once').on(t.groupId, t.reportDate),
+		index().on(t.reportDate),
+		check('ss_report_counts', sql`${t.enrolled} >= 0 and ${t.present} >= 0 and ${t.visitors} >= 0 and coalesce(${t.bibles}, 0) >= 0 and coalesce(${t.offeringCents}, 0) >= 0`)
+	]
+);
+
+// ---------------------------------------------------------------------------
+// Service attendance: a head count per service (not a roll)
+// ---------------------------------------------------------------------------
+
+/** A regular church service: Sunday school, Sunday morning, Sunday evening, Wednesday evening. */
+export const service = pgTable(
+	'service',
+	{
+		id: uuid().primaryKey().defaultRandom(),
+		name: text().notNull(),
+		/** 0 = Sunday ... 6 = Saturday. */
+		weekday: integer().notNull(),
+		/** 24-hour local time, HH:MM. */
+		time: text().notNull(),
+		/** The Sunday school service: its total comes from the class reports. At most one. */
+		sundaySchool: boolean().notNull().default(false),
+		active: boolean().notNull().default(true),
+		sortOrder: integer().notNull().default(0),
+		createdAt: created(),
+		updatedAt: updated()
+	},
+	(t) => [
+		check('service_weekday', sql`${t.weekday} between 0 and 6`),
+		check('service_time', sql`${t.time} ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'`),
+		uniqueIndex('service_one_sunday_school').on(t.sundaySchool).where(sql`${t.sundaySchool}`)
+	]
+);
+
+/** The head count for one service (or a special meeting by name) on one date. */
+export const serviceCount = pgTable(
+	'service_count',
+	{
+		id: uuid().primaryKey().defaultRandom(),
+		serviceId: uuid().references(() => service.id),
+		/** A special meeting (a revival night, a fellowship) not in the service list. */
+		specialName: text(),
+		countDate: day().notNull(),
+		total: integer().notNull(),
+		children: integer(),
+		visitors: integer(),
+		note: text(),
+		/** A user id, or null when it came from a pass (then enteredByPersonId and passDeviceId say who). */
+		enteredBy: text(),
+		enteredByPersonId: uuid().references(() => person.id),
+		passDeviceId: uuid().references((): AnyPgColumn => passDevice.id),
+		enteredAt: created(),
+		editedBy: text(),
+		editedByPersonId: uuid().references(() => person.id),
+		editedAt: ts()
+	},
+	(t) => [
+		uniqueIndex('service_count_once').on(t.serviceId, t.countDate).where(sql`${t.serviceId} is not null`),
+		uniqueIndex('service_count_special_once').on(t.specialName, t.countDate).where(sql`${t.specialName} is not null`),
+		index().on(t.countDate),
+		check('service_count_what', sql`(${t.serviceId} is null) <> (${t.specialName} is null)`),
+		check('service_count_numbers', sql`${t.total} >= 0 and coalesce(${t.children}, 0) >= 0 and coalesce(${t.visitors}, 0) >= 0`)
+	]
+);
+
+// ---------------------------------------------------------------------------
+// Passes: a phone signed in once by email for an usher or teacher (no user account)
+// ---------------------------------------------------------------------------
+
+/**
+ * A signed-in phone or tablet for one person. What it can do comes from the person's jobs (usher, class
+ * teacher, helper or current substitute), checked on every request. Only the SHA-256 of the token is stored.
+ */
+export const passDevice = pgTable(
+	'pass_device',
+	{
+		id: uuid().primaryKey().defaultRandom(),
+		personId: uuid()
+			.notNull()
+			.references(() => person.id),
+		tokenHash: text().notNull().unique(),
+		/** "iPhone, Safari" from the user agent at setup. */
+		label: text().notNull(),
+		createdAt: created(),
+		/** The user id of an administrator who set it up in person, or null when set up from an emailed link. */
+		createdBy: text(),
+		lastUsedAt: ts(),
+		lastIp: text(),
+		/** One year from last use. */
+		expiresAt: ts().notNull(),
+		revokedAt: ts(),
+		/** A user id, or 'system' (a third device replaced it, or the person left the church book). */
+		revokedBy: text()
+	},
+	(t) => [index().on(t.personId)]
+);
+
+/** A single-use, 15-minute sign-in link for a pass, emailed or shown as a QR code in person. */
+export const passLogin = pgTable(
+	'pass_login',
+	{
+		id: uuid().primaryKey().defaultRandom(),
+		personId: uuid()
+			.notNull()
+			.references(() => person.id),
+		tokenHash: text().notNull().unique(),
+		/** The email it was sent to, or null for an in-person QR code. */
+		sentTo: text(),
+		/** The administrator who made an in-person QR code. */
+		createdBy: text(),
+		requestIp: text(),
+		createdAt: created(),
+		expiresAt: ts().notNull(),
+		usedAt: ts(),
+		deviceId: uuid().references(() => passDevice.id)
+	},
+	(t) => [index().on(t.personId), index().on(t.sentTo, t.createdAt), index().on(t.requestIp, t.createdAt)]
 );

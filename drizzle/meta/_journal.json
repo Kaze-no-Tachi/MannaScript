@@ -183,6 +183,13 @@
       "when": 1797781666423,
       "tag": "0025_mcp_tokens",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1797795034426,
+      "tag": "0026_sunday_school_attendance_passes",
+      "breakpoints": true
     }
   ]
 }
