@@ -8,6 +8,7 @@ import { db, schema } from '$lib/server/db';
 import { clearNavCounts } from '$lib/server/services/navCounts';
 import { realClientIp } from '$lib/server/clientIp';
 import { config } from '$lib/server/config';
+import { linkRequestLimited } from '$lib/server/linkLimit';
 
 export const init: ServerInit = async () => {
 	await startup();
@@ -29,6 +30,15 @@ export const handle: Handle = async ({ event, resolve }) => {
 		socket = null;
 	}
 	event.locals.ip = await realClientIp({ socket, header: (n) => event.request.headers.get(n) });
+
+	// Visit links: no sign-in, so they are rate limited per address, and guessing tokens soon gets 429.
+	const isLink = path.startsWith('/v/');
+	if (isLink && linkRequestLimited(event.locals.ip)) {
+		return new Response('Too many tries. Wait a few minutes and open the link again.', {
+			status: 429,
+			headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Retry-After': '600', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow', 'Referrer-Policy': 'no-referrer' }
+		});
+	}
 
 	if (!PUBLIC_ASSET.test(path) && path !== '/api/health' && path !== '/healthz') {
 		const session = await getAuth().api.getSession({ headers: event.request.headers });
@@ -81,7 +91,12 @@ export const handle: Handle = async ({ event, resolve }) => {
 	if (event.locals.actor && !['GET', 'HEAD', 'OPTIONS'].includes(event.request.method)) clearNavCounts(event.locals.actor.userId);
 	response.headers.set('X-Content-Type-Options', 'nosniff');
 	response.headers.set('X-Frame-Options', 'DENY');
-	response.headers.set('Referrer-Policy', 'same-origin');
+	response.headers.set('Referrer-Policy', isLink ? 'no-referrer' : 'same-origin');
+	if (isLink) {
+		// A visit link page: never indexed, never cached, never sent on as a referrer.
+		response.headers.set('X-Robots-Tag', 'noindex, nofollow');
+		response.headers.set('Cache-Control', 'no-store');
+	}
 	// The camera only where photo capture needs it (a person's or household's page, and Add member).
 	const camera = /^\/(members\/(new|[0-9a-f-]{36})|households\/[0-9a-f-]{36})\/?$/.test(path) ? 'camera=(self)' : 'camera=()';
 	response.headers.set('Permissions-Policy', `${camera}, geolocation=(), microphone=(), payment=(), usb=()`);

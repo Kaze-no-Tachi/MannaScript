@@ -73,8 +73,14 @@ async function resolveWorkers(q: Q, actor: Actor, workers: z.infer<typeof worker
 
 export async function createVisit(actor: Actor | null, input: unknown) {
 	const a = requireAny(actor, 'visitation.log');
+	return db.transaction((tx) => createVisitIn(tx, a, input));
+}
+
+/** Records a visit inside the caller's transaction: Record a visit, and approving a visit link report. */
+export async function createVisitIn(tx: Q, actor: Actor, input: unknown) {
+	const a = requireAny(actor, 'visitation.log');
 	const d = visitSchema.parse(input);
-	return db.transaction(async (tx) => {
+	{
 		let personId: string | null = null;
 		let householdId = d.householdId ?? null;
 		if (d.personId) {
@@ -136,7 +142,7 @@ export async function createVisit(actor: Actor | null, input: unknown) {
 		}
 		await audit(tx, a, { action: 'create', entity: 'visit', entityId: row.id, after: row, meta: { personId, householdId, followUp } });
 		return { visit: row, salvation };
-	});
+	}
 }
 
 export const visitPatchSchema = z.object({

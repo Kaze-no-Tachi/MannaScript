@@ -873,3 +873,57 @@ export const importRun = pgTable('import_run', {
 	userId: text(),
 	createdAt: created()
 });
+
+/**
+ * A visit link: one visitation worker's chosen stops, reachable without an account at /v/<token> until it
+ * expires or a leader revokes it. Only the SHA-256 of the token is stored.
+ */
+export const visitLink = pgTable(
+	'visit_link',
+	{
+		id: uuid().primaryKey().defaultRandom(),
+		tokenHash: text().notNull().unique(),
+		workerPersonId: uuid()
+			.notNull()
+			.references(() => person.id),
+		/** The people (stops) the link covers, in the order chosen. */
+		personIds: uuid().array().notNull(),
+		expiresAt: ts().notNull(),
+		revokedAt: ts(),
+		createdBy: text().notNull(),
+		createdAt: created(),
+		/** For auditing opens at most once an hour. */
+		lastOpenedAt: ts()
+	},
+	(t) => [index().on(t.workerPersonId)]
+);
+
+/**
+ * A visit report sent from a visit link. Pending until a visitation leader approves it (which records the
+ * visit), or rejects it. Nothing from a link changes church records before that.
+ */
+export const visitReport = pgTable(
+	'visit_report',
+	{
+		id: uuid().primaryKey().defaultRandom(),
+		linkId: uuid()
+			.notNull()
+			.references(() => visitLink.id),
+		personId: uuid()
+			.notNull()
+			.references(() => person.id),
+		workerPersonId: uuid()
+			.notNull()
+			.references(() => person.id),
+		/** What the worker sent: visitDate, outcomes, others, note, nextStep, nextStepDue, ledBy. */
+		report: jsonb().notNull(),
+		/** pending | approved | rejected */
+		status: text().notNull().default('pending'),
+		submittedAt: created(),
+		reviewedBy: text(),
+		reviewedAt: ts(),
+		visitId: uuid().references(() => visit.id),
+		rejectReason: text()
+	},
+	(t) => [index().on(t.status), check('visit_report_status', sql`${t.status} in ('pending','approved','rejected')`)]
+);

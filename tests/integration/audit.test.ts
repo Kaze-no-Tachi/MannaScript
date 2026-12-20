@@ -21,7 +21,12 @@ const EXEMPT: Record<string, string> = {
 	'POST /api/v1/settings/email/test': 'sends a test message; changes nothing (settings.test.ts)',
 	'POST /api/v1/me/passkeys': 'needs a real authenticator; the browser test (passkeys.spec.ts) adds one, and addPasskey writes one create row',
 	'POST /api/v1/me/passkeys/options': 'a challenge only; writes nothing',
-	'POST /api/v1/backups/[name]/restore': 'replaces the data; writes one restore row and keeps later rows (backup.test.ts)'
+	'POST /api/v1/backups/[name]/restore': 'replaces the data; writes one restore row and keeps later rows (backup.test.ts)',
+	'POST /api/v1/visit-links': 'one create row, without the token (visit-links.test.ts)',
+	'DELETE /api/v1/visit-links/[id]': 'one revoke row (visit-links.test.ts)',
+	'POST /api/v1/visit-links/[id]/email': 'needs email set up; writes one email row naming the address',
+	'POST /api/v1/visit-reports/[id]/approve': 'writes the visit, a Saved salvation and the report update (visit-links.test.ts checks every row)',
+	'POST /api/v1/visit-reports/[id]/reject': 'one update row (visit-links.test.ts)'
 };
 
 const covered = new Set<string>();

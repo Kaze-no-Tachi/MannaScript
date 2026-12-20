@@ -1,7 +1,7 @@
 import type { Permission } from './permissions';
 import type { IconName } from './icons';
 
-export type CountKey = 'visitors' | 'followUp' | 'spiritual' | 'offerings' | 'gifts' | 'users' | 'backups';
+export type CountKey = 'visitors' | 'followUp' | 'spiritual' | 'offerings' | 'gifts' | 'users' | 'backups' | 'reports';
 
 export interface NavLink {
 	href: string;
@@ -62,7 +62,9 @@ export const NAV_TREE: NavEntry[] = [
 		links: [
 			{ href: '/visits/mine', label: 'My visits', icon: 'walk', any: ['visitation.log'], blurb: 'Your stops and your team’s, on your phone' },
 			{ href: '/visitation/follow-up', label: 'Visits and follow-up', icon: 'list', any: ['people.view'], blurb: 'Your follow-ups, overdue visits and visitors not contacted', count: 'followUp', countText: 'overdue' },
-			{ href: '/visitors/sheet', label: 'Visitation night sheet', icon: 'doc', any: ['visitation.log'], blurb: 'A printable list for one team or one area' }
+			{ href: '/visitors/sheet', label: 'Visitation night sheet', icon: 'doc', any: ['visitation.log'], blurb: 'A printable list for one team or one area' },
+			{ href: '/visitation/links', label: 'Send visit link', icon: 'mail', any: ['visitation.log'], blurb: 'Stops for a worker without an account, on their own phone' },
+			{ href: '/visitation/reports', label: 'Visit reports to review', icon: 'userCheck', any: ['visitation.log'], blurb: 'Reports sent from visit links, waiting for approval', count: 'reports', countText: 'waiting for review' }
 		]
 	},
 	{

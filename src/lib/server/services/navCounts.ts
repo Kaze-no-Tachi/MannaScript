@@ -9,11 +9,12 @@ import { can, canAny, type Actor } from '../actor';
 import { followUpSummary } from './visits';
 import { undepositedGiftCount } from './deposits';
 import { baptismNotRecorded } from './reports';
+import { pendingReportCount } from './visitLinks';
 import { getTwoFactorPolicy, twoFactorRequiredFor } from './securityPolicy';
 import { config } from '../config';
 import { hasGivingPermission } from '$lib/permissions';
 
-export type NavCounts = Partial<Record<'visitors' | 'followUp' | 'spiritual' | 'offerings' | 'gifts' | 'users' | 'backups', number | '!'>>;
+export type NavCounts = Partial<Record<'visitors' | 'followUp' | 'spiritual' | 'offerings' | 'gifts' | 'users' | 'backups' | 'reports', number | '!'>>;
 
 const cache = new Map<string, { at: number; counts: NavCounts }>();
 const TTL = 60_000;
@@ -56,6 +57,7 @@ export async function navCounts(a: Actor): Promise<NavCounts> {
 		counts.visitors = f.stale;
 		if (f.mine) counts.followUp = f.mine.overdue;
 	}
+	if (can(a, 'visitation.log')) counts.reports = await pendingReportCount();
 	if (can(a, 'spiritual.view')) counts.spiritual = (await baptismNotRecorded(a)).length;
 	if (canAny(a, 'giving.batch', 'giving.entry')) counts.offerings = await staleOfferings(a);
 	if (canAny(a, 'giving.batch', 'giving.entry')) counts.gifts = await undepositedGiftCount();
