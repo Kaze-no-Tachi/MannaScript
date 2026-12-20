@@ -31,9 +31,38 @@ export type AuditAction =
 	| 'void';
 
 /** Entities whose audit rows carry giving data. */
-export const GIVING_ENTITIES = ['giving_unit', 'envelope_assignment', 'fund', 'contribution', 'import:giving', 'giving_batch', 'batch_entry', 'statement_run', 'faith_promise', 'direct_gift', 'statement'];
+export const GIVING_ENTITIES = ['giving_unit', 'envelope_assignment', 'fund', 'contribution', 'import:giving', 'giving_batch', 'batch_entry', 'statement_run', 'faith_promise', 'direct_gift', 'statement', 'deposit'];
+/**
+ * Rows of shared entity types (settings, printed PDFs) that carry giving data, by entity id: the giving,
+ * deposit and statement settings, and deposit, receipt and statement PDFs.
+ */
+export const GIVING_ENTITY_IDS: Record<string, string[]> = {
+	setting: ['giving', 'deposits', 'statements'],
+	pdf: ['deposit_report', 'deposit_slip', 'benefit_receipt', 'statements', 'statement', 'statement_preview']
+};
 /** Entities whose audit rows carry pastoral notes. */
 export const PASTORAL_ENTITIES = ['pastoral_note'];
+
+/**
+ * The audit rows an actor may not see because of what they hold: giving rows without a giving
+ * permission, pastoral rows without pastoral.view, spiritual rows without spiritual.view, plus any
+ * entity types in alsoHide. Returns a condition to AND into the query, or undefined when nothing is hidden.
+ */
+export function auditVisible(a: Actor, alsoHide: string[] = []): SQL | undefined {
+	const seesGiving = can(a, 'giving.view');
+	const hidden = [...alsoHide];
+	if (!seesGiving) hidden.push(...GIVING_ENTITIES);
+	if (!can(a, 'pastoral.view')) hidden.push(...PASTORAL_ENTITIES);
+	if (!can(a, 'spiritual.view')) hidden.push('spiritual_record');
+	const where: SQL[] = [];
+	if (hidden.length) where.push(notInArray(schema.auditLog.entity, [...new Set(hidden)]));
+	if (!seesGiving) {
+		for (const [entity, ids] of Object.entries(GIVING_ENTITY_IDS)) {
+			where.push(sql`not (${schema.auditLog.entity} = ${entity} and coalesce(${schema.auditLog.entityId}, '') in (${sql.join(ids.map((i) => sql`${i}`), sql`, `)}))`);
+		}
+	}
+	return where.length ? and(...where) : undefined;
+}
 
 /** Plain-JSON copy (dates to strings, drops undefined) so before and after compare cleanly. */
 export function snap<T>(v: T): unknown {
@@ -93,7 +122,8 @@ export type AuditRow = typeof schema.auditLog.$inferSelect;
 
 /**
  * Audit rows the actor may read.
- * - With audit.view: the whole log, minus giving, pastoral and spiritual rows unless the actor also holds those permissions.
+ * - With audit.view: the whole log, minus giving, pastoral and spiritual rows unless the actor also holds those
+ *   permissions (giving rows include deposits and the giving settings and PDFs: see auditVisible).
  * - Without it: only the history of one record (entity and entityId both given) of a type the actor can already open.
  *   IP addresses are left out.
  */
@@ -109,11 +139,8 @@ export async function listAudit(
 		if (!opts.entity || !opts.entityId || !need) requireAny(a, 'audit.view');
 		requireAny(a, need!);
 	}
-	const hidden: string[] = [];
-	if (!can(a, 'giving.view')) hidden.push(...GIVING_ENTITIES);
-	if (!can(a, 'pastoral.view')) hidden.push(...PASTORAL_ENTITIES);
-	if (!can(a, 'spiritual.view')) hidden.push('spiritual_record');
-	if (hidden.length) where.push(notInArray(schema.auditLog.entity, hidden));
+	const visible = auditVisible(a);
+	if (visible) where.push(visible);
 	if (opts.entity) where.push(eq(schema.auditLog.entity, opts.entity));
 	if (opts.entityId) where.push(eq(schema.auditLog.entityId, opts.entityId));
 	if (opts.before) where.push(lt(schema.auditLog.id, opts.before));

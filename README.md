@@ -63,7 +63,17 @@ If people will reach MannaScript over the internet, pick one of these. Either wa
 2. In `.env`, set `CLOUDFLARE_TUNNEL_TOKEN=` (the token), `BASE_URL=https://book.yourchurch.org` and `TRUSTED_PROXY=cloudflare`.
 3. Start with: `docker compose --profile tunnel up -d --build`
 
-`TRUSTED_PROXY` tells MannaScript where the visitor's real address comes from (used to slow down password guessing and in the audit log). It trusts that header only from the Caddy or cloudflared container, so nobody can fake an address by sending it directly. Leave it at `none` when people connect straight to the app.
+**Dokploy (or your own Traefik).** Dokploy's Traefik handles the certificate.
+
+1. In Dokploy, give the `app` service a domain on container port `3000`. Dokploy puts the app on `dokploy-network`, next to its Traefik container (`dokploy-traefik`).
+2. Set `BASE_URL=https://book.yourchurch.org` and `TRUSTED_PROXY=traefik`.
+3. With your own Traefik, set `TRUSTED_PROXY_HOST` to its container name (or its IP, or the network in CIDR form, such as `10.0.1.0/24`).
+
+To check it: `docker exec <app container> getent hosts dokploy-traefik` should print an address. If it prints nothing, the app is not on Traefik's network and MannaScript falls back to the connection address (it logs a warning once).
+
+`TRUSTED_PROXY` tells MannaScript where the visitor's real address comes from (used to slow down password guessing and in the audit log). It trusts that header only from the Caddy, cloudflared or Traefik container (`TRUSTED_PROXY_HOST`), so nobody can fake an address by sending it directly. Leave it at `none` when people connect straight to the app.
+
+With `traefik` or `caddy`, MannaScript takes the last `X-Forwarded-For` entry, the address that connected to the proxy. If Cloudflare's proxy (the orange cloud) sits in front of Traefik, that address is a Cloudflare server, not the visitor; use a Cloudflare Tunnel (`TRUSTED_PROXY=cloudflare`) or DNS only (grey cloud) for MannaScript's hostname instead.
 
 `docs/DEPLOY.md` walks through a whole internet-facing server, step by step.
 

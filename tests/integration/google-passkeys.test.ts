@@ -81,6 +81,24 @@ describe('Google sign-in', () => {
 		expect(last.meta).toMatchObject({ method: 'google', twoFactor: true });
 	});
 
+	it('asks for the authenticator code from anyone who turned two-factor on, even when the policy does not require it', async () => {
+		const admin = await as('administrator');
+		expect((await admin.patch('/api/v1/settings/security', { twoFactorPolicy: 'per_account' })).status).toBe(200);
+		const u = userOf('treasurer');
+		expect(u.totp).toBeTruthy();
+		const [flag] = await q(`select two_factor_required, two_factor_enabled from "user" where id = $1`, [u.id]);
+		expect(flag).toEqual({ two_factor_required: false, two_factor_enabled: true });
+		const r = await googleAs(u.email, { next: '/members' });
+		expect(r.location).toBe(`/two-factor?next=${encodeURIComponent('/members')}`);
+		expect((await r.c.get('/api/v1/me')).status).toBe(401);
+		const [s] = await q(`select second_factor_pending from session where user_id = $1 order by created_at desc limit 1`, [u.id]);
+		expect(s.second_factor_pending).toBe(true);
+		const ok = await r.c.form('/two-factor', { code: totp(u.totp!), next: '/members' });
+		expect(ok.status).toBe(303);
+		expect(ok.headers.get('location')).toBe('/members');
+		expect((await r.c.get('/api/v1/me')).status).toBe(200);
+	});
+
 	it('lets an administrator disconnect a user’s Google, with an audit row, and then refuses Google for them', async () => {
 		const admin = await as('administrator');
 		const mark = await maxAuditId();
