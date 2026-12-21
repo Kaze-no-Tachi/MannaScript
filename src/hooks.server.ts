@@ -9,6 +9,7 @@ import { clearNavCounts } from '#lib/server/services/navCounts';
 import { realClientIp } from '#lib/server/clientIp';
 import { config } from '#lib/server/config';
 import { linkRequestLimited } from '#lib/server/linkLimit';
+import { crossSiteForm } from '#lib/server/csrf';
 
 export const init: ServerInit = async () => {
 	await startup();
@@ -21,6 +22,10 @@ const PUBLIC_ASSET = /^\/(_app|fonts|brand|favicon)/;
 export const handle: Handle = async ({ event, resolve }) => {
 	await startup();
 	const path = event.url.pathname;
+	if (crossSiteForm(event.request.method, event.request.headers.get('content-type'), event.request.headers.get('origin'), event.url)) {
+		const message = 'Cross-site form submissions are not allowed.';
+		return path.startsWith('/api/') || (event.request.headers.get('accept') ?? '').includes('application/json') ? json({ error: message }, { status: 403 }) : new Response(message, { status: 403, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+	}
 	event.locals.actor = null;
 	event.locals.idleExpired = false;
 	let socket: string | null = null;

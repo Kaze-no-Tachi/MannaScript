@@ -7,9 +7,11 @@ export default defineConfig({
 	plugins: [
 		sveltekit({
 			adapter: adapter({ out: 'build' }),
-			// Same-origin checks on form posts. The REST API is cookie-authenticated too,
-			// so cross-site POSTs are refused for both.
-			csrf: { trustedOrigins: [] },
+			// SvelteKit's own same-origin check on form posts is off ('*' is how SvelteKit 3 turns it off): it
+			// refused the OAuth token and revoke requests, which come server to server with no Origin. The
+			// same check runs in src/hooks.server.ts instead (crossSiteForm), with those endpoints exempt, and
+			// unlike SvelteKit's it also runs on the dev and test servers.
+			csrf: { trustedOrigins: ['*'] },
 			// Content security policy for every page: only this site's own scripts (the theme script in
 			// app.html carries the per-request nonce), styles, fonts and images; no framing; no plugins.
 			csp: {

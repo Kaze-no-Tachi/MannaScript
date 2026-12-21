@@ -83,6 +83,49 @@ test('the consent screen: Allow goes back to the app with a code', async ({ page
 	server.close();
 });
 
+test("Claude's connector finishes OAuth: the code exchanged server to server with no Origin, then tools/list", async ({ page, baseURL }) => {
+	await signIn(page, 'clerk@example.org');
+	const redirect = 'http://127.0.0.1:33420/callback';
+	const reg = await (await page.request.post('/oauth/register', { data: { client_name: 'Claude', redirect_uris: [redirect], token_endpoint_auth_method: 'none' } })).json();
+	const verifier = randomBytes(32).toString('base64url');
+	const challenge = createHash('sha256').update(verifier).digest('base64url');
+	const q = new URLSearchParams({ response_type: 'code', client_id: reg.client_id, redirect_uri: redirect, code_challenge: challenge, code_challenge_method: 'S256', state: 'connector', scope: 'mannascript:read' });
+	let callback: URL | null = null;
+	const server = createServer((req, res) => {
+		callback = new URL(req.url ?? '/', redirect);
+		res.writeHead(200, { 'content-type': 'text/html' }).end('<p>Back in the app</p>');
+	});
+	await new Promise<void>((done) => server.listen(33420, '127.0.0.1', done));
+	try {
+		await page.goto(`/oauth/authorize?${q}`);
+		await page.getByRole('button', { name: 'Allow' }).click();
+		await expect(page.getByText('Back in the app')).toBeVisible();
+	} finally {
+		server.close();
+	}
+	const code = callback!.searchParams.get('code')!;
+	// The token request as Claude's servers send it: form-encoded, no Origin, no cookies (Node's fetch sends neither).
+	const tokenRes = await fetch(`${baseURL}/oauth/token`, {
+		method: 'POST',
+		headers: { 'content-type': 'application/x-www-form-urlencoded' },
+		body: new URLSearchParams({ grant_type: 'authorization_code', code, code_verifier: verifier, client_id: reg.client_id, redirect_uri: redirect }).toString()
+	});
+	const tok = await tokenRes.json();
+	expect(tokenRes.status, JSON.stringify(tok)).toBe(200);
+	expect(tok.access_token).toMatch(/^msat_/);
+	const mcp = (id: number, method: string, params: unknown = {}) =>
+		fetch(`${baseURL}/mcp`, { method: 'POST', headers: { authorization: `Bearer ${tok.access_token}`, 'content-type': 'application/json', accept: 'application/json, text/event-stream', 'mcp-protocol-version': '2025-06-18' }, body: JSON.stringify({ jsonrpc: '2.0', id, method, params }) });
+	expect((await mcp(1, 'initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'e2e', version: '1' } })).status).toBe(200);
+	const list = await mcp(2, 'tools/list');
+	expect(list.status).toBe(200);
+	const tools = (await list.json()).result.tools.map((t: { name: string }) => t.name);
+	expect(tools).toEqual(expect.arrayContaining(['search_people']));
+	// Revoke, also server to server with no Origin.
+	const rev = await fetch(`${baseURL}/oauth/revoke`, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ token: tok.refresh_token, client_id: reg.client_id }).toString() });
+	expect(rev.status).toBe(200);
+	expect((await mcp(3, 'tools/list')).status).toBe(401);
+});
+
 test.afterAll(async ({ browser }) => {
 	const page = await browser.newPage();
 	await signIn(page, 'admin@example.org');
