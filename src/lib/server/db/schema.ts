@@ -1230,3 +1230,65 @@ export const report = pgTable(
 		check('report_subject', sql`${t.subject} in ('people','households','gifts','visits','spiritual','attendance')`)
 	]
 );
+
+// ---------------------------------------------------------------------------
+// Email (emails.md): the sent-mail log, digest opt-outs and pending "you've been assigned" notices
+// ---------------------------------------------------------------------------
+
+/**
+ * One row per email MannaScript tried to send. Never the body, and never a link: only who, which email,
+ * the subject line and how it went. The message itself travels sealed in the pg-boss job until it is sent.
+ */
+export const emailLog = pgTable(
+	'email_log',
+	{
+		id: uuid().primaryKey().defaultRandom(),
+		createdAt: created(),
+		/** When it was handed to the mail server (status sent). */
+		sentAt: ts(),
+		to: text().notNull(),
+		/** Which email (a key from src/lib/server/email/catalog.ts). */
+		emailKey: text().notNull(),
+		subject: text().notNull(),
+		/** queued | sent | retrying | failed */
+		status: text().notNull().default('queued'),
+		attempts: integer().notNull().default(0),
+		error: text(),
+		/** Who caused it: a user id, or null for the system (digests, backup warnings). */
+		causedByUserId: text(),
+		causedByName: text(),
+		/** The recipient, when known: user:<id> or person:<id>. */
+		recipient: text()
+	},
+	(t) => [index().on(t.createdAt), index().on(t.emailKey, t.createdAt), check('email_log_status', sql`${t.status} in ('queued','sent','retrying','failed')`)]
+);
+
+/** A digest someone turned off for themselves (My account, or the unsubscribe link in the email). */
+export const emailOptOut = pgTable(
+	'email_opt_out',
+	{
+		/** user:<id> or person:<id> */
+		recipient: text().notNull(),
+		emailKey: text().notNull(),
+		createdAt: created()
+	},
+	(t) => [primaryKey({ columns: [t.recipient, t.emailKey] })]
+);
+
+/** A follow-up assigned to a worker, waiting to be emailed (several within 10 minutes go in one email). */
+export const assignmentNotice = pgTable(
+	'assignment_notice',
+	{
+		id: uuid().primaryKey().defaultRandom(),
+		workerPersonId: uuid()
+			.notNull()
+			.references(() => person.id),
+		personId: uuid()
+			.notNull()
+			.references(() => person.id),
+		step: text(),
+		createdAt: created(),
+		sentAt: ts()
+	},
+	(t) => [index().on(t.workerPersonId).where(sql`${t.sentAt} is null`)]
+);

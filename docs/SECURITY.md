@@ -75,3 +75,27 @@ the person's other phone keeps working.
 
 A pass is never an MCP credential: `/mcp` accepts only OAuth and personal access tokens of user
 accounts, a pass device token is refused there, and no MCP tool creates, lists or revokes passes.
+
+## Email
+
+Every email MannaScript sends goes through one place (`src/lib/server/email/`), so the rules hold for all
+of them:
+
+- **Nothing sensitive in the body.** No giving amounts (a statement is the attached PDF), no pastoral notes,
+  no health details, and no one else's address unless the email's purpose is that person's visit. Digests
+  carry names and next steps only.
+- **Links that open data stay short-lived or single-use**, as before: password links (48 hours, once), pass
+  links (15 minutes, once), visit links (until they expire, "Don't forward it").
+- **The sent-mail log never keeps a body or a link.** It records who, which email, the subject, the status
+  and the mail server's error. The message waits in its pg-boss job sealed with a key derived from
+  AUTH_SECRET, and finished jobs are deleted after an hour.
+- **Security notices** (password changed, two-factor turned off or reset, passkey added, an app connected, a
+  sign-in from a new device) go after the change and never contain a code or a link that undoes it. They,
+  and the other account emails, cannot be turned off.
+- **Administrators hear about sign-in attacks:** the tenth failed sign-in for one account within an hour
+  emails everyone with admin.settings, once.
+- **No tracking.** The only image is the church logo, attached inline. Links are not rewritten.
+- **Unsubscribe links** are signed for one recipient and one digest. Opening the link changes nothing; the
+  button on the page does.
+- **The deliverability check** (SPF, DKIM, DMARC) is a DNS lookup made only when an administrator presses
+  Check. It is the only outside call besides sending mail.

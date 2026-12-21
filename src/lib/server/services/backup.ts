@@ -291,14 +291,13 @@ export async function restoreBackup(actor: Actor | null, name: string) {
 export async function backupWarningMail(now = new Date()) {
 	const s = await offsiteStatus();
 	if (!s.configured || !s.problem) return { sent: 0, reason: 'no_problem' as const };
-	const { resolveMailConfig, sendMail } = await import('../mail');
+	const { resolveMailConfig } = await import('../mail');
+	const { sendEmail } = await import('../email/send');
 	if (!(await resolveMailConfig())) return { sent: 0, reason: 'no_email' as const };
 	const day = now.toISOString().slice(0, 10);
 	const [row] = (await db.execute<{ value: { sentOn?: string } }>(sql`select value from setting where key = 'backup_warning'`)).rows;
 	if (row?.value?.sentOn === day) return { sent: 0, reason: 'already_sent' as const };
-	const admins = (await db.execute<{ email: string; name: string }>(sql`
-		select distinct u.email, u.name from "user" u join user_role ur on ur.user_id = u.id join role r on r.id = ur.role_id
-		where u.active and 'admin.settings' = any(r.permissions)`)).rows;
+	const admins = await settingsAdmins();
 	const why = !s.recipientSet
 		? 'Off-site copies are not being made because no encryption key is set (BACKUP_AGE_RECIPIENT).'
 		: s.lastGood
@@ -306,13 +305,30 @@ export async function backupWarningMail(now = new Date()) {
 			: 'No backup has reached off-site storage yet.';
 	let sent = 0;
 	for (const a of admins) {
-		const ok = await sendMail({
-			to: a.email,
-			subject: 'MannaScript: the off-site backup needs attention',
-			text: `${a.name},\n\n${why}\n\nBackups on the server itself are still being made, but a fire or a failed disk would take them too. Open Settings > Backups in MannaScript for details.\n\nYou will get this email once a day until it is fixed.\n`
-		});
-		if (ok) sent++;
+		const r = await sendEmail({ key: 'backup_offsite', to: a.email, recipient: `user:${a.id}`, params: { name: a.name, why } });
+		if (r.ok) sent++;
 	}
 	await db.execute(sql`insert into setting (key, value) values ('backup_warning', ${JSON.stringify({ sentOn: day })}::jsonb) on conflict (key) do update set value = excluded.value, updated_at = now()`);
 	return { sent, reason: 'sent' as const };
+}
+
+/** Active users who can change settings: they get the backup and sign-in emails. */
+export async function settingsAdmins() {
+	return (
+		await db.execute<{ id: string; email: string; name: string }>(sql`
+		select distinct u.id, u.email, u.name from "user" u join user_role ur on ur.user_id = u.id join role r on r.id = ur.role_id
+		where u.active and u.deleted_at is null and 'admin.settings' = any(r.permissions)`)
+	).rows;
+}
+
+/** The nightly backup failed: tell every administrator, if email is set up. */
+export async function backupFailedMail(problem: string, now = new Date()) {
+	const { sendEmail } = await import('../email/send');
+	const { when } = await import('../email/define');
+	let sent = 0;
+	for (const a of await settingsAdmins()) {
+		const r = await sendEmail({ key: 'backup_failed', to: a.email, recipient: `user:${a.id}`, params: { name: a.name, error: problem.slice(0, 300), when: when(now, config.timeZone) } });
+		if (r.ok) sent++;
+	}
+	return { sent };
 }

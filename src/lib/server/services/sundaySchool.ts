@@ -22,6 +22,7 @@ import { audit } from '../audit';
 import { can, canAny, ledGroupIds, requireAny, type Actor } from '../actor';
 import { isoDate, optText, today } from './common';
 import { ensureWorker, isAssignableSql } from './workers';
+import { noteAssignments } from '../email/digests';
 import { fold } from '#lib/searchQuery';
 import {
 	AUDIENCES,
@@ -483,6 +484,7 @@ export async function assignAbsentee(who: Who | null, groupId: string, input: un
 		const after = { followUpPersonId: assignee, followUpTeamId: null, followUpStep: `Visit: missing from ${g.name}`, followUpDue: addDays(now, 7) };
 		await tx.update(schema.person).set(after).where(eq(schema.person.id, personId));
 		await audit(tx, by, { action: 'update', entity: 'follow_up', entityId: personId, before, after, meta: { groupId, reason: 'missing from Sunday school', ...passMeta(w, groupId) } });
+		if (before.followUpPersonId !== assignee) await noteAssignments(tx, assignee, [personId], after.followUpStep, w.personId);
 		return after;
 	});
 }

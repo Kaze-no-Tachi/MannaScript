@@ -24,7 +24,8 @@ import { db, schema, type Q } from '../db';
 import { audit } from '../audit';
 import { requireAny, type Actor } from '../actor';
 import { config } from '../config';
-import { isMailConfigured, sendMail } from '../mail';
+import { isMailConfigured } from '../mail';
+import { sendEmail } from '../email/send';
 import { tokenHash } from '../services/visitLinks';
 import { isAssignableSql } from '../services/workers';
 import { getChurch } from '../services/settings';
@@ -159,8 +160,7 @@ export async function requestPassLink(input: unknown, ip: string | null): Promis
 	let { by_email: byEmail, by_ip: byIp } = counts.rows[0];
 	const matches = await db.execute<{ id: string }>(sql`
 		select p.id from person p where lower(trim(p.email)) = ${email} and ${isAssignableSql()} order by p.created_at`);
-	const church = await getChurch();
-	const outbox: { to: string; subject: string; text: string }[] = [];
+	const outbox: { personId: string; firstName: string; url: string }[] = [];
 	for (const m of matches.rows) {
 		if (byEmail >= EMAILS_PER_ADDRESS_HOUR || byIp >= EMAILS_PER_IP_HOUR) break;
 		const pj = await personAndJobs(db, m.id);
@@ -173,14 +173,10 @@ export async function requestPassLink(input: unknown, ip: string | null): Promis
 		});
 		byEmail++;
 		byIp++;
-		outbox.push({
-			to: email,
-			subject: `Your pass for ${church.name}`,
-			text: `Hello ${pj.person.firstName},\n\nOpen this link on the phone or tablet you will use at church. It sets up your pass for ${church.name}, works once, and stops working in ${LOGIN_MINUTES} minutes:\n\n${passLinkUrl(token)}\n\nAfter that, open the page from your home screen.\n\nIf you did not ask for this, you can ignore this email.\n`
-		});
+		outbox.push({ personId: pj.person.id, firstName: pj.person.firstName, url: passLinkUrl(token) });
 	}
 	const delivery = (async () => {
-		for (const msg of outbox) await sendMail(msg);
+		for (const m of outbox) await sendEmail({ key: 'pass_link', to: email, recipient: `person:${m.personId}`, causedBy: null, params: { firstName: m.firstName, url: m.url, minutes: LOGIN_MINUTES } });
 	})().catch((e) => console.error('[pass] email failed', e));
 	return { delivery };
 }
@@ -240,12 +236,7 @@ export async function redeemPassLogin(token: string, opts: { ip: string | null; 
 		return { deviceToken, device: d, person: pj.person, replaced };
 	});
 	if (out?.replaced.length && out.person.email) {
-		const church = await getChurch();
-		await sendMail({
-			to: out.person.email,
-			subject: `Your pass for ${church.name} was set up on a new phone`,
-			text: `Hello ${out.person.firstName},\n\nYour pass was set up on a new phone. If this wasn't you, tell the church office.\n\nThe oldest phone that held your pass no longer works.\n`
-		}).catch(() => false);
+		await sendEmail({ key: 'pass_new_phone', to: out.person.email, recipient: `person:${out.person.id}`, causedBy: null, params: { firstName: out.person.firstName } }).catch(() => null);
 	}
 	return out;
 }

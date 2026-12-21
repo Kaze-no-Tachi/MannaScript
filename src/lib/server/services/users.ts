@@ -7,7 +7,9 @@ import { audit } from '../audit';
 import { requireAny, type Actor } from '../actor';
 import { hashPassword } from '../password';
 import { config } from '../config';
-import { isMailConfigured, sendMail } from '../mail';
+import { sendEmail } from '../email/send';
+import { later, sendSecurityNotice } from '../email/notices';
+import { googleEnabled } from '../google';
 import { revokeAllForUser } from '../mcp/tokens';
 
 const RESET_HOURS = 48;
@@ -105,8 +107,13 @@ export async function createUser(actor: Actor | null, input: z.infer<typeof user
 		return u;
 	});
 	let resetLink: string | null = null;
-	if (!data.password) resetLink = (await createResetLink(a, result.id)).url;
-	return { user: result, resetLink };
+	let invited = false;
+	if (!data.password) {
+		const r = await createResetLink(a, result.id, { invite: true });
+		resetLink = r.url;
+		invited = r.emailed;
+	}
+	return { user: result, resetLink, invited };
 }
 
 export const userUpdateSchema = z.object({
@@ -130,7 +137,8 @@ async function snapshotUser(q: Q, id: string) {
 export async function updateUser(actor: Actor | null, id: string, input: z.infer<typeof userUpdateSchema>) {
 	const a = requireAny(actor, 'admin.users');
 	const data = userUpdateSchema.parse(input);
-	return db.transaction(async (tx) => {
+	const before0 = await snapshotUser(db, id);
+	const out = await db.transaction(async (tx) => {
 		const before = await snapshotUser(tx, id);
 		if (!before) error(404, 'User not found.');
 		await liveUser(tx, id);
@@ -154,6 +162,21 @@ export async function updateUser(actor: Actor | null, id: string, input: z.infer
 		await audit(tx, a, { action: 'update', entity: 'user', entityId: id, before, after });
 		return after;
 	});
+	if (out && before0 && out.roles.join() !== before0.roles.join() && out.active) later(sendAccessChanged(a, id), 'access changed email');
+	return out;
+}
+
+/** "Your access changed": the user's roles now, in plain words. */
+async function sendAccessChanged(by: Actor, userId: string) {
+	const [u] = await db.select({ name: schema.user.name, email: schema.user.email }).from(schema.user).where(and(eq(schema.user.id, userId), isNull(schema.user.deletedAt)));
+	if (!u) return;
+	const roles = await db
+		.select({ name: schema.role.name })
+		.from(schema.userRole)
+		.innerJoin(schema.role, eq(schema.role.id, schema.userRole.roleId))
+		.where(eq(schema.userRole.userId, userId))
+		.orderBy(schema.role.name);
+	await sendEmail({ key: 'access_changed', to: u.email, recipient: `user:${userId}`, causedBy: { userId: by.userId, name: by.name }, params: { name: u.name, by: by.name, roles: roles.map((r) => r.name) } });
 }
 
 function tokenHash(token: string) {
@@ -162,9 +185,10 @@ function tokenHash(token: string) {
 
 /**
  * Admin-generated password reset link. Shown to the admin to pass on in person or by text,
- * and emailed as well when SMTP is configured.
+ * and emailed as well when SMTP is configured: as the invite for someone who has never signed in
+ * (or when invite is set), otherwise as the password link.
  */
-export async function createResetLink(actor: Actor | null, userId: string) {
+export async function createResetLink(actor: Actor | null, userId: string, opts: { invite?: boolean } = {}) {
 	const a = requireAny(actor, 'admin.users');
 	const [u] = await db.select().from(schema.user).where(and(eq(schema.user.id, userId), isNull(schema.user.deletedAt)));
 	if (!u) error(404, 'User not found.');
@@ -175,15 +199,55 @@ export async function createResetLink(actor: Actor | null, userId: string) {
 		await audit(tx, a, { action: 'password_reset_link', entity: 'user', entityId: userId, meta: { expiresAt } });
 	});
 	const url = `${config.baseUrl.replace(/\/$/, '')}/reset-password/${token}`;
-	let emailed = false;
-	if (await isMailConfigured()) {
-		emailed = await sendMail({
-			to: u.email,
-			subject: 'Set your MannaScript password',
-			text: `Hello ${u.name},\n\nUse this link to set your MannaScript password. It works once and expires in ${RESET_HOURS} hours.\n\n${url}\n`
-		});
+	const invite = opts.invite || (await neverSignedIn(userId));
+	const causedBy = { userId: a.userId, name: a.name };
+	const sent = invite
+		? await sendEmail({ key: 'invite', to: u.email, recipient: `user:${userId}`, causedBy, params: { name: u.name, inviter: a.name, roles: await roleNamesOf(userId), url, expiresHours: RESET_HOURS, google: googleEnabled() } })
+		: await sendEmail({ key: 'password_link', to: u.email, recipient: `user:${userId}`, causedBy, params: { name: u.name, url, expiresHours: RESET_HOURS } });
+	return { url, expiresAt, emailed: sent.ok, invite };
+}
+
+async function roleNamesOf(userId: string) {
+	const rows = await db
+		.select({ name: schema.role.name })
+		.from(schema.userRole)
+		.innerJoin(schema.role, eq(schema.role.id, schema.userRole.roleId))
+		.where(eq(schema.userRole.userId, userId))
+		.orderBy(schema.role.name);
+	return rows.map((r) => r.name);
+}
+
+async function neverSignedIn(userId: string) {
+	const r = await db.execute<{ n: number }>(sql`select count(*)::int as n from audit_log where action = 'sign_in' and user_id = ${userId}`);
+	return r.rows[0].n === 0;
+}
+
+export type InviteState = 'pending' | 'used' | 'expired' | 'none';
+
+/**
+ * Invites for the Users page: for each user who has never signed in, whether their newest password link
+ * is waiting (pending), used, or expired unused. Users who have signed in, or never had a link: none.
+ */
+export async function inviteStatuses(actor: Actor | null, userIds?: string[]) {
+	requireAny(actor, 'admin.users');
+	const rows = await db.execute<{ user_id: string; created_at: Date; expires_at: Date; used_at: Date | null; signed_in: boolean }>(sql`
+		select distinct on (t.user_id) t.user_id, t.created_at, t.expires_at, t.used_at,
+			exists (select 1 from audit_log l where l.action = 'sign_in' and l.user_id = t.user_id) as signed_in
+		from password_reset_token t
+		${userIds ? sql`where t.user_id in (${sql.join((userIds.length ? userIds : ['']).map((i) => sql`${i}`), sql`, `)})` : sql``}
+		order by t.user_id, t.created_at desc`);
+	const out = new Map<string, { state: InviteState; createdAt: Date; expiresAt: Date }>();
+	const now = Date.now();
+	for (const r of rows.rows) {
+		const state: InviteState = r.signed_in ? 'none' : r.used_at ? 'used' : new Date(r.expires_at).getTime() <= now ? 'expired' : 'pending';
+		out.set(r.user_id, { state, createdAt: new Date(r.created_at), expiresAt: new Date(r.expires_at) });
 	}
-	return { url, expiresAt, emailed };
+	return out;
+}
+
+/** "Send a new invite": a fresh link, emailed as the invite. */
+export async function sendNewInvite(actor: Actor | null, userId: string) {
+	return createResetLink(actor, userId, { invite: true });
 }
 
 export async function findResetToken(token: string) {
@@ -206,9 +270,9 @@ export async function resetPassword(token: string, password: string, ip: string 
 	const row = await findResetToken(token);
 	if (!row) error(400, 'This link has expired or was already used. Ask your administrator for a new one.');
 	const hashed = await hashPassword(password);
-	await db.transaction(async (tx) => {
+	const hadPassword = await db.transaction(async (tx) => {
 		const [acct] = await tx
-			.select({ id: schema.account.id })
+			.select({ id: schema.account.id, password: schema.account.password })
 			.from(schema.account)
 			.where(and(eq(schema.account.userId, row.userId), eq(schema.account.providerId, 'credential')));
 		if (acct) {
@@ -219,7 +283,10 @@ export async function resetPassword(token: string, password: string, ip: string 
 		await tx.update(schema.passwordResetToken).set({ usedAt: new Date() }).where(eq(schema.passwordResetToken.id, row.id));
 		await tx.delete(schema.session).where(eq(schema.session.userId, row.userId));
 		await audit(tx, { userId: row.userId, name: row.name, ip }, { action: 'password_reset', entity: 'user', entityId: row.userId });
+		return Boolean(acct?.password);
 	});
+	// Setting a first password (from the invite) is not a change worth a notice.
+	if (hadPassword) later(sendSecurityNotice(row.userId, 'password_changed', { ip }), 'password notice');
 	return { email: row.email };
 }
 

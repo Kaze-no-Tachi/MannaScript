@@ -36,7 +36,19 @@ export interface MailMessage {
 	to: string;
 	subject: string;
 	text: string;
-	attachments?: { filename: string; content: Buffer; contentType?: string }[];
+	/** The branded HTML version (src/lib/server/email). */
+	html?: string;
+	/** The display name for the From address, such as the church's name. */
+	fromName?: string;
+	replyTo?: string;
+	headers?: Record<string, string>;
+	/** cid is set for the inline logo. */
+	attachments?: { filename: string; content: Buffer; contentType?: string; cid?: string }[];
+}
+
+/** The bare address from "office@example.org" or "Office <office@example.org>". */
+export function fromAddress(from: string) {
+	return /<([^<>\s]+@[^<>\s]+)>/.exec(from)?.[1] ?? from.trim();
 }
 
 /**
@@ -44,22 +56,35 @@ export interface MailMessage {
  * never resolves), messages are written there as JSON instead of being sent. Email must still be set up
  * in Settings, so "is email set up?" behaves exactly as in production.
  */
-async function capture(dir: string, msg: MailMessage) {
+async function capture(dir: string, msg: MailMessage & { from?: string }) {
 	const { mkdir, writeFile } = await import('node:fs/promises');
 	const path = await import('node:path');
 	const { randomUUID } = await import('node:crypto');
 	await mkdir(dir, { recursive: true });
-	const record = { to: msg.to, subject: msg.subject, text: msg.text, attachments: (msg.attachments ?? []).map((a) => ({ filename: a.filename, size: a.content.length, pdf: a.content.subarray(0, 5).toString() === '%PDF-' })) };
+	const record = {
+		to: msg.to,
+		from: msg.fromName ? `${msg.fromName} <${fromAddress(msg.from ?? '')}>` : (msg.from ?? ''),
+		replyTo: msg.replyTo ?? null,
+		subject: msg.subject,
+		text: msg.text,
+		html: msg.html ?? null,
+		headers: msg.headers ?? {},
+		inline: (msg.attachments ?? []).filter((a) => a.cid).length,
+		attachments: (msg.attachments ?? []).filter((a) => !a.cid).map((a) => ({ filename: a.filename, size: a.content.length, pdf: a.content.subarray(0, 5).toString() === '%PDF-' }))
+	};
 	await writeFile(path.join(dir, `${Date.now()}-${randomUUID()}.json`), JSON.stringify(record));
 }
 
-/** Sends a plain-text email. Returns ok: false with a readable reason instead of throwing. */
+/**
+ * Hands one message to the mail server. Returns ok: false with a readable reason instead of throwing.
+ * Everything else should send through src/lib/server/email (templates, the sent-mail log, retries).
+ */
 export async function sendMailDetailed(msg: MailMessage, override?: MailConfig | null): Promise<{ ok: boolean; error?: string }> {
 	const c = override ?? (await resolveMailConfig());
 	if (!c) return { ok: false, error: 'Email is not set up.' };
 	if (process.env.MAIL_CAPTURE_DIR && process.env.NODE_ENV !== 'production' && c.host.endsWith('.test')) {
 		if (msg.to.endsWith('.invalid')) return { ok: false, error: 'Recipient address rejected (test).' };
-		await capture(process.env.MAIL_CAPTURE_DIR, msg);
+		await capture(process.env.MAIL_CAPTURE_DIR, { ...msg, from: c.from });
 		return { ok: true };
 	}
 	const nodemailer = await import('nodemailer');
@@ -72,7 +97,8 @@ export async function sendMailDetailed(msg: MailMessage, override?: MailConfig |
 		greetingTimeout: 10_000
 	});
 	try {
-		await transport.sendMail({ from: c.from, ...msg });
+		const { fromName, ...rest } = msg;
+		await transport.sendMail({ ...rest, from: fromName ? { name: fromName, address: fromAddress(c.from) } : c.from });
 		return { ok: true };
 	} catch (e) {
 		const error = (e as Error).message;
@@ -81,6 +107,3 @@ export async function sendMailDetailed(msg: MailMessage, override?: MailConfig |
 	}
 }
 
-export async function sendMail(msg: MailMessage): Promise<boolean> {
-	return (await sendMailDetailed(msg)).ok;
-}

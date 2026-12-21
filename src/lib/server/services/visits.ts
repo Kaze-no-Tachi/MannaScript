@@ -15,6 +15,7 @@ import { classPersonIds, requireAny, requirePersonVisible, type Actor } from '..
 import { baptismStatusSql, isoDate, optDate, optText, statusSql, today } from './common';
 import { OUTCOMES, SOURCES } from '#lib/visitation';
 import { assigneeNames, checkAssignee, ensureWorker, myPersonId, myTeamIds, parseAssignee } from './workers';
+import { noteAssignments } from '../email/digests';
 
 /** An assignee as forms send it: "person:<id>", "team:<id>", or empty for nobody. */
 const assigneeField = z.preprocess((v) => (v === '' ? null : v), z.string().max(80).nullable().optional());
@@ -137,11 +138,14 @@ export async function createVisitIn(tx: Q, actor: Actor, input: unknown) {
 			})
 			.returning();
 		const followUp = { followUpPersonId: assignee.personId, followUpTeamId: assignee.teamId, followUpStep: d.nextStep ?? null, followUpDue: d.nextStepDue ?? null };
-		if (personId) {
-			await tx.update(schema.person).set(followUp).where(eq(schema.person.id, personId));
-		} else if (householdId) {
-			await tx.update(schema.person).set(followUp).where(and(eq(schema.person.householdId, householdId), isNull(schema.person.deletedAt), inArray(schema.person.householdRole, ['head', 'spouse'])));
+		const who = personId ? eq(schema.person.id, personId) : householdId ? and(eq(schema.person.householdId, householdId), isNull(schema.person.deletedAt), inArray(schema.person.householdRole, ['head', 'spouse'])) : null;
+		let followed: string[] = [];
+		if (who) {
+			followed = (await tx.select({ id: schema.person.id, prev: schema.person.followUpPersonId }).from(schema.person).where(who)).filter((r) => r.prev !== assignee.personId).map((r) => r.id);
+			await tx.update(schema.person).set(followUp).where(who);
 		}
+		// "You've been assigned a visit": only for a newly assigned worker, and not when you assigned yourself.
+		await noteAssignments(tx, assignee.personId, followed, d.nextStep ?? null, a.personId);
 		await audit(tx, a, { action: 'create', entity: 'visit', entityId: row.id, after: row, meta: { personId, householdId, followUp } });
 		return { visit: row, salvation };
 	}
@@ -233,6 +237,7 @@ export async function setFollowUp(actor: Actor | null, personId: string, input: 
 		};
 		await tx.update(schema.person).set(after).where(eq(schema.person.id, personId));
 		await audit(tx, a, { action: 'update', entity: 'follow_up', entityId: personId, before, after });
+		if (after.followUpPersonId !== before.followUpPersonId) await noteAssignments(tx, after.followUpPersonId, [personId], after.followUpStep, a.personId);
 		return after;
 	});
 }
