@@ -40,6 +40,14 @@ describe('cross-site form posts', () => {
 		expect((await form('/sign-in', fields, { origin: base() })).status).toBe(400);
 		// Only the exact exempt paths: one that merely starts the same way is checked.
 		expect((await form('/oauth/token/x', {}, {})).status).toBe(403);
+		// Visit-link and pass pages send no-referrer, so the phone posts with Origin: null: taken from the
+		// same origin (or an older phone that does not say), refused when the browser says it came from elsewhere.
+		const pass = (fetchSite?: string) => form('/pass?/send', { email: 'nobody@example.org' }, { origin: 'null', ...(fetchSite ? { 'sec-fetch-site': fetchSite } : {}) });
+		expect((await pass('same-origin')).status).not.toBe(403);
+		expect((await pass()).status).not.toBe(403);
+		expect((await pass('cross-site')).status).toBe(403);
+		expect((await form('/v/not-a-real-token?/report', { result: 'visited' }, { origin: 'null', 'sec-fetch-site': 'same-origin' })).status).not.toBe(403);
+		expect((await form('/v/not-a-real-token?/report', { result: 'visited' }, { origin: 'https://evil.example' })).status).toBe(403);
 		// Not a form: the JSON API is not this check's business (it is refused for want of a session).
 		expect((await fetch(base() + '/api/v1/people', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' })).status).toBe(401);
 	});

@@ -22,7 +22,7 @@ const PUBLIC_ASSET = /^\/(_app|fonts|brand|favicon)/;
 export const handle: Handle = async ({ event, resolve }) => {
 	await startup();
 	const path = event.url.pathname;
-	if (crossSiteForm(event.request.method, event.request.headers.get('content-type'), event.request.headers.get('origin'), event.url)) {
+	if (crossSiteForm(event.request.method, event.request.headers.get('content-type'), event.request.headers.get('origin'), event.url, event.request.headers.get('sec-fetch-site'))) {
 		const message = 'Cross-site form submissions are not allowed.';
 		return path.startsWith('/api/') || (event.request.headers.get('accept') ?? '').includes('application/json') ? json({ error: message }, { status: 403 }) : new Response(message, { status: 403, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
 	}
