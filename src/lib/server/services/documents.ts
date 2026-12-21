@@ -176,9 +176,9 @@ async function storeBytes(bytes: Buffer, contentType: string) {
 
 /** One uploaded file: checked, cleaned, stored, recorded and audited. */
 export async function uploadDocument(actor: Actor | null, t: Target, input: { file: File | null; title?: string; category?: string; visibility?: string }) {
+	requireAny(requireAny(actor, 'people.edit'), 'people.view');
 	const d = uploadSchema.parse({ title: input.title || undefined, category: input.category, visibility: input.visibility || undefined });
 	const a = requireEdit(actor, d.visibility);
-	requireAny(a, 'people.view');
 	await requireTarget(t);
 	const file = input.file;
 	if (!file || typeof file.arrayBuffer !== 'function' || !file.size) error(400, 'Choose a file to add.');
@@ -225,8 +225,8 @@ const updateSchema = z.object({
 });
 
 export async function updateDocument(actor: Actor | null, id: string, input: unknown) {
-	const d = updateSchema.parse(input);
 	const a0 = requireAny(actor, 'people.edit');
+	const d = updateSchema.parse(input);
 	const before = await loadVisible(a0, id);
 	requireEdit(a0, before.visibility as Visibility);
 	if (d.visibility) requireEdit(a0, d.visibility);
@@ -240,8 +240,8 @@ export async function updateDocument(actor: Actor | null, id: string, input: unk
 
 /** Soft delete with a reason. The file stays for 30 days, then the nightly job purges it. */
 export async function deleteDocument(actor: Actor | null, id: string, input: unknown) {
-	const { reason } = z.object({ reason: z.string().trim().min(1, 'Say why it is being deleted.').max(500) }).parse(input);
 	const a = requireAny(actor, 'people.edit');
+	const { reason } = z.object({ reason: z.string().trim().min(1, 'Say why it is being deleted.').max(500) }).parse(input);
 	const r = await loadVisible(a, id);
 	requireEdit(a, r.visibility as Visibility);
 	await db.transaction(async (tx) => {

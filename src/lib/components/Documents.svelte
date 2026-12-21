@@ -147,26 +147,27 @@
 	{#if documents.length}
 		<SortBar {sort} stacked />
 		<table class="t compact docs" aria-label="Documents">
-			<thead><tr><SortTh {sort} key="title">Title</SortTh><SortTh {sort} key="category">Category</SortTh><SortTh {sort} key="date">Date</SortTh><SortTh {sort} key="size" class="num">Size</SortTh><SortTh {sort} key="by">Added by</SortTh><th><span class="sr-only">Actions</span></th></tr></thead>
+			<thead><tr><SortTh {sort} key="title">Title</SortTh><SortTh {sort} key="category">Category</SortTh><SortTh {sort} key="date">Date</SortTh>{#if canEdit}<th><span class="sr-only">Actions</span></th>{/if}</tr></thead>
 			<tbody>
 				{#each sort.rows(documents) as d (d.id)}
 					<tr data-testid="document-row">
 						<td data-label="Title">
 							<a href="/api/v1/documents/{d.id}/file" target="_blank" rel="noopener">{d.title}</a>
-							<div class="sub">
+							<div class="sub small muted">
 								{#if d.visibility !== 'people'}<span class="chip neutral">{VISIBILITY_LABEL[d.visibility]}</span>{/if}
 								{#if d.source !== 'upload'}<span class="chip neutral">{SOURCE_LABEL[d.source]}</span>{/if}
 								{#if fromHousehold(d)}<span class="chip neutral">Household</span>{/if}
+								<span>{fmtBytes(d.size)}{d.by ? `, added by ${d.by}` : ''}</span>
+								<a href="/api/v1/documents/{d.id}/file?download=1" aria-label="Download {d.title}">Download</a>
 							</div>
 						</td>
 						<td data-label="Category">{d.category}</td>
-						<td data-label="Date">{fmtDate(day(d.at))}</td>
-						<td data-label="Size" class="num">{fmtBytes(d.size)}</td>
-						<td data-label="Added by">{d.by ?? ''}</td>
-						<td class="acts">
-							<a class="btn small" href="/api/v1/documents/{d.id}/file?download=1" aria-label="Download {d.title}">Download</a>
-							{#if canEdit && visibilities.includes(d.visibility)}<button class="btn small" type="button" aria-label="Delete {d.title}" onclick={() => { deleting = d; reason = ''; error = ''; }}><Icon name="trash" size={16} /></button>{/if}
-						</td>
+						<td data-label="Date" class="nowrap">{fmtDate(day(d.at))}</td>
+						{#if canEdit}
+							<td class="acts">
+								{#if visibilities.includes(d.visibility)}<button class="btn small" type="button" aria-label="Delete {d.title}" onclick={() => { deleting = d; reason = ''; error = ''; }}><Icon name="trash" size={16} /></button>{/if}
+							</td>
+						{/if}
 					</tr>
 				{/each}
 			</tbody>
@@ -248,8 +249,8 @@
 
 <style>
 	.docs .acts { white-space: nowrap; text-align: right; }
-	.docs .sub { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 2px; }
-	.docs .sub:empty { display: none; }
+	.docs .sub { display: flex; gap: 4px .5rem; flex-wrap: wrap; align-items: center; margin-top: 2px; }
+	.docs .nowrap { white-space: nowrap; }
 	.drop { border: 2px dashed var(--ln); border-radius: 12px; padding: 1.25rem; text-align: center; }
 	.drop.over { border-color: var(--nv, currentColor); background: var(--sf2, transparent); }
 	.drop p { margin: 0 0 .5rem; }

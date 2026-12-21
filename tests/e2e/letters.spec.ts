@@ -85,7 +85,7 @@ test("Write a letter: print one letter from a visitor's page", async ({ page }) 
 	const row = page.getByTestId('letter-row').first();
 	await expect(row).toContainText('First-time visitor');
 	await expect(row).toContainText('Printed');
-	await expect(row.getByRole('link', { name: 'Print again' })).toBeVisible();
+	await expect(row.getByRole('link', { name: 'Open the letter' })).toBeVisible();
 
 	// It counts as a contact: the visitor is no longer "not contacted".
 	const rows = await (await page.request.get(`/api/v1/visitors?filter=not_contacted&q=${surname}`)).json();
