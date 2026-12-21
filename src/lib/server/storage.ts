@@ -1,6 +1,7 @@
 /**
  * One storage layer for documents and photos, with two backends:
- *   local: files under config.filesDir (the files volume, /data/files in Docker), for self-hosters and tests.
+ *   local: documents under config.filesDir (the files volume, /data/files in Docker), and photos where they
+ *          have always been, the photos volume (config.photosDir), so an existing install needs no move.
  *   r2:    a private Cloudflare R2 bucket (S3-compatible), chosen by FILES_STORAGE and the R2_* settings.
  *
  * Keys are `<area>/<random id>[suffix]` (documents/…, photos/…), never an uploaded file name. Nothing here
@@ -13,6 +14,7 @@ import { mkdir, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/p
 import path from 'node:path';
 import { Readable } from 'node:stream';
 import { config } from './config';
+import { R2Storage } from './storage-r2';
 
 export type StorageArea = 'documents' | 'photos';
 
@@ -20,6 +22,14 @@ export interface StoredFile {
 	key: string;
 	size: number;
 	sha256: string;
+}
+
+export interface ListedFile {
+	key: string;
+	size: number;
+	modifiedAt: Date;
+	/** The backend's change tag (R2's ETag; size and time on local), to notice a changed file without reading it. */
+	tag: string;
 }
 
 export interface FileStream {
@@ -39,8 +49,8 @@ export interface StorageBackend {
 	stat(key: string): Promise<{ size: number } | null>;
 	/** Removes the file; no error when it is already gone. */
 	remove(key: string): Promise<void>;
-	/** Every file whose key starts with prefix. */
-	list(prefix: string): AsyncIterable<{ key: string; size: number }>;
+	/** Every file whose key starts with prefix, with when it was last written. */
+	list(prefix: string): AsyncIterable<ListedFile>;
 }
 
 const KEY = /^(documents|photos)\/[A-Za-z0-9][A-Za-z0-9._-]{0,120}$/;
@@ -60,12 +70,24 @@ export function sha256(bytes: Buffer): string {
 	return createHash('sha256').update(bytes).digest('hex');
 }
 
-class LocalStorage implements StorageBackend {
+/** Local folders by area: documents in the files volume, photos in the photos volume. */
+export interface LocalRoots {
+	documents: string;
+	photos: string;
+}
+
+export class LocalStorage implements StorageBackend {
 	readonly name = 'local' as const;
-	constructor(private readonly root: string) {}
+	constructor(private readonly roots: LocalRoots) {}
+
+	private dir(area: string) {
+		if (area !== 'documents' && area !== 'photos') throw new Error(`Bad storage area: ${area}`);
+		return this.roots[area];
+	}
 
 	private file(key: string) {
-		return path.join(this.root, ...checkKey(key).split('/'));
+		const [area, name] = checkKey(key).split('/');
+		return path.join(this.dir(area), name);
 	}
 
 	async put(key: string, bytes: Buffer): Promise<StoredFile> {
@@ -109,8 +131,7 @@ class LocalStorage implements StorageBackend {
 
 	async *list(prefix: string) {
 		const area = prefix.split('/')[0];
-		if (area !== 'documents' && area !== 'photos') throw new Error(`Bad storage prefix: ${prefix}`);
-		const dir = path.join(this.root, area);
+		const dir = this.dir(area);
 		let names: string[];
 		try {
 			names = await readdir(dir);
@@ -120,9 +141,9 @@ class LocalStorage implements StorageBackend {
 		}
 		for (const name of names.sort()) {
 			const key = `${area}/${name}`;
-			if (!key.startsWith(prefix) || name.includes('.partial-')) continue;
+			if (!key.startsWith(prefix) || name.includes('.partial-') || !KEY.test(key)) continue;
 			const s = await stat(path.join(dir, name));
-			if (s.isFile()) yield { key, size: s.size };
+			if (s.isFile()) yield { key, size: s.size, modifiedAt: s.mtime, tag: `${s.size}-${s.mtimeMs}` };
 		}
 	}
 }
@@ -133,11 +154,7 @@ let cached: { id: string; backend: StorageBackend } | null = null;
 export function storage(): StorageBackend {
 	const id = config.filesStorage === 'r2' ? `r2:${JSON.stringify(config.r2)}` : `local:${config.filesDir}`;
 	if (cached?.id === id) return cached.backend;
-	let backend: StorageBackend;
-	if (config.filesStorage === 'r2') {
-		// The R2 backend (src/lib/server/storage-r2.ts) is added with the storage work.
-		throw new Error('The R2 storage backend is not available yet; set FILES_STORAGE=local.');
-	} else backend = new LocalStorage(config.filesDir);
+	const backend: StorageBackend = config.filesStorage === 'r2' ? new R2Storage(config.r2) : new LocalStorage({ documents: path.join(config.filesDir, 'documents'), photos: config.photosDir });
 	cached = { id, backend };
 	return backend;
 }

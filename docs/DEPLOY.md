@@ -167,8 +167,8 @@ Many VPS providers block port 25. Use a transactional email provider on **port 5
 
 ### 5a. The bucket
 
-- **Cloudflare R2**: R2 → **Create bucket** (`example-church-backups`). **Settings** → **Object lifecycle rules** → delete objects after **30 days**. **Manage R2 API tokens** → create a token with **Object Read & Write** on that bucket only. In `.env`: `S3_ENDPOINT=https://<account-id>.r2.cloudflarestorage.com`, `S3_REGION=auto`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`.
-- **Backblaze B2**: create a private bucket; **Lifecycle settings** → keep only the last version, and "delete prior versions after 30 days" (or a custom rule to hide and delete after 30 days). **Application keys** → a key for that bucket only. `S3_ENDPOINT=https://s3.<region>.backblazeb2.com`, `S3_REGION=<region>`.
+- **Cloudflare R2**: R2 → **Create bucket** (`example-church-backups`). **Settings** → **Object lifecycle rules** → delete objects after **30 days**, with the prefix set to `mannascript/mannascript-` (your `S3_PREFIX` followed by `mannascript-`), so the rule only removes old backup archives. With documents in R2 (5d) their encrypted copies sit under `mannascript/files/`, and MannaScript removes those itself. **Manage R2 API tokens** → create a token with **Object Read & Write** on that bucket only. In `.env`: `S3_ENDPOINT=https://<account-id>.r2.cloudflarestorage.com`, `S3_REGION=auto`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`.
+- **Backblaze B2**: create a private bucket; **Lifecycle settings** → keep only the last version, and "delete prior versions after 30 days" (or a custom rule to hide and delete after 30 days, scoped to the `mannascript/mannascript-` prefix like the R2 rule). **Application keys** → a key for that bucket only. `S3_ENDPOINT=https://s3.<region>.backblazeb2.com`, `S3_REGION=<region>`.
 
 ### 5b. The encryption key pair (on a laptop, never the server)
 
@@ -185,6 +185,22 @@ age-keygen -o mannascript-backup-key.txt
 Restart (`docker compose --profile tunnel up -d`), then Settings → Backups → **Back up now**. The page should show the last off-site copy, its size, and "Encrypted: Yes (age)".
 
 If `BACKUP_AGE_RECIPIENT` is missing, MannaScript refuses to upload and the Backups page says so. If the last good off-site copy is more than two days old, the page warns, the menu shows a mark, and administrators get an email once a day.
+
+### 5c. Documents and photos on the server (the default)
+
+With `FILES_STORAGE=local` documents and kept letters are on the `files` volume (`/data/files`) and photos on the `photos` volume (`/data/photos`). Every backup has three parts: the database (`.dump`), the photos (`-photos.tar.gz`) and the documents (`-files.tar.gz`), and all three are encrypted and copied off-site. Settings → **Storage** shows how much space each uses and warns when the disk passes 80%.
+
+### 5d. Documents and photos in R2
+
+R2 keeps the files off the server's disk and costs nothing up to 10 GB (Settings → Storage shows the estimate). It is a second bucket, separate from the backup bucket.
+
+1. R2 → **Create bucket** `mannascript-files`. Leave public access off and add no custom domain: MannaScript streams every file itself after checking who is asking, and logs each open.
+2. **Manage R2 API tokens** → **Create API token** → permission **Object Read & Write**, applied to the `mannascript-files` bucket only. Copy the Access Key ID and Secret Access Key. Your account ID is on the R2 overview page.
+3. In `.env` (or Dokploy's environment): `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` and `R2_FILES_BUCKET=mannascript-files`. Leave `FILES_STORAGE=local` for now and restart.
+4. Copy what is on the server into R2: `docker compose exec app pnpm files:migrate`. It uploads every photo and document, reads each back, checks its SHA-256 and reports; running it again skips what is already there. Add `--dry-run` to see the list first.
+5. Set `FILES_STORAGE=r2` and restart. Open a person with a photo to check.
+
+R2 has no undo, so with the off-site backup set up (5a and 5b) each nightly backup also copies new and changed documents and photos, encrypted, to the backup bucket under `files/`. A copy is removed 30 days after its file left R2. Settings → Backups shows the last copy and how many files it holds. The photos volume stays: it also holds the church logo and letter signatures, and nothing removes the old photos from it.
 
 ---
 

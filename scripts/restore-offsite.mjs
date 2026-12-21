@@ -67,8 +67,15 @@ if (wanted === 'latest') {
 const d = new Decrypter();
 for (const id of identities) d.addIdentity(id);
 await mkdir(dir, { recursive: true });
-for (const file of [`${name}.dump`, `${name}-photos.tar.gz`]) {
-	const r = await client.send(new GetObjectCommand({ Bucket: bucket, Key: `${prefix}${file}.age` }));
+// The files archive (documents on the local backend) is there only for backups made since documents.
+for (const file of [`${name}.dump`, `${name}-photos.tar.gz`, `${name}-files.tar.gz`]) {
+	let r;
+	try {
+		r = await client.send(new GetObjectCommand({ Bucket: bucket, Key: `${prefix}${file}.age` }));
+	} catch (e) {
+		if (file.endsWith('-files.tar.gz') && (e?.name === 'NoSuchKey' || e?.$metadata?.httpStatusCode === 404)) continue;
+		throw e;
+	}
 	const encrypted = await r.Body.transformToByteArray();
 	const plain = await d.decrypt(encrypted);
 	await writeFile(path.join(dir, file), plain);

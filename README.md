@@ -68,6 +68,7 @@ If people will reach MannaScript over the internet, pick one of these. Either wa
 1. In Dokploy, give the `app` service a domain on container port `3000`. Dokploy puts the app on `dokploy-network`, next to its Traefik container (`dokploy-traefik`).
 2. Set `BASE_URL=https://book.yourchurch.org` and `TRUSTED_PROXY=traefik`.
 3. With your own Traefik, set `TRUSTED_PROXY_HOST` to its container name (or its IP, or the network in CIDR form, such as `10.0.1.0/24`).
+4. The compose file (`docker-compose.dokploy.yml`) keeps three volumes: `photos` (`/data/photos`), `files` (`/data/files`, documents and kept letters) and `backups`. Documents and photos stay on the server (`FILES_STORAGE=local`) until you move them to R2 (docs/DEPLOY.md, "Documents and photos in R2"); put the `R2_*` settings in Dokploy's environment the same way as the others.
 
 To check it: `docker exec <app container> getent hosts dokploy-traefik` should print an address. If it prints nothing, the app is not on Traefik's network and MannaScript falls back to the connection address (it logs a warning once).
 

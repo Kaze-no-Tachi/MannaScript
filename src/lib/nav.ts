@@ -12,7 +12,7 @@
 import type { Permission } from './permissions';
 import type { IconName } from './icons';
 
-export type CountKey = 'visitors' | 'followUp' | 'spiritual' | 'offerings' | 'gifts' | 'users' | 'backups' | 'reports';
+export type CountKey = 'visitors' | 'followUp' | 'spiritual' | 'offerings' | 'gifts' | 'users' | 'backups' | 'storage' | 'reports';
 
 export interface NavLink {
 	href: string;
@@ -178,6 +178,7 @@ export const NAV_TREE: NavEntry[] = [
 			{ href: '/settings/letters', label: 'Letters', icon: 'doc', any: ['letters.manage', 'admin.settings'], blurb: 'Letter templates for visitors, members and invitations, printed on the letterhead' },
 			{ href: '/settings/email', label: 'Email', icon: 'mail', any: ['admin.settings'], blurb: 'The emails MannaScript sends, and sent mail' },
 			{ href: '/settings/backups', label: 'Backups', icon: 'database', any: ['admin.settings'], blurb: 'Nightly backups and restore', count: 'backups', countText: 'off-site copy needs attention' },
+			{ href: '/settings/storage', label: 'Storage', icon: 'layers', any: ['admin.settings'], blurb: 'Space used by the database, documents, photos and backups, and what R2 would cost', count: 'storage', countText: 'storage warnings' },
 			{ href: '/settings/audit', label: 'Audit history', icon: 'scroll', any: ['audit.view'], blurb: 'Every change, sign-in and export' }
 		]
 	}

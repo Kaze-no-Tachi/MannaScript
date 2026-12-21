@@ -70,8 +70,8 @@ COPY drizzle ./drizzle
 COPY fonts ./fonts
 COPY templates ./templates
 COPY import-presets ./import-presets
-COPY scripts/migrate.mjs scripts/restore-offsite.mjs ./scripts/
-RUN mkdir -p /data/photos /backups && chown -R node:node /data /backups
+COPY scripts/migrate.mjs scripts/restore-offsite.mjs scripts/files-migrate.mjs ./scripts/
+RUN mkdir -p /data/photos /data/files /backups && chown -R node:node /data /backups
 USER node
 EXPOSE 3000
 HEALTHCHECK --interval=15s --timeout=5s --start-period=40s --retries=5 \

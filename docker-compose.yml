@@ -48,6 +48,12 @@ services:
       S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-}
       S3_PREFIX: ${S3_PREFIX:-mannascript/}
       BACKUP_AGE_RECIPIENT: ${BACKUP_AGE_RECIPIENT:-}
+      # Documents and photos: local (the files and photos volumes) or r2. See docs/DEPLOY.md.
+      FILES_STORAGE: ${FILES_STORAGE:-local}
+      R2_ACCOUNT_ID: ${R2_ACCOUNT_ID:-}
+      R2_ACCESS_KEY_ID: ${R2_ACCESS_KEY_ID:-}
+      R2_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY:-}
+      R2_FILES_BUCKET: ${R2_FILES_BUCKET:-mannascript-files}
       SMTP_HOST: ${SMTP_HOST:-}
       SMTP_PORT: ${SMTP_PORT:-587}
       SMTP_USER: ${SMTP_USER:-}
@@ -56,6 +62,7 @@ services:
       SMTP_SECURE: ${SMTP_SECURE:-false}
     volumes:
       - photos:/data/photos
+      - files:/data/files
       - backups:/backups
 
   # Runs migrations as the database owner, then exits. Only this service and db know the owner password.
@@ -119,6 +126,7 @@ services:
 volumes:
   pgdata:
   photos:
+  files:
   backups:
   caddy_data:
   caddy_config:

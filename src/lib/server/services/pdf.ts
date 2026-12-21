@@ -13,6 +13,7 @@ import { audit } from '../audit';
 import { can, requireAny, type Actor } from '../actor';
 import { config } from '../config';
 import { getChurch } from './settings';
+import { photoBytes } from './photos';
 import { logoFiles, printLogo } from './branding';
 import { clerkReport, directory } from './reports';
 import { depositData, getBatch } from './batches';
@@ -29,26 +30,30 @@ function longDate(d: string | Date) {
 /** pngPage: render that one page as a PNG instead of the PDF (for documentation screenshots and previews). */
 export type RenderOpts = { pngPage?: number; inline?: Record<string, string | Buffer>; ppi?: number };
 
+/** Files placed beside the template: a path to copy, or the bytes themselves (photos from the storage layer). */
+export type TypstFiles = Record<string, string | Buffer>;
+
 /**
  * Renders a template. Pass creationTimestamp (Unix seconds) for documents that must reprint byte for
  * byte, such as issued statements: otherwise Typst stamps the PDF with the current date.
  */
-export async function renderTypst(template: string, data: unknown, files: Record<string, string> = {}, creationTimestamp?: number, opts: RenderOpts = {}): Promise<Buffer> {
+export async function renderTypst(template: string, data: unknown, files: TypstFiles = {}, creationTimestamp?: number, opts: RenderOpts = {}): Promise<Buffer> {
 	return (await compileTypst(template, data, files, creationTimestamp, opts, false))[0];
 }
 
 /** Every page as a PNG (letter previews: the page count shows when a letter runs long). */
-export async function renderTypstPages(template: string, data: unknown, files: Record<string, string> = {}, opts: RenderOpts = {}): Promise<Buffer[]> {
+export async function renderTypstPages(template: string, data: unknown, files: TypstFiles = {}, opts: RenderOpts = {}): Promise<Buffer[]> {
 	return compileTypst(template, data, files, undefined, opts, true);
 }
 
-async function compileTypst(template: string, data: unknown, files: Record<string, string>, creationTimestamp: number | undefined, opts: RenderOpts, allPages: boolean): Promise<Buffer[]> {
+async function compileTypst(template: string, data: unknown, files: TypstFiles, creationTimestamp: number | undefined, opts: RenderOpts, allPages: boolean): Promise<Buffer[]> {
 	const dir = await mkdtemp(path.join(tmpdir(), 'ms-pdf-'));
 	try {
 		for (const f of await readdir(config.templatesDir)) await copyFile(path.join(config.templatesDir, f), path.join(dir, f));
 		for (const [dest, src] of Object.entries(files)) {
 			await mkdir(path.dirname(path.join(dir, dest)), { recursive: true });
-			await copyFile(src, path.join(dir, dest));
+			if (typeof src === 'string') await copyFile(src, path.join(dir, dest));
+			else await writeFile(path.join(dir, dest), src);
 		}
 		await writeFile(path.join(dir, 'data.json'), JSON.stringify(data));
 		for (const [name, body] of Object.entries(opts.inline ?? {})) await writeFile(path.join(dir, path.basename(name)), body);
@@ -101,13 +106,14 @@ export async function directoryPdf(actor: Actor | null, opts: RenderOpts = {}) {
 	const church = await getChurch();
 	const households = await directory(a);
 	const printTags = (await (await import('./tags')).tagSettings()).inPrintedDirectory;
-	const files: Record<string, string> = {};
+	const files: TypstFiles = {};
+	const wanted: Record<string, string> = {};
 	const rows = households.map((h) => {
 		const key = h.photoKey ?? h.people.find((p) => p.photoKey)?.photoKey ?? null;
 		let photo: string | null = null;
 		if (key) {
 			photo = `photos/${key}.jpg`;
-			files[photo] = path.join(config.photosDir, `${key}.jpg`);
+			wanted[photo] = key;
 		}
 		const names = h.people.map((p) => p.name.split(' ')[0]);
 		return {
@@ -121,13 +127,10 @@ export async function directoryPdf(actor: Actor | null, opts: RenderOpts = {}) {
 		};
 	});
 	// Skip photos whose file is missing rather than failing the whole directory.
-	for (const [dest, src] of Object.entries(files)) {
-		try {
-			await readFile(src);
-		} catch {
-			delete files[dest];
-			for (const r of rows) if (r.photo === dest) r.photo = null;
-		}
+	for (const [dest, key] of Object.entries(wanted)) {
+		const bytes = await photoBytes(key);
+		if (bytes) files[dest] = bytes;
+		else for (const r of rows) if (r.photo === dest) r.photo = null;
 	}
 	const pdf = await renderTypst('directory.typ', { church, date: longDate(new Date()), households: rows }, files, undefined, opts);
 	await logPdf(a, 'directory', { households: rows.length });
@@ -289,18 +292,15 @@ export async function groupRosterPdf(actor: Actor | null, groupId: string, photo
 	const { roster } = await import('./groups');
 	const a = requireAny(actor, 'groups.view', 'groups.edit', 'ss.view', 'ss.edit', 'ss.class');
 	const r = await roster(a, groupId);
-	const files: Record<string, string> = {};
+	const files: TypstFiles = {};
 	const people = [];
 	for (const p of r.people) {
 		let photo: string | null = null;
 		if (photos && p.photoKey) {
-			const src = path.join(config.photosDir, `${p.photoKey}.jpg`);
-			try {
-				await readFile(src);
+			const bytes = await photoBytes(p.photoKey);
+			if (bytes) {
 				photo = `photos/${p.photoKey}.jpg`;
-				files[photo] = src;
-			} catch {
-				photo = null;
+				files[photo] = bytes;
 			}
 		}
 		people.push({ name: p.name, role: r.roleLabels[p.role as keyof typeof r.roleLabels] ?? p.role, household: p.household ?? '', phone: p.phone ?? '', email: p.email ?? '', photo, initials: p.name.split(' ').map((w) => w[0]).slice(0, 2).join('') });

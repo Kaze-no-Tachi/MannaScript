@@ -20,6 +20,7 @@ const EXEMPT: Record<string, string> = {
 	'POST /api/v1/people/add': 'one audit row for each record it creates: household, person, membership event, baptism (add-person.test.ts)',
 	'POST /api/v1/settings/email/test': 'sends a test message; changes nothing (settings.test.ts)',
 	'POST /api/v1/settings/email/deliverability': 'DNS lookups only; changes nothing (email.test.ts)',
+	'POST /api/v1/settings/storage': 'counts storage now; writes only the day\'s measurement row, no church data (storage.test.ts)',
 	'POST /api/v1/me/passkeys': 'needs a real authenticator; the browser test (passkeys.spec.ts) adds one, and addPasskey writes one create row',
 	'POST /api/v1/me/passkeys/options': 'a challenge only; writes nothing',
 	'POST /api/v1/backups/[name]/restore': 'replaces the data; writes one restore row and keeps later rows (backup.test.ts)',

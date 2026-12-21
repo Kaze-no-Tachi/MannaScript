@@ -13,6 +13,7 @@
     "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
     "build:check": "node scripts/build-check.mjs",
     "db:generate": "drizzle-kit generate",
+    "files:migrate": "node scripts/files-migrate.mjs",
     "test": "vitest run",
     "test:unit": "vitest run --project unit",
     "test:integration": "vitest run --project integration",

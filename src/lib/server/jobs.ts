@@ -1,6 +1,6 @@
 /**
  * Background jobs with pg-boss (no Redis): sending email (with retries), the Monday digests, the nightly
- * backup and the daily off-site warning.
+ * backup and the daily off-site warning, and the nightly storage count.
  */
 import { PgBoss } from 'pg-boss';
 import { config } from './config';
@@ -57,7 +57,19 @@ export async function startJobs() {
 		});
 		console.log(`[jobs] nightly backup scheduled (${config.backupCron}, ${config.timeZone})`);
 	}
+	await scheduleStorageStats(boss);
 	g.__msBoss = boss;
+}
+
+/** Settings, Storage: the nightly count (database, documents, photos, backups, off-site, disk) and its warnings. */
+async function scheduleStorageStats(boss: PgBoss) {
+	await boss.createQueue('storage-stats');
+	await boss.schedule('storage-stats', '30 3 * * *', null, { tz: config.timeZone });
+	await boss.work('storage-stats', async () => {
+		const { recordStorageStats } = await import('./services/storageReport');
+		const r = await recordStorageStats();
+		console.log(`[jobs] storage counted for ${r.day}${r.warnings.length ? ` (${r.warnings.length} warning(s))` : ''}`);
+	});
 }
 
 export async function stopJobs() {

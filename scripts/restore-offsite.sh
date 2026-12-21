@@ -42,6 +42,11 @@ docker compose run --rm --no-deps -T -e OWNER_URL="$OWNER_URL" -e NAME="$NAME" -
 	pg_restore --clean --if-exists --no-owner --no-privileges --dbname="$OWNER_URL" "/backups/$NAME.dump"
 	find /data/photos -mindepth 1 -delete
 	tar -xzf "/backups/$NAME-photos.tar.gz" -C /data/photos
+	if [ -f "/backups/$NAME-files.tar.gz" ]; then
+		mkdir -p /data/files
+		find /data/files -mindepth 1 -delete
+		tar -xzf "/backups/$NAME-files.tar.gz" -C /data/files
+	fi
 '
 
 echo "== Migrations and grants"
