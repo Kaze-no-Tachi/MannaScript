@@ -58,6 +58,27 @@ export const config = {
 	get photosDir() {
 		return path.join(this.dataDir, 'photos');
 	},
+	/** Documents (and, once moved, photos) on the local backend: the files volume. */
+	get filesDir() {
+		return path.resolve(env('FILES_DIR', path.join(this.dataDir, 'files')));
+	},
+	/** Where documents and photos are kept: r2 when FILES_STORAGE=r2, or when it is unset and the R2 settings are all there; otherwise local. */
+	get filesStorage(): 'r2' | 'local' {
+		const chosen = env('FILES_STORAGE').toLowerCase();
+		if (chosen === 'r2' || chosen === 'local') return chosen;
+		const r = this.r2;
+		return r.accountId && r.accessKeyId && r.secretAccessKey && r.bucket ? 'r2' : 'local';
+	},
+	get r2() {
+		return {
+			accountId: env('R2_ACCOUNT_ID'),
+			accessKeyId: env('R2_ACCESS_KEY_ID'),
+			secretAccessKey: env('R2_SECRET_ACCESS_KEY'),
+			bucket: env('R2_FILES_BUCKET', 'mannascript-files'),
+			/** Only for tests and S3-compatible stand-ins (MinIO); R2 itself is reached through the account id. */
+			endpoint: env('R2_ENDPOINT')
+		};
+	},
 	get backupDir() {
 		return path.resolve(env('BACKUP_DIR', path.join(root, 'backups')));
 	},

@@ -1399,6 +1399,11 @@ export const letterLog = pgTable(
 		ps: text(),
 		event: jsonb().notNull().default({}),
 		finalText: text(),
+		/**
+		 * The values the letter was made with (greeting, address block, merged fields), so a letter made before
+		 * PDFs were kept can be rebuilt exactly even after the person's details change.
+		 */
+		merged: jsonb(),
 		/** The contact this letter counts as for follow-up (a visit row with source letter). */
 		visitId: uuid().references(() => visit.id),
 		createdBy: text().notNull(),
@@ -1413,3 +1418,61 @@ export const letterLog = pgTable(
 		check('letter_log_target', sql`${t.personId} is not null or ${t.householdId} is not null`)
 	]
 );
+
+// ---------------------------------------------------------------------------
+// Documents and storage
+// ---------------------------------------------------------------------------
+
+/**
+ * A file kept on a person or a household: an upload, or a letter MannaScript made (source letter or
+ * letter_of_transfer, linked to its letter log entry). The bytes live in the storage layer
+ * (src/lib/server/storage.ts) under storageKey, a random id, never the uploaded name. Visibility:
+ * people (people.view), leaders (documents.leaders) or pastor (pastoral.view). Deleting is soft, with a
+ * reason; the file is purged 30 days later (purgedAt).
+ */
+export const document = pgTable(
+	'document',
+	{
+		id: uuid().primaryKey().defaultRandom(),
+		personId: uuid().references(() => person.id),
+		householdId: uuid().references(() => household.id),
+		title: text().notNull(),
+		category: text().notNull(),
+		originalName: text().notNull(),
+		contentType: text().notNull(),
+		size: bigint({ mode: 'number' }).notNull(),
+		sha256: text().notNull(),
+		storageKey: text().notNull().unique(),
+		/** upload | letter | letter_of_transfer */
+		source: text().notNull().default('upload'),
+		letterLogId: uuid().references(() => letterLog.id),
+		/** people | leaders | pastor */
+		visibility: text().notNull().default('people'),
+		uploadedBy: text(),
+		uploadedByName: text(),
+		createdAt: created(),
+		deletedAt: ts(),
+		deletedBy: text(),
+		deleteReason: text(),
+		purgedAt: ts()
+	},
+	(t) => [
+		index().on(t.personId),
+		index().on(t.householdId),
+		index().on(t.letterLogId),
+		check('document_source', sql`${t.source} in ('upload','letter','letter_of_transfer')`),
+		check('document_visibility', sql`${t.visibility} in ('people','leaders','pastor')`),
+		check('document_target', sql`${t.personId} is not null or ${t.householdId} is not null`)
+	]
+);
+
+/**
+ * One row a day from the nightly storage job: database, documents, photos, backups, off-site copies and
+ * disk, so the Storage page and its growth chart do not scan everything on each visit. values holds the
+ * numbers (bytes and counts) and whatever detail the page shows, such as documents by category.
+ */
+export const storageStat = pgTable('storage_stat', {
+	day: date().primaryKey(),
+	values: jsonb().notNull(),
+	createdAt: created()
+});
