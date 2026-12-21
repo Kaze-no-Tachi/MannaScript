@@ -74,6 +74,24 @@ describe('starting templates and the template editor', () => {
 		expect(long.body.pages).toBeGreaterThan(1);
 		expect((await admin.post('/api/v1/letters/preview', { sample: true, template: { name: 'x', body: '{nope}' } })).status).toBe(400);
 	});
+
+	it('previews church fields from the real settings, not the samples', async () => {
+		const admin = await as('administrator');
+		const before = (await admin.get('/api/v1/settings/church')).body;
+		const times = ['Lord\'s Day school 9:30 am', 'Preaching service 10:30 am'];
+		expect((await admin.patch('/api/v1/settings/church', { serviceTimes: times, pastorName: 'Pastor Ezra Testwell' })).status).toBe(200);
+		try {
+			// The fields, merged, print exactly as the same words typed out.
+			const preview = async (body: string) => (await admin.post('/api/v1/letters/preview', { sample: true, template: { name: 'x', body } })).body.images[0];
+			const merged = await preview('{service_times}\n\n{pastor_name} of {church_name}');
+			const typed = await preview(`${times.join('\n')}\n\nPastor Ezra Testwell of ${before.name}`);
+			expect(merged).toBe(typed);
+			// The person is still the sample family.
+			expect(await preview('{first_name}')).toBe(await preview('Caleb'));
+		} finally {
+			await admin.patch('/api/v1/settings/church', { serviceTimes: before.serviceTimes ?? [], pastorName: before.pastorName ?? '' });
+		}
+	});
 });
 
 describe('a batch from a saved list', () => {

@@ -786,6 +786,8 @@ export async function previewLetter(actor: Actor | null, input: unknown) {
 	if (s.sample) {
 		const a = requireAny(actor, ...MANAGE);
 		const t = templateSchema.parse({ name: 'Preview', ...s.template });
+		// Church fields come from the real settings, as they will print; only the person and the event are samples.
+		const church = await getChurch();
 		const signatureKey = typeof raw.templateId === 'string' && z.string().uuid().safeParse(raw.templateId).success ? ((await db.select({ k: schema.letterTemplate.signatureKey }).from(schema.letterTemplate).where(eq(schema.letterTemplate.id, raw.templateId)))[0]?.k ?? null) : null;
 		const sampleLetter: Recipient = {
 			householdId: null,
@@ -797,7 +799,7 @@ export async function previewLetter(actor: Actor | null, input: unknown) {
 			sortName: '',
 			greeting: 'Dear Caleb and Martha,',
 			email: null,
-			values: { ...SAMPLE, church_name: (await getChurch()).name || SAMPLE.church_name, today: longDate(today()) }
+			values: { ...SAMPLE, church_name: church.name, pastor_name: church.pastorName, service_times: church.serviceTimes.join('\n'), today: longDate(today()) }
 		};
 		const extras: Extras = { note: SAMPLE.note, ps: '', event: { name: SAMPLE.event_name, date: SAMPLE.event_date, time: SAMPLE.event_time, place: SAMPLE.event_place } };
 		return { ...(await pagesOut([sampleLetter], { ...t, signatureKey }, extras, s.ppi)), hidden: [] as string[] };
