@@ -83,14 +83,14 @@ describe('off-site backups', () => {
 		expect(row.meta).toMatchObject({ uploaded: false, offsiteError: 'no_age_recipient' });
 	});
 
-	it('encrypts both files with age before they leave, and the private key opens them', async () => {
+	it('encrypts all three files (database, photos, documents) with age before they leave, and the private key opens them', async () => {
 		identity = await generateX25519Identity();
 		process.env.BACKUP_AGE_RECIPIENT = await identityToRecipient(identity);
 		const { createBackup, offsiteStatus } = await import('../../src/lib/server/services/backup');
 		const r = await createBackup('manual');
 		expect(r.uploaded, JSON.stringify(r)).toBe(true);
 		const keys = [...stored.keys()].filter((k) => k.includes(r.name));
-		expect(keys.sort()).toEqual([`/church-backups/mannascript/${r.name}-photos.tar.gz.age`, `/church-backups/mannascript/${r.name}.dump.age`]);
+		expect(keys.sort()).toEqual([`/church-backups/mannascript/${r.name}-files.tar.gz.age`, `/church-backups/mannascript/${r.name}-photos.tar.gz.age`, `/church-backups/mannascript/${r.name}.dump.age`]);
 		const backupDir = process.env.BACKUP_DIR ?? '/tmp/ms-backups';
 		const d = new Decrypter();
 		d.addIdentity(identity);
@@ -134,7 +134,7 @@ describe('off-site backups', () => {
 		const name = r.stdout.trim();
 		expect(name).toMatch(/^mannascript-\d{8}-\d{6}-manual$/);
 		const backupDir = process.env.BACKUP_DIR ?? '/tmp/ms-backups';
-		for (const f of [`${name}.dump`, `${name}-photos.tar.gz`]) expect((await readFile(path.join(out, f))).equals(await readFile(path.join(backupDir, f)))).toBe(true);
+		for (const f of [`${name}.dump`, `${name}-photos.tar.gz`, `${name}-files.tar.gz`]) expect((await readFile(path.join(out, f))).equals(await readFile(path.join(backupDir, f)))).toBe(true);
 		// The wrong key opens nothing.
 		const other = await generateX25519Identity();
 		await writeFile(keyFile, `${other}\n`);

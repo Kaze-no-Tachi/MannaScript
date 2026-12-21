@@ -104,6 +104,8 @@ const ROUTES: Entry[] = [
 	{ method: 'GET', route: '/api/v1/settings/email/sent', path: () => '/api/v1/settings/email/sent', any: settings },
 	{ method: 'POST', route: '/api/v1/settings/email/deliverability', path: () => '/api/v1/settings/email/deliverability', any: settings, body: {} },
 	{ method: 'PUT', route: '/api/v1/settings/email/weekly-summary', path: () => '/api/v1/settings/email/weekly-summary', any: settings, body: {} },
+	{ method: 'GET', route: '/api/v1/settings/storage', path: () => '/api/v1/settings/storage', any: settings },
+	{ method: 'POST', route: '/api/v1/settings/storage', path: () => '/api/v1/settings/storage', any: settings, body: {} },
 	{ method: 'GET', route: '/api/v1/me/digests', path: () => '/api/v1/me/digests', any: 'signedIn' },
 	{ method: 'PUT', route: '/api/v1/me/digests', path: () => '/api/v1/me/digests', any: 'signedIn', body: {} },
 	{ method: 'GET', route: '/api/v1/audit', path: () => '/api/v1/audit', any: ['audit.view'] },
@@ -445,6 +447,7 @@ const PAGES: Page[] = [
 	{ route: '/settings/email', path: () => '/settings/email', any: settings },
 	{ route: '/settings/letters', path: () => '/settings/letters', any: lettersManage },
 	{ route: '/settings/email/sent', path: () => '/settings/email/sent', any: settings },
+	{ route: '/settings/storage', path: () => '/settings/storage', any: settings },
 	{ route: '/settings/audit', path: () => '/settings/audit', any: ['audit.view'] }
 ];
 

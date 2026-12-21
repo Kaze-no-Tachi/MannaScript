@@ -6,13 +6,11 @@
 import { sql } from 'drizzle-orm';
 import { ZipArchive } from 'archiver';
 import { stringify } from 'csv-stringify/sync';
-import { readdir } from 'node:fs/promises';
-import path from 'node:path';
 import { Readable } from 'node:stream';
 import { db } from '../db';
 import { audit, auditVisible } from '../audit';
 import { can, requireAny, type Actor } from '../actor';
-import { config } from '../config';
+import { storage } from '../storage';
 
 interface TableSpec {
 	file: string;
@@ -83,13 +81,16 @@ export async function exportZip(actor: Actor | null): Promise<{ stream: Readable
 	let photos = 0;
 	if (can(a, 'people.view')) {
 		try {
-			for (const f of await readdir(config.photosDir)) {
-				if (!f.endsWith('.jpg') || f.endsWith('_t.jpg')) continue;
-				archive.file(path.join(config.photosDir, f), { name: `photos/${f}` });
+			const store = storage();
+			for await (const f of store.list('photos/')) {
+				if (!f.key.endsWith('.jpg') || f.key.endsWith('_t.jpg')) continue;
+				const bytes = await store.read(f.key);
+				if (!bytes) continue;
+				archive.append(bytes, { name: f.key });
 				photos++;
 			}
-		} catch {
-			/* no photos yet */
+		} catch (e) {
+			console.error('[export] photos', (e as Error).message);
 		}
 	}
 	archive.append(

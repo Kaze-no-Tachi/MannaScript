@@ -1,24 +1,36 @@
 /**
- * Photos live on the photos volume and are only ever served through /photos/[key], which checks
- * that the signed-in user may see the person or household. There are no public URLs.
+ * Photos live in the storage layer (src/lib/server/storage.ts) as photos/<key>.jpg and photos/<key>_t.jpg:
+ * on the photos volume with the local backend, in R2 with the r2 backend. They are only ever served
+ * through /photos/[key], which checks that the signed-in user may see the person or household. There
+ * are no public URLs.
  */
 import { error } from '@sveltejs/kit';
 import { and, eq, isNull } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
-import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
-import path from 'node:path';
 import sharp from 'sharp';
 import { db, schema } from '../db';
 import { audit } from '../audit';
 import { can, requireAny, requirePersonVisible, type Actor } from '../actor';
-import { config } from '../config';
+import { storage } from '../storage';
 
 const MAX_BYTES = 15 * 1024 * 1024;
 const KEY = /^[0-9a-f-]{36}$/;
 
-function filePath(key: string, size: 'full' | 'thumb') {
+/** The storage key of a photo or its thumbnail. */
+export function photoStorageKey(key: string, size: 'full' | 'thumb' = 'full') {
 	if (!KEY.test(key)) error(400, 'Bad photo key.');
-	return path.join(config.photosDir, size === 'thumb' ? `${key}_t.jpg` : `${key}.jpg`);
+	return size === 'thumb' ? `photos/${key}_t.jpg` : `photos/${key}.jpg`;
+}
+
+/** The photo's bytes for a PDF, or null when the file is missing (the PDF then goes without it). */
+export async function photoBytes(key: string, size: 'full' | 'thumb' = 'full'): Promise<Buffer | null> {
+	if (!KEY.test(key)) return null;
+	try {
+		return await storage().read(photoStorageKey(key, size));
+	} catch (e) {
+		console.error('[photos] could not read', key, (e as Error).message);
+		return null;
+	}
 }
 
 /** Resizes, applies the camera's rotation, and drops all metadata (including GPS location). */
@@ -41,16 +53,15 @@ export async function store(file: File) {
 		error(400, 'That file could not be read as a picture.');
 	}
 	const key = randomUUID();
-	await mkdir(config.photosDir, { recursive: true });
-	await writeFile(filePath(key, 'full'), out.full);
-	await writeFile(filePath(key, 'thumb'), out.thumb);
+	await storage().put(photoStorageKey(key, 'full'), out.full, 'image/jpeg');
+	await storage().put(photoStorageKey(key, 'thumb'), out.thumb, 'image/jpeg');
 	return key;
 }
 
 export async function removeFiles(key: string | null) {
-	if (!key) return;
-	await rm(filePath(key, 'full'), { force: true });
-	await rm(filePath(key, 'thumb'), { force: true });
+	if (!key || !KEY.test(key)) return;
+	await storage().remove(photoStorageKey(key, 'full'));
+	await storage().remove(photoStorageKey(key, 'thumb'));
 }
 
 export async function setPersonPhoto(actor: Actor | null, personId: string, file: File | null) {
@@ -91,9 +102,7 @@ export async function readPhoto(actor: Actor | null, key: string, size: 'full' |
 		const [h] = await db.select({ id: schema.household.id }).from(schema.household).where(and(eq(schema.household.photoKey, key), isNull(schema.household.deletedAt)));
 		if (!h || !can(a, 'people.view')) error(404, 'Not found.');
 	}
-	try {
-		return await readFile(filePath(key, size));
-	} catch {
-		error(404, 'Not found.');
-	}
+	const bytes = await storage().read(photoStorageKey(key, size));
+	if (!bytes) error(404, 'Not found.');
+	return bytes;
 }

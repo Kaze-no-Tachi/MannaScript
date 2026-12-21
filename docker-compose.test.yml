@@ -17,6 +17,16 @@ services:
       timeout: 3s
       retries: 30
 
+  # An S3-compatible stand-in for R2, so the storage tests run against both backends. (MinIO no longer
+  # publishes images; S3Mock is made for tests.) Buckets are made by the tests.
+  s3:
+    image: adobe/s3mock:4.7.0
+    environment:
+      COM_ADOBE_TESTING_S3MOCK_STORE_RETAIN_FILES_ON_EXIT: "false"
+      JAVA_TOOL_OPTIONS: "-Xmx256m"
+    tmpfs:
+      - /tmp
+
   tests:
     build:
       context: .
@@ -26,8 +36,12 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      s3:
+        condition: service_started
     environment:
       CI: "1"
+      # The S3 stand-in for the R2 backend tests (tests/integration/storage.test.ts).
+      R2_TEST_ENDPOINT: http://s3:9090
       NODE_ENV: test
       # Tests run the app as its limited role, exactly as in production.
       DATABASE_URL: postgres://ms_app:ms_app@db:5432/mannascript_test

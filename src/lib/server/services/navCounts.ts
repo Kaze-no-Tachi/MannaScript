@@ -14,7 +14,7 @@ import { getTwoFactorPolicy, twoFactorRequiredFor } from './securityPolicy';
 import { config } from '../config';
 import { hasGivingPermission } from '#lib/permissions';
 
-export type NavCounts = Partial<Record<'visitors' | 'followUp' | 'spiritual' | 'offerings' | 'gifts' | 'users' | 'backups' | 'reports', number | '!'>>;
+export type NavCounts = Partial<Record<'visitors' | 'followUp' | 'spiritual' | 'offerings' | 'gifts' | 'users' | 'backups' | 'storage' | 'reports', number | '!'>>;
 
 const cache = new Map<string, { at: number; counts: NavCounts }>();
 const TTL = 60_000;
@@ -63,6 +63,11 @@ export async function navCounts(a: Actor): Promise<NavCounts> {
 	if (canAny(a, 'giving.batch', 'giving.entry')) counts.gifts = await undepositedGiftCount();
 	if (can(a, 'admin.users')) counts.users = await usersNeedingTwoFactor();
 	if (can(a, 'admin.settings') && (await offsiteBackupProblem())) counts.backups = '!';
+	if (can(a, 'admin.settings')) {
+		// From the last nightly count, so the badge never scans storage.
+		const n = await (await import('./storageReport')).storageWarningCount();
+		if (n) counts.storage = n;
+	}
 	cache.set(a.userId, { at: Date.now(), counts });
 	return counts;
 }
