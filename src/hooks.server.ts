@@ -108,6 +108,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 	response.headers.set('Permissions-Policy', `${camera}, geolocation=(), microphone=(), payment=(), usb=()`);
 	// Over https: browsers remember to use https for a year (no preload unless the church opts in).
 	if (config.secureCookies) response.headers.set('Strict-Transport-Security', `max-age=31536000${process.env.HSTS_PRELOAD === 'true' ? '; includeSubDomains; preload' : ''}`);
-	if (path.startsWith('/api/v1/')) response.headers.set('Cache-Control', 'no-store');
+	// Never cached; a route that already says no-store more strictly (documents: private, no-store) keeps its own.
+	if (path.startsWith('/api/v1/') && !/\bno-store\b/.test(response.headers.get('Cache-Control') ?? '')) response.headers.set('Cache-Control', 'no-store');
 	return response;
 };

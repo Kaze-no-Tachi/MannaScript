@@ -5,6 +5,7 @@
 	import Section from '#lib/components/Section.svelte';
 	import { invalidateAll } from '$app/navigation';
 	import { call } from '#lib/api';
+	import { untrack } from 'svelte';
 	let { data } = $props();
 	const sort = new TableSort<(typeof data.fields)[number]>(
 		'custom-fields',
@@ -28,6 +29,22 @@
 			await invalidateAll();
 		} catch (err) {
 			error = (err as Error).message;
+		}
+	}
+	/** Document categories: one per line. */
+	let categoriesText = $state(untrack(() => data.documentCategories.join('\n')));
+	let catError = $state('');
+	let catSaved = $state(false);
+	async function saveCategories(e: SubmitEvent) {
+		e.preventDefault();
+		catError = '';
+		catSaved = false;
+		try {
+			const r = await call<{ categories: string[] }>('PUT', '/api/v1/settings/documents', { categories: categoriesText.split('\n').map((s) => s.trim()).filter(Boolean) });
+			categoriesText = r.categories.join('\n');
+			catSaved = true;
+		} catch (err) {
+			catError = (err as Error).message;
 		}
 	}
 	async function retire(id: string) {
@@ -57,3 +74,16 @@
 		</tbody>
 	</table>
 </div>
+
+<Section title="Document categories" subtitle="Offered when a document is added to a person or household" icon="doc" tint="gy" id="document-categories">
+	<form class="stack" onsubmit={saveCategories}>
+		<div class="field">
+			<label for="doc-cats">Categories, one per line</label>
+			<textarea id="doc-cats" rows="6" bind:value={categoriesText}></textarea>
+			<p class="small muted">Renaming or removing a category leaves documents already filed under it as they are.</p>
+		</div>
+		{#if catError}<p class="alert error" role="alert">{catError}</p>{/if}
+		{#if catSaved}<p class="alert ok" role="status">Saved.</p>{/if}
+		<div class="row"><button class="btn primary" type="submit">Save categories</button></div>
+	</form>
+</Section>

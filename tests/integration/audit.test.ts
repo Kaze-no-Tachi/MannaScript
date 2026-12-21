@@ -50,13 +50,13 @@ async function step(
 	url: string,
 	body: unknown,
 	expectRow: { entity: string; action: string; entityId?: string; before?: Record<string, unknown> | null; after?: Record<string, unknown> | null },
-	opts: { multipart?: Blob; field?: string; status?: number } = {}
+	opts: { multipart?: Blob; field?: string; status?: number; filename?: string; extra?: Record<string, string> } = {}
 ) {
 	covered.add(`${method} ${route}`);
 	const c = await as(role);
 	const mark = await maxAuditId();
 	let res: { status: number; body: any };
-	if (opts.multipart) res = await c.upload(url, opts.field ?? 'photo', opts.multipart, opts.field === 'file' ? 'logo.jpg' : 'p.jpg');
+	if (opts.multipart) res = await c.upload(url, opts.field ?? 'photo', opts.multipart, opts.filename ?? (opts.field === 'file' ? 'logo.jpg' : 'p.jpg'), opts.extra);
 	else res = await c.api(method, url, body);
 	expect(res.status, `${method} ${url}: ${JSON.stringify(res.body)}`).toBe(opts.status ?? (method === 'POST' ? 201 : 200));
 	const rows = await auditSince(mark);
@@ -337,6 +337,21 @@ describe('audit log: one row per change', () => {
 		await (await as('clerk')).patch(`/api/v1/people/${person.id}`, { address1: '5 Audit Way', city: 'Sampletown', state: 'IN', postalCode: '47700' });
 		await step('/api/v1/letters/batches', 'clerk', 'POST', '/api/v1/letters/batches', { templateId: t.id, personIds: [person.id], per: 'person' }, { entity: 'letter_batch', action: 'create' });
 		await step('/api/v1/letters/templates/[id]', 'clerk', 'DELETE', `/api/v1/letters/templates/${t.id}`, undefined, { entity: 'letter_template', action: 'delete', entityId: t.id });
+	});
+
+	it('records documents added, changed and deleted, and the document categories', async () => {
+		const clerk = await as('clerk');
+		const person = (await clerk.post('/api/v1/people', { firstName: 'Dora', lastName: fake('Audit') })).body;
+		const household = (await clerk.post('/api/v1/households', { name: fake('Audit household') })).body;
+		const pdf = new Blob([new Uint8Array(Buffer.from('%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n', 'latin1'))], { type: 'application/pdf' });
+		const d = await step('/api/v1/people/[id]/documents', 'clerk', 'POST', `/api/v1/people/${person.id}/documents`, undefined, { entity: 'document', action: 'create', after: null }, { multipart: pdf, field: 'file', filename: 'Certificate.pdf', extra: { category: 'Certificate', title: 'Baptism certificate' } });
+		await step('/api/v1/households/[id]/documents', 'clerk', 'POST', `/api/v1/households/${household.id}/documents`, undefined, { entity: 'document', action: 'create' }, { multipart: pdf, field: 'file', filename: 'Form.pdf', extra: { category: 'Form' } });
+		await step('/api/v1/documents/[id]', 'clerk', 'PATCH', `/api/v1/documents/${d.id}`, { title: 'Baptism certificate (copy)' }, { entity: 'document', action: 'update', entityId: d.id, before: { title: 'Baptism certificate' }, after: { title: 'Baptism certificate (copy)' } });
+		const del = await (await as('clerk')).fetch(`/api/v1/documents/${d.id}`, { method: 'DELETE', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ reason: 'Filed twice' }) });
+		expect(del.status).toBe(200);
+		covered.add('DELETE /api/v1/documents/[id]');
+		expect((await q(`select action, meta from audit_log where entity = 'document' and entity_id = $1 order by id desc limit 1`, [d.id]))[0]).toMatchObject({ action: 'delete', meta: { reason: 'Filed twice' } });
+		await step('/api/v1/settings/documents', 'administrator', 'PUT', '/api/v1/settings/documents', { categories: ['Letter', 'Certificate', 'Form', 'Correspondence', 'Other'] }, { entity: 'setting', action: 'update', entityId: 'documents' });
 	});
 
 	it('cannot be changed or removed through the API by any role', async () => {

@@ -1,6 +1,6 @@
 /**
  * Background jobs with pg-boss (no Redis): sending email (with retries), the Monday digests, the nightly
- * backup and the daily off-site warning.
+ * backup and the daily off-site warning, and the nightly purge of deleted documents.
  */
 import { PgBoss } from 'pg-boss';
 import { config } from './config';
@@ -35,6 +35,8 @@ export async function startJobs() {
 		console.log(`[jobs] Monday digests: ${JSON.stringify(r)}`);
 	});
 
+	await startDocumentPurge(boss);
+
 	if (config.backupEnabled) {
 		const { backupFailedMail, backupWarningMail, createBackup } = await import('./services/backup');
 		await boss.createQueue('nightly-backup');
@@ -58,6 +60,17 @@ export async function startJobs() {
 		console.log(`[jobs] nightly backup scheduled (${config.backupCron}, ${config.timeZone})`);
 	}
 	g.__msBoss = boss;
+}
+
+/** Deleted documents: each file is removed 30 days after the document was deleted (documents.md). */
+async function startDocumentPurge(boss: PgBoss) {
+	const { purgeDeletedDocuments } = await import('./services/documents');
+	await boss.createQueue('document-purge');
+	await boss.schedule('document-purge', '30 3 * * *', null, { tz: config.timeZone });
+	await boss.work('document-purge', async () => {
+		const r = await purgeDeletedDocuments();
+		if (r.purged) console.log(`[jobs] purged ${r.purged} deleted document file(s)`);
+	});
 }
 
 export async function stopJobs() {

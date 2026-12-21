@@ -161,7 +161,13 @@ export async function letterOfTransferPdf(actor: Actor | null, eventId: string) 
 	};
 	const pdf = await renderTypst('letter-of-transfer.typ', data);
 	await logPdf(a, 'letter_of_transfer', { personId: p.id, eventId });
-	return { pdf, fileName: `letter-of-transfer-${p.lastName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.pdf` };
+	const fileName = `letter-of-transfer-${p.lastName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.pdf`;
+	// The first time it is printed, the letter is kept in the person's Documents (documents.md).
+	const { hasMade, saveMade } = await import('./documents');
+	const { fmtDate } = await import('#lib/format');
+	const title = `Letter of transfer${ev.church ? ` to ${ev.church}` : ''}, ${fmtDate(ev.eventDate)}`.slice(0, 200);
+	if (!(await hasMade(p.id, 'letter_of_transfer', title))) await saveMade(a, { personId: p.id, householdId: null, title, fileName, pdf, source: 'letter_of_transfer' });
+	return { pdf, fileName };
 }
 
 export async function clerkReportPdf(actor: Actor | null, year: number) {
