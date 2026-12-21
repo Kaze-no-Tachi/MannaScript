@@ -3,8 +3,11 @@ import { as } from '../helpers/session';
 import { q } from '../helpers/db';
 import { makeHousehold, makePerson } from '../helpers/fixtures';
 
-let envSeq = 900;
-const nextEnvelope = () => String(envSeq++);
+// Letters first, unique to this run: plain numbers here collided with the giving panel's "next free
+// number" (the highest number plus one), which another file claims while this one runs.
+const RUN = Date.now().toString(36).slice(-5).toUpperCase();
+let envSeq = 0;
+const nextEnvelope = () => `GV${RUN}${envSeq++}`;
 
 async function makeUnit(envelopeNumber = nextEnvelope(), startDate = '2025-01-01') {
 	const h = await makeHousehold();
