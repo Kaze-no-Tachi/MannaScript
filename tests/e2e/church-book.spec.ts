@@ -175,6 +175,16 @@ test('a deacon turns on two-factor sign-in from Settings', async ({ page }) => {
 	await page.getByLabel(/6-digit code/).fill(code);
 	await page.getByRole('button', { name: 'Turn on two-factor sign-in' }).click();
 	await expect(page.getByText('Two-factor sign-in is on.', { exact: false }).first()).toBeVisible();
+	// Turn it off again: later specs (custom reports) sign in as the demo deacon with a password only.
+	// The page has just loaded after the redirect: wait until it is interactive before clicking.
+	await page.waitForLoadState('networkidle');
+	await expect(async () => {
+		await page.getByRole('button', { name: 'Turn off', exact: true }).click();
+		await expect(page.getByLabel('Confirm your password')).toBeVisible({ timeout: 1000 });
+	}).toPass();
+	await page.getByLabel('Confirm your password').fill(PASSWORD);
+	await page.getByRole('button', { name: 'Turn off two-factor sign-in' }).click();
+	await expect(page.getByRole('link', { name: 'Turn on two-factor sign-in' })).toBeVisible();
 });
 
 test('a counter enters a batch from the keyboard, balances it and closes it', async ({ page }) => {
