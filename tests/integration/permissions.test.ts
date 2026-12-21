@@ -51,6 +51,8 @@ interface Fx {
 	cls: string;
 	deposit: string;
 	visitor: string;
+	/** A user none of the test roles is. */
+	user: string;
 }
 
 const peopleView: Permission[] = ['people.view'];
@@ -83,6 +85,11 @@ const ROUTES: Entry[] = [
 	{ method: 'DELETE', route: '/api/v1/users/[id]/google', path: () => `/api/v1/users/${NONE}/google`, any: ['admin.users'] },
 	{ method: 'GET', route: '/api/v1/users/[id]/passkeys', path: () => `/api/v1/users/${NONE}/passkeys`, any: ['admin.users'] },
 	{ method: 'DELETE', route: '/api/v1/users/[id]/passkeys', path: () => `/api/v1/users/${NONE}/passkeys`, any: ['admin.users'] },
+	// Someone else's passkeys and sessions: admin.users (a user's own are covered in users-page.test.ts).
+	{ method: 'DELETE', route: '/api/v1/users/[id]/passkeys/[pid]', path: () => `/api/v1/users/${NONE}/passkeys/${NONE}`, any: ['admin.users'] },
+	{ method: 'DELETE', route: '/api/v1/users/[id]/sessions', path: () => `/api/v1/users/${NONE}/sessions`, any: ['admin.users'] },
+	{ method: 'DELETE', route: '/api/v1/users/[id]/sessions/[sid]', path: () => `/api/v1/users/${NONE}/sessions/none`, any: ['admin.users'] },
+	{ method: 'DELETE', route: '/api/v1/users/[id]/two-factor', path: () => `/api/v1/users/${NONE}/two-factor`, any: ['admin.users'] },
 	{ method: 'GET', route: '/api/v1/branding/logo/[key]', path: () => `/api/v1/branding/logo/${NONE}`, any: 'signedIn' },
 	{ method: 'GET', route: '/api/v1/settings/security', path: () => '/api/v1/settings/security', any: ['admin.settings', 'admin.users'] },
 	{ method: 'PATCH', route: '/api/v1/settings/security', path: () => '/api/v1/settings/security', any: settings, body: {} },
@@ -395,6 +402,8 @@ const PAGES: Page[] = [
 	{ route: '/settings/tags', path: () => '/settings/tags', any: peopleView },
 	{ route: '/settings/import', path: () => '/settings/import', any: ['people.edit', 'giving.edit'] },
 	{ route: '/settings/users', path: () => '/settings/users', any: admin },
+	// Someone else's page; a user's own page is covered in users-page.test.ts.
+	{ route: '/settings/users/[id]', path: (f) => `/settings/users/${f.user}`, any: admin },
 	{ route: '/settings/passes', path: () => '/settings/passes', any: admin },
 	{ route: '/settings/roles', path: () => '/settings/roles', any: admin },
 	{ route: '/settings/church', path: () => '/settings/church', any: ['admin.settings', 'giving.edit'] },
@@ -438,7 +447,7 @@ beforeAll(async () => {
 	const cls = (await clients.clerk.post('/api/v1/groups', { name: 'Matrix class', kind: 'class' })).body.id;
 	const deposit = (await clients.treasurer.post('/api/v1/deposits', { depositDate: '2026-12-13' })).body.id;
 	const batch = (await clients.treasurer.post('/api/v1/batches', { batchDate: '2026-12-20', label: 'Matrix batch', expectedCashCents: 100, expectedCheckCents: 0 })).body.id;
-	fx = { person: p.id, household: h.id, event: ev.id, spiritual: sp.id, note: note.id, unit: unit.id, envelope, contribution: c.id, list: list.id, photo, batch, run, group, cls, deposit, visitor: (await makePerson({ nonMemberStatus: 'visitor' })).id };
+	fx = { person: p.id, household: h.id, event: ev.id, spiritual: sp.id, note: note.id, unit: unit.id, envelope, contribution: c.id, list: list.id, photo, batch, run, group, cls, deposit, visitor: (await makePerson({ nonMemberStatus: 'visitor' })).id, user: (await clients.administrator.post('/api/v1/users', { name: 'Matrix User', email: `matrix-${Date.now()}@example.org`, roleKeys: ['deacon'] })).body.user.id };
 	for (const k of Object.keys(fx) as (keyof Fx)[]) if (!fx[k]) throw new Error('fixture missing: ' + k);
 });
 

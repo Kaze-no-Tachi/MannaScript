@@ -65,15 +65,19 @@ test('a passkey signs in without a password and satisfies two-factor for a givin
 		await p2.waitForURL(/\/setup-2fa/);
 		await other.close();
 
-		// The administrator sees the passkey and removes it (a lost laptop).
+		// The administrator sees the passkey and removes it from the treasurer's page (a lost laptop).
 		await adminPage.goto('/settings/users');
 		await adminPage.waitForLoadState('networkidle');
-		const row = adminPage.getByRole('row', { name: /Treasurer/ }).first();
-		await expect(row).toContainText('1 passkey');
+		const row = adminPage.getByRole('row').filter({ hasText: 'treasurer@example.org' });
+		await expect(row).toContainText('Passkey');
+		await row.getByRole('link', { name: /^Manage/ }).click();
+		await adminPage.waitForURL(/\/settings\/users\/[^/]+$/);
+		await adminPage.waitForLoadState('networkidle');
+		await expect(adminPage.locator('#security strong', { hasText: 'Work laptop' })).toBeVisible();
 		adminPage.on('dialog', (d) => d.accept());
 		await expect(async () => {
-			await row.getByRole('button', { name: 'Remove' }).click();
-			await expect(adminPage.getByText(/Passkeys removed for/)).toBeVisible({ timeout: 2000 });
+			await adminPage.getByRole('button', { name: 'Remove Work laptop' }).click();
+			await expect(adminPage.getByText('Passkey removed.')).toBeVisible({ timeout: 2000 });
 		}).toPass({ timeout: 30_000 });
 	} finally {
 		await adminPage.request.patch('/api/v1/settings/security', { data: { twoFactorPolicy: 'per_account' } });

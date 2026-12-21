@@ -86,6 +86,22 @@ describe('audit log: one row per change', () => {
 		await q(`update "user" set google_allowed = true where id = $1`, [d.id]);
 	});
 
+	it('records sessions signed out, two-factor reset and one passkey removed (Settings › Users › a user)', async () => {
+		const u = (await (await as('administrator')).post('/api/v1/users', { name: 'Audit Sessionsample', email: `${fake('aud').toLowerCase()}@example.org`, password: 'audit-sessions-pw-1', roleKeys: ['deacon'] })).body.user;
+		const session = (id: string) => q(`insert into session (id, expires_at, token, user_id) values ($1, now() + interval '1 day', $2, $3)`, [id, fake('tok'), u.id]);
+		const one = fake('sess');
+		await session(one);
+		await step('/api/v1/users/[id]/sessions/[sid]', 'administrator', 'DELETE', `/api/v1/users/${u.id}/sessions/${one}`, undefined, { entity: 'session', action: 'sign_out', entityId: u.id });
+		await session(fake('sess'));
+		await session(fake('sess'));
+		await step('/api/v1/users/[id]/sessions', 'administrator', 'DELETE', `/api/v1/users/${u.id}/sessions`, undefined, { entity: 'session', action: 'sign_out', entityId: u.id });
+		await q(`insert into two_factor (id, secret, backup_codes, user_id) values ($1, 's', 'c', $2)`, [fake('tf'), u.id]);
+		await q(`update "user" set two_factor_enabled = true where id = $1`, [u.id]);
+		await step('/api/v1/users/[id]/two-factor', 'administrator', 'DELETE', `/api/v1/users/${u.id}/two-factor`, undefined, { entity: 'user', action: 'two_factor_disabled', entityId: u.id, before: { twoFactorEnabled: true }, after: { twoFactorEnabled: false } });
+		const [{ id: pk }] = await q(`insert into passkey (user_id, name, credential_id, public_key) values ($1, 'Old phone', $2, 'AAAA') returning id`, [u.id, fake('cred')]);
+		await step('/api/v1/users/[id]/passkeys/[pid]', 'administrator', 'DELETE', `/api/v1/users/${u.id}/passkeys/${pk}`, undefined, { entity: 'passkey', action: 'delete' });
+	});
+
 	it('records preferences and church settings', async () => {
 		await step('/api/v1/me/preferences', 'deacon', 'PATCH', '/api/v1/me/preferences', { largeType: true }, { entity: 'user', action: 'update', before: { largeType: false }, after: { largeType: true } });
 		await step('/api/v1/settings/church', 'administrator', 'PATCH', '/api/v1/settings/church', { phone: '(812) 555-0199' }, { entity: 'setting', action: 'update', entityId: 'church', after: { phone: '(812) 555-0199' } });

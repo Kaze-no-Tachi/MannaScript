@@ -134,6 +134,10 @@
 		{/if}
 	</div>
 </Section>
+<Section title="Sign-ins and sessions" subtitle="Where you are signed in, and recent sign-ins to your account" icon="clock" tint="gy" id="sessions">
+	<p class="muted small" style="margin-bottom: .75rem">See your last sign-in, failed sign-ins and every device you are signed in on, and sign out the ones you don't use.</p>
+	<a class="btn" href="/settings/users/{data.me.userId}">Your sign-ins and sessions</a>
+</Section>
 <Section title="Connected apps" subtitle="AI assistants and tools that use MannaScript as you (MCP)" icon="layers" tint="nv" id="apps">
 	<ConnectedApps />
 </Section>
