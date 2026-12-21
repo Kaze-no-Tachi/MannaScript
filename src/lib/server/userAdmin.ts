@@ -203,6 +203,7 @@ export async function getUserDetail(actor: Actor | null, id: string) {
 			email: u.email,
 			active: u.active,
 			person,
+			staffWithoutPerson: u.staffWithoutPerson,
 			createdAt: (created ? new Date(created.at) : u.createdAt).toISOString(),
 			createdBy: created?.user_name ?? null,
 			updatedAt: u.updatedAt.toISOString(),

@@ -47,7 +47,7 @@ function offsiteInR2() {
 	return /r2\.cloudflarestorage\.com/i.test(config.s3.endpoint);
 }
 
-async function measureDisks(): Promise<DiskUse[]> {
+export async function measureDisks(): Promise<DiskUse[]> {
 	const places: [string, string][] = [
 		[config.photosDir, 'photos'],
 		[config.filesDir, 'documents'],

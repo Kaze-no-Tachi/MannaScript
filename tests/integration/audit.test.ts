@@ -24,6 +24,7 @@ const EXEMPT: Record<string, string> = {
 	'POST /api/v1/me/passkeys': 'needs a real authenticator; the browser test (passkeys.spec.ts) adds one, and addPasskey writes one create row',
 	'POST /api/v1/me/passkeys/options': 'a challenge only; writes nothing',
 	'POST /api/v1/backups/[name]/restore': 'replaces the data; writes one restore row and keeps later rows (backup.test.ts)',
+	'POST /api/v1/go-live/remove': 'needs a demo church; one delete demo row with the counts and the backup name, plus the backup row (go-live.test.ts)',
 	'POST /api/v1/visit-links': 'one create row, without the token (visit-links.test.ts)',
 	'POST /api/v1/apps': 'needs MCP turned on; one create app_token row, without the token (mcp-oauth.test.ts)',
 	'DELETE /api/v1/apps/[id]': 'needs MCP turned on; one delete app_token row (mcp-oauth.test.ts)',
@@ -321,6 +322,10 @@ describe('audit log: one row per change', () => {
 		await step('/api/v1/roles/[id]', 'administrator', 'PATCH', `/api/v1/roles/${r.id}`, { idleTimeoutMinutes: 60 }, { entity: 'role', action: 'update', before: { idleTimeoutMinutes: 120 }, after: { idleTimeoutMinutes: 60 } });
 		await step('/api/v1/roles/[id]', 'administrator', 'DELETE', `/api/v1/roles/${r.id}`, undefined, { entity: 'role', action: 'delete', after: null });
 		await step('/api/v1/backups', 'administrator', 'POST', '/api/v1/backups', undefined, { entity: 'backup', action: 'backup' });
+		await step('/api/v1/go-live/checks/[key]', 'administrator', 'PUT', '/api/v1/go-live/checks/import', { dismissed: true }, { entity: 'readiness', action: 'update', entityId: 'import', before: { dismissed: null } }, { status: 200 });
+		await step('/api/v1/go-live/checks/[key]', 'administrator', 'PUT', '/api/v1/go-live/checks/import', { dismissed: false }, { entity: 'readiness', action: 'update', entityId: 'import', after: { dismissed: null } }, { status: 200 });
+		await step('/api/v1/go-live/by-hand', 'administrator', 'PUT', '/api/v1/go-live/by-hand', { byHand: false }, { entity: 'readiness', action: 'update', entityId: 'import', after: { byHand: null } }, { status: 200 });
+		await step('/api/v1/go-live/choices', 'administrator', 'PUT', '/api/v1/go-live/choices', { reset: true }, { entity: 'setting', action: 'update', entityId: 'go_live' }, { status: 200 });
 	});
 
 	it('records ushers, in-person pass links and the pass hours', async () => {

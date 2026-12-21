@@ -121,7 +121,9 @@ export const userUpdateSchema = z.object({
 	email: z.string().trim().email().max(200).optional(),
 	roleKeys: z.array(z.string()).optional(),
 	personId: z.string().uuid().nullable().optional(),
-	twoFactorRequired: z.boolean().optional()
+	twoFactorRequired: z.boolean().optional(),
+	/** Staff without a person record: the Go live checklist does not ask to link them. */
+	staffWithoutPerson: z.boolean().optional()
 });
 
 async function snapshotUser(q: Q, id: string) {
@@ -132,7 +134,7 @@ async function snapshotUser(q: Q, id: string) {
 		.from(schema.userRole)
 		.innerJoin(schema.role, eq(schema.role.id, schema.userRole.roleId))
 		.where(eq(schema.userRole.userId, id));
-	return { id: u.id, name: u.name, email: u.email, active: u.active, personId: u.personId, twoFactorEnabled: u.twoFactorEnabled, twoFactorRequired: u.twoFactorRequired, roles: roles.map((r) => r.key).sort() };
+	return { id: u.id, name: u.name, email: u.email, active: u.active, personId: u.personId, staffWithoutPerson: u.staffWithoutPerson, twoFactorEnabled: u.twoFactorEnabled, twoFactorRequired: u.twoFactorRequired, roles: roles.map((r) => r.key).sort() };
 }
 
 export async function updateUser(actor: Actor | null, id: string, input: z.infer<typeof userUpdateSchema>) {
@@ -155,6 +157,7 @@ export async function updateUser(actor: Actor | null, id: string, input: z.infer
 				...(email !== undefined ? { email } : {}),
 				...(data.personId !== undefined ? { personId: data.personId } : {}),
 				...(data.twoFactorRequired !== undefined ? { twoFactorRequired: data.twoFactorRequired } : {}),
+				...(data.staffWithoutPerson !== undefined ? { staffWithoutPerson: data.staffWithoutPerson } : {}),
 				updatedAt: new Date()
 			})
 			.where(eq(schema.user.id, id));
@@ -342,7 +345,7 @@ export async function bootstrapAdmin() {
 const SIGN_IN_ACTIONS = ['sign_in', 'sign_in_failed', 'sign_out', 'two_factor_enabled', 'two_factor_disabled', 'password_reset'];
 
 /** The administrator check: never leave the church without an active user who can manage users. */
-async function requireAnAdministrator(q: Q) {
+export async function requireAnAdministrator(q: Q) {
 	const [{ n }] = await q.execute<{ n: number }>(sql`
 		select count(distinct u.id)::int as n from "user" u
 		join user_role ur on ur.user_id = u.id join role r on r.id = ur.role_id

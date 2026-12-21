@@ -96,7 +96,7 @@ export async function listBackups(actor: Actor | null) {
 }
 
 /** Makes a backup now. kind: scheduled | manual | pre-restore */
-export async function createBackup(kind: 'scheduled' | 'manual' | 'pre-restore' = 'manual', actor: Actor | null = null) {
+export async function createBackup(kind: 'scheduled' | 'manual' | 'pre-restore' | 'pre-go-live' = 'manual', actor: Actor | null = null) {
 	await mkdir(config.backupDir, { recursive: true });
 	await mkdir(config.photosDir, { recursive: true });
 	const name = `mannascript-${stamp()}${kind === 'scheduled' ? '' : '-' + kind}`;

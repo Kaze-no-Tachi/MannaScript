@@ -96,5 +96,9 @@ export async function checkDeliverability(actor: Actor | null, resolver?: { reso
 		{ name: 'DKIM', found: Boolean(dkim), detail: dkim ? `Found under the selector "${dkim}".` : 'Not found under the usual selectors. Your mail provider may use another one.', explain: 'A signature that proves the email really came from your domain. Your mail provider sets it up.' },
 		{ name: 'DMARC', found: Boolean(dmarc), detail: dmarc ?? 'No DMARC record.', explain: 'Tells other mail servers what to do with email that fails SPF or DKIM. Gmail and Yahoo expect one.' }
 	];
-	return { domain, checks, checkedAt: new Date().toISOString() };
+	const result = { domain, checks, checkedAt: new Date().toISOString() };
+	// Kept for the Go live checklist, which never looks DNS up itself.
+	const kept = { domain, checkedAt: result.checkedAt, found: Object.fromEntries(checks.map((c) => [c.name, c.found])) };
+	await db.execute(sql`insert into setting (key, value) values ('email_dns', ${JSON.stringify(kept)}::jsonb) on conflict (key) do update set value = excluded.value, updated_at = now()`);
+	return result;
 }

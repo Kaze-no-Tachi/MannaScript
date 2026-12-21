@@ -254,7 +254,7 @@
 	<p class="small muted">Address for the connector: <code>{data.mcpUrl}</code></p>
 </Section>
 
-<Section title="Two-factor sign-in" subtitle="A 6-digit code from a phone app at each sign-in" icon="shield" tint="nv">
+<Section title="Two-factor sign-in" subtitle="A 6-digit code from a phone app at each sign-in" icon="shield" tint="nv" id="two-factor">
 	<p class="muted" style="margin-bottom: 1rem">Anyone can turn it on in their own Settings. Here you decide who must use it. You can also require it for one person in Users.</p>
 	{#if msg.security}<p class="alert ok" role="status">{msg.security}</p>{/if}
 	{#if err.security}<p class="alert error" role="alert">{err.security}</p>{/if}

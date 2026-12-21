@@ -14,7 +14,7 @@ import { getTwoFactorPolicy, twoFactorRequiredFor } from './securityPolicy';
 import { config } from '../config';
 import { hasGivingPermission } from '#lib/permissions';
 
-export type NavCounts = Partial<Record<'visitors' | 'followUp' | 'spiritual' | 'offerings' | 'gifts' | 'users' | 'backups' | 'storage' | 'reports', number | '!'>>;
+export type NavCounts = Partial<Record<'visitors' | 'followUp' | 'spiritual' | 'offerings' | 'gifts' | 'users' | 'backups' | 'storage' | 'reports' | 'goLive', number | '!'>>;
 
 const cache = new Map<string, { at: number; counts: NavCounts }>();
 const TTL = 60_000;
@@ -67,6 +67,9 @@ export async function navCounts(a: Actor): Promise<NavCounts> {
 		// From the last nightly count, so the badge never scans storage.
 		const n = await (await import('./storageReport')).storageWarningCount();
 		if (n) counts.storage = n;
+		// Red and amber Go live items not dismissed (never looks anything up on the network).
+		const g = await (await import('./readiness')).readinessCount();
+		if (g) counts.goLive = g;
 	}
 	cache.set(a.userId, { at: Date.now(), counts });
 	return counts;

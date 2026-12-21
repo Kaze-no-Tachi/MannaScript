@@ -32,6 +32,11 @@ const ts = (name?: string) =>
 const created = () => ts().notNull().defaultNow();
 const updated = () => ts().notNull().defaultNow();
 const day = () => date({ mode: 'string' });
+/**
+ * Made by the demo church (seed.ts), or marked as the demo's by migration 0032. Settings, Go live removes
+ * every demo row after a dry run, conflict choices and a backup. Real records never carry it.
+ */
+const demoFlag = () => boolean().notNull().default(false);
 
 // ---------------------------------------------------------------------------
 // Auth (Better Auth core + two-factor plugin), plus a few MannaScript columns.
@@ -39,6 +44,7 @@ const day = () => date({ mode: 'string' });
 
 export const user = pgTable('user', {
 	id: text().primaryKey(),
+	demo: demoFlag(),
 	name: text().notNull(),
 	email: text().notNull().unique(),
 	emailVerified: boolean().notNull().default(false),
@@ -59,6 +65,8 @@ export const user = pgTable('user', {
 	deletedEmail: text(),
 	/** Optional link to the person record for this user (used for teachers and later self-service). */
 	personId: uuid(),
+	/** Staff without a person record (a secretary from outside the church): the Go live checklist does not ask to link them. */
+	staffWithoutPerson: boolean().notNull().default(false),
 	/** Large-type display preference. */
 	largeType: boolean().notNull().default(false),
 	/** Color theme: system (follow the device), light or dark. */
@@ -233,6 +241,7 @@ export const setting = pgTable('setting', {
 
 export const household = pgTable('household', {
 	id: uuid().primaryKey().defaultRandom(),
+	demo: demoFlag(),
 	name: text().notNull(),
 	address1: text(),
 	address2: text(),
@@ -252,6 +261,7 @@ export const person = pgTable(
 	'person',
 	{
 		id: uuid().primaryKey().defaultRandom(),
+		demo: demoFlag(),
 		householdId: uuid().references(() => household.id),
 		/** head | spouse | child | other */
 		householdRole: text().notNull().default('other'),
@@ -336,6 +346,7 @@ export const householdHistory = pgTable(
 	'household_history',
 	{
 		id: uuid().primaryKey().defaultRandom(),
+		demo: demoFlag(),
 		personId: uuid()
 			.notNull()
 			.references(() => person.id),
@@ -358,6 +369,7 @@ export const relationship = pgTable(
 	'relationship',
 	{
 		id: uuid().primaryKey().defaultRandom(),
+		demo: demoFlag(),
 		personId: uuid()
 			.notNull()
 			.references(() => person.id),
@@ -410,6 +422,7 @@ export const membershipEvent = pgTable(
 	'membership_event',
 	{
 		id: uuid().primaryKey().defaultRandom(),
+		demo: demoFlag(),
 		personId: uuid()
 			.notNull()
 			.references(() => person.id),
@@ -438,6 +451,7 @@ export const spiritualRecord = pgTable(
 	'spiritual_record',
 	{
 		id: uuid().primaryKey().defaultRandom(),
+		demo: demoFlag(),
 		personId: uuid()
 			.notNull()
 			.references(() => person.id),
@@ -473,6 +487,7 @@ export const visit = pgTable(
 	'visit',
 	{
 		id: uuid().primaryKey().defaultRandom(),
+		demo: demoFlag(),
 		personId: uuid().references(() => person.id),
 		householdId: uuid().references(() => household.id),
 		visitDate: day().notNull(),
@@ -505,6 +520,7 @@ export const visit = pgTable(
 /** Counseling and discipline notes. Pastor only; never exported. */
 export const pastoralNote = pgTable('pastoral_note', {
 	id: uuid().primaryKey().defaultRandom(),
+	demo: demoFlag(),
 	personId: uuid()
 		.notNull()
 		.references(() => person.id),
@@ -516,6 +532,7 @@ export const pastoralNote = pgTable('pastoral_note', {
 
 export const savedList = pgTable('saved_list', {
 	id: uuid().primaryKey().defaultRandom(),
+	demo: demoFlag(),
 	name: text().notNull(),
 	ownerUserId: text().notNull(),
 	filters: jsonb().notNull(),
@@ -538,6 +555,7 @@ export const group = pgTable(
 	'group',
 	{
 		id: uuid().primaryKey().defaultRandom(),
+		demo: demoFlag(),
 		name: text().notNull(),
 		kind: text().notNull().default('other'),
 		description: text(),
@@ -574,6 +592,7 @@ export const groupMember = pgTable(
 	'group_member',
 	{
 		id: uuid().primaryKey().defaultRandom(),
+		demo: demoFlag(),
 		groupId: uuid()
 			.notNull()
 			.references(() => group.id),
@@ -597,6 +616,7 @@ export const groupMember = pgTable(
 /** A free-form tag ("shut-in", "needs a ride", "piano"). Unique by key: case and extra spaces do not matter. */
 export const tag = pgTable('tag', {
 	id: uuid().primaryKey().defaultRandom(),
+	demo: demoFlag(),
 	name: text().notNull(),
 	nameKey: text().notNull().unique(),
 	createdAt: created()
@@ -605,6 +625,7 @@ export const tag = pgTable('tag', {
 export const personTag = pgTable(
 	'person_tag',
 	{
+		demo: demoFlag(),
 		personId: uuid()
 			.notNull()
 			.references(() => person.id),
@@ -620,6 +641,7 @@ export const personTag = pgTable(
 export const householdTag = pgTable(
 	'household_tag',
 	{
+		demo: demoFlag(),
 		householdId: uuid()
 			.notNull()
 			.references(() => household.id),
@@ -637,6 +659,7 @@ export const groupAttendance = pgTable(
 	'group_attendance',
 	{
 		id: uuid().primaryKey().defaultRandom(),
+		demo: demoFlag(),
 		groupId: uuid()
 			.notNull()
 			.references(() => group.id),
@@ -658,6 +681,7 @@ export const givingUnit = pgTable(
 	'giving_unit',
 	{
 		id: uuid().primaryKey().defaultRandom(),
+		demo: demoFlag(),
 		/** household | individual */
 		kind: text().notNull(),
 		householdId: uuid().references(() => household.id),
@@ -684,6 +708,7 @@ export const envelopeAssignment = pgTable(
 	'envelope_assignment',
 	{
 		id: uuid().primaryKey().defaultRandom(),
+		demo: demoFlag(),
 		givingUnitId: uuid()
 			.notNull()
 			.references(() => givingUnit.id),
@@ -705,6 +730,7 @@ export const fund = pgTable(
 	'fund',
 	{
 		id: uuid().primaryKey().defaultRandom(),
+		demo: demoFlag(),
 		name: text().notNull().unique(),
 		code: text().unique(),
 		deductible: boolean().notNull().default(true),
@@ -724,6 +750,7 @@ export const faithPromise = pgTable(
 	'faith_promise',
 	{
 		id: uuid().primaryKey().defaultRandom(),
+		demo: demoFlag(),
 		givingUnitId: uuid()
 			.notNull()
 			.references(() => givingUnit.id),
@@ -745,6 +772,7 @@ export const deposit = pgTable(
 	'deposit',
 	{
 		id: uuid().primaryKey().defaultRandom(),
+		demo: demoFlag(),
 		depositDate: day().notNull(),
 		accountName: text(),
 		/** open | deposited */
@@ -771,6 +799,7 @@ export const givingBatch = pgTable(
 	'giving_batch',
 	{
 		id: uuid().primaryKey().defaultRandom(),
+		demo: demoFlag(),
 		batchDate: day().notNull(),
 		label: text().notNull(),
 		expectedCashCents: bigint({ mode: 'number' }).notNull().default(0),
@@ -797,6 +826,7 @@ export const contribution = pgTable(
 	'contribution',
 	{
 		id: uuid().primaryKey().defaultRandom(),
+		demo: demoFlag(),
 		/** Null for loose cash and unidentified gifts. */
 		givingUnitId: uuid().references(() => givingUnit.id),
 		fundId: uuid()
@@ -854,6 +884,7 @@ export const contribution = pgTable(
  */
 export const statementRun = pgTable('statement_run', {
 	id: uuid().primaryKey().defaultRandom(),
+	demo: demoFlag(),
 	year: integer().notNull(),
 	/** Set for a statement issued to one giver (a run of one); null for a run over every giving unit. */
 	givingUnitId: uuid().references(() => givingUnit.id),
@@ -872,6 +903,7 @@ export const statement = pgTable(
 	'statement',
 	{
 		id: uuid().primaryKey().defaultRandom(),
+		demo: demoFlag(),
 		runId: uuid()
 			.notNull()
 			.references(() => statementRun.id),
@@ -914,6 +946,7 @@ export const visitLink = pgTable(
 	'visit_link',
 	{
 		id: uuid().primaryKey().defaultRandom(),
+		demo: demoFlag(),
 		tokenHash: text().notNull().unique(),
 		/**
 		 * The token, encrypted with a key derived from AUTH_SECRET, so a later print can put the same link
@@ -944,6 +977,7 @@ export const visitReport = pgTable(
 	'visit_report',
 	{
 		id: uuid().primaryKey().defaultRandom(),
+		demo: demoFlag(),
 		linkId: uuid()
 			.notNull()
 			.references(() => visitLink.id),
@@ -1059,6 +1093,7 @@ export const ssReport = pgTable(
 	'ss_report',
 	{
 		id: uuid().primaryKey().defaultRandom(),
+		demo: demoFlag(),
 		groupId: uuid()
 			.notNull()
 			.references(() => group.id),
@@ -1119,6 +1154,7 @@ export const serviceCount = pgTable(
 	'service_count',
 	{
 		id: uuid().primaryKey().defaultRandom(),
+		demo: demoFlag(),
 		serviceId: uuid().references(() => service.id),
 		/** A special meeting (a revival night, a fellowship) not in the service list. */
 		specialName: text(),
@@ -1212,6 +1248,7 @@ export const report = pgTable(
 	'report',
 	{
 		id: uuid().primaryKey().defaultRandom(),
+		demo: demoFlag(),
 		name: text().notNull(),
 		description: text(),
 		/** Deleting the user deletes their reports (and so unshares them). */
@@ -1288,6 +1325,7 @@ export const assignmentNotice = pgTable(
 	'assignment_notice',
 	{
 		id: uuid().primaryKey().defaultRandom(),
+		demo: demoFlag(),
 		workerPersonId: uuid()
 			.notNull()
 			.references(() => person.id),
@@ -1362,6 +1400,7 @@ export const letterBatch = pgTable(
 	'letter_batch',
 	{
 		id: uuid().primaryKey().defaultRandom(),
+		demo: demoFlag(),
 		templateId: uuid()
 			.notNull()
 			.references(() => letterTemplate.id),
@@ -1389,6 +1428,7 @@ export const letterLog = pgTable(
 	'letter_log',
 	{
 		id: uuid().primaryKey().defaultRandom(),
+		demo: demoFlag(),
 		batchId: uuid()
 			.notNull()
 			.references(() => letterBatch.id),
@@ -1441,6 +1481,7 @@ export const document = pgTable(
 	'document',
 	{
 		id: uuid().primaryKey().defaultRandom(),
+		demo: demoFlag(),
 		personId: uuid().references(() => person.id),
 		householdId: uuid().references(() => household.id),
 		title: text().notNull(),

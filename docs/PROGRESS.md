@@ -331,3 +331,15 @@ Tests: `tests/integration/mcp-oauth.test.ts` (off means 404, metadata, registrat
 | 9 | The save takes a signed-in user or a pass (`saveCount(by, input)`), for passes.md | Ready for passes |
 
 Tests: `tests/unit/attendance.test.ts` (weekdays, same week last year, the service nearest now, averages, high and low, months, the dashboard wording), `tests/integration/attendance.test.ts` (the Usher records and sees nothing else, corrections keep history, refusals, special meetings, Sunday school from class reports, a pass as the counter, the report's numbers, the dashboard line, services in Settings, both MCP tools), the permission matrix rows and the audit scenario, `tests/e2e/attendance.spec.ts` (a count on a 400px phone; the report). Screenshots: `docs/screenshots/attendance/`.
+
+## Go live (prompts/go-live.md)
+
+| # | Item | Status |
+| --- | --- | --- |
+| 1 | `demo` flag (default false) on every table the seed writes and on deposits, offerings, statements, tags, saved lists, reports, letters, documents, visit links and reports, follow-up notices and users; the seed sets it on everything it makes | Done |
+| 2 | Migration 0032 marks an existing demo church by the seed's transaction time and fixtures, leaves anything made or changed by hand, writes a summary to the audit log | Done |
+| 3 | Settings, Go live (`admin.settings`): dry run by kind and count; real records that touch demo ones, each with its outcome or a choice (keep the demo record, remove the real one, or move to a new household); mixed offerings, deposits and statement runs listed; nothing proceeds until every conflict has a choice | Done |
+| 4 | Removal: typed short name, fresh backup first (stops if it fails), one transaction in dependency order, hard delete, stored files deleted after commit, demo users deleted (or closed when they did real work), one audit row with the counts and the backup's name; afterwards "Demo data removed" and nothing more | Done |
+| 5 | Readiness checklist (green, amber, red, each linking to its fix): demo data, SEED_DEMO, two-factor, email, backups, storage, HTTPS, church details, users, import ("We're entering by hand"); dismissals audited; badge on Settings (Go live) | Done |
+
+Tests: `tests/unit/goLive.test.ts` (the flagged tables and policies match the schema; the demo church's details), `tests/integration/go-live.test.ts` (the seed flags everything it makes; the migration marks the fixtures and nothing real; each kind of conflict; giving details hidden without giving.view; keep and remove choices; removal keeps every real row, takes a backup, deletes demo files, and finds nothing the second time; a demo account and a failed backup stop it; permissions, dismissals and the staff flag over HTTP), `tests/e2e/zz-go-live.spec.ts` (runs last: SEED_DEMO red, the short name required, no demo names on the dashboard and lists afterward). Screenshots: `docs/screenshots/go-live/`.

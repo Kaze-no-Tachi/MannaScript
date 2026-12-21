@@ -168,7 +168,8 @@ test('sidebar: every group fits at laptop height, only the current one open', as
 		await settle(page, '/members');
 		const nav = page.getByRole('navigation', { name: 'Main' });
 		for (const label of ['People', 'Church book', 'Visitation', 'Reports', 'Settings']) {
-			const link = nav.getByRole('link', { name: label, exact: true });
+			// A closed group may carry its badge ("Settings 9 waiting").
+			const link = nav.getByRole('link', { name: new RegExp(`^${label}( \\S+ waiting| needs attention)?$`) });
 			await expect(link).toBeInViewport();
 		}
 		await expect(nav.getByRole('link', { name: 'Church roll' })).toBeHidden();

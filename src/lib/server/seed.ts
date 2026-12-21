@@ -39,7 +39,7 @@ const day = (y: number, m: number, d: number) => `${y}-${pad(m)}-${pad(Math.min(
 export async function seedDemoIfEmpty(): Promise<boolean> {
 	const [{ n }] = (await db.execute<{ n: number }>(sql`select count(*)::int as n from person`)).rows;
 	if (n > 0) return false;
-	await db.transaction((tx) => seedDemo(tx));
+	await db.transaction((tx) => seedDemo(demoTx(tx)));
 	// The demo church is for trying MannaScript: its sample accounts have no authenticator, so it lets
 	// each account decide on two-factor. A real install starts with "everyone who can see giving".
 	await db.update(schema.setting).set({ value: { twoFactorPolicy: 'per_account' } }).where(eq(schema.setting.key, 'security'));
@@ -47,7 +47,29 @@ export async function seedDemoIfEmpty(): Promise<boolean> {
 	return true;
 }
 
-async function seedDemo(tx: Tx) {
+/**
+ * The seed's transaction, with demo = true added to every row it inserts into a table that has the flag
+ * (schema.ts), so Settings, Go live can remove exactly what the seed made. Exported for the tests.
+ */
+export function demoTx(tx: Tx): Tx {
+	const mark = (v: Record<string, unknown>) => ({ ...v, demo: true });
+	return new Proxy(tx, {
+		get(t, prop) {
+			if (prop === 'insert') {
+				return (table: Parameters<Tx['insert']>[0]) => {
+					const builder = t.insert(table);
+					if (!('demo' in table)) return builder;
+					const values = builder.values.bind(builder) as (v: unknown) => unknown;
+					return Object.assign(builder, { values: (v: Record<string, unknown> | Record<string, unknown>[]) => values(Array.isArray(v) ? v.map(mark) : mark(v)) });
+				};
+			}
+			const v = Reflect.get(t, prop, t);
+			return typeof v === 'function' ? v.bind(t) : v;
+		}
+	});
+}
+
+export async function seedDemo(tx: Tx) {
 	const r = rng(1611);
 	const pick = <T>(a: T[]) => a[Math.floor(r() * a.length)];
 	const between = (a: number, b: number) => a + Math.floor(r() * (b - a + 1));
@@ -321,6 +343,8 @@ async function seedDemo(tx: Tx) {
 	if (firstHead) await tx.insert(schema.pastoralNote).values({ personId: firstHead.id, body: 'Sample note: visited in the hospital; recovering well.' });
 
 	await audit(tx, null, { action: 'import', entity: 'seed', meta: { demo: true, people: people.length, households: households.length, gifts: gifts.length } });
+	// When the seed ran (its transaction's now(), the created_at of every row it made), for Settings, Go live.
+	await tx.execute(sql`insert into setting (key, value) values ('demo_seed', jsonb_build_object('at', now())) on conflict (key) do update set value = excluded.value, updated_at = now()`);
 }
 
 /**

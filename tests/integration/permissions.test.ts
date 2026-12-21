@@ -365,7 +365,12 @@ const ROUTES: Entry[] = [
 	{ method: 'GET', route: '/api/v1/services', path: () => '/api/v1/services', any: ['admin.settings', 'attendance.record', 'attendance.view'] },
 	{ method: 'POST', route: '/api/v1/services', path: () => '/api/v1/services', any: settings, body: {} },
 	{ method: 'PATCH', route: '/api/v1/services/[id]', path: () => `/api/v1/services/${NONE}`, any: settings, body: {} },
-	{ method: 'POST', route: '/api/v1/backups/[name]/restore', path: () => '/api/v1/backups/mannascript-20000101-000000/restore', any: settings, body: { confirm: 'no' } }
+	{ method: 'POST', route: '/api/v1/backups/[name]/restore', path: () => '/api/v1/backups/mannascript-20000101-000000/restore', any: settings, body: { confirm: 'no' } },
+	{ method: 'GET', route: '/api/v1/go-live', path: () => '/api/v1/go-live', any: settings },
+	{ method: 'PUT', route: '/api/v1/go-live/choices', path: () => '/api/v1/go-live/choices', any: settings, body: { reset: true } },
+	{ method: 'POST', route: '/api/v1/go-live/remove', path: () => '/api/v1/go-live/remove', any: settings, body: { confirm: 'no' } },
+	{ method: 'PUT', route: '/api/v1/go-live/checks/[key]', path: () => '/api/v1/go-live/checks/https', any: settings, body: { dismissed: false } },
+	{ method: 'PUT', route: '/api/v1/go-live/by-hand', path: () => '/api/v1/go-live/by-hand', any: settings, body: { byHand: false } }
 ];
 
 interface Page {
@@ -458,6 +463,7 @@ const PAGES: Page[] = [
 	{ route: '/settings/letters', path: () => '/settings/letters', any: lettersManage },
 	{ route: '/settings/email/sent', path: () => '/settings/email/sent', any: settings },
 	{ route: '/settings/storage', path: () => '/settings/storage', any: settings },
+	{ route: '/settings/go-live', path: () => '/settings/go-live', any: settings },
 	{ route: '/settings/audit', path: () => '/settings/audit', any: ['audit.view'] }
 ];
 

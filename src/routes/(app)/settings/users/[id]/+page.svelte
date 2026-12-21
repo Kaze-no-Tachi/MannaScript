@@ -70,7 +70,7 @@
 		editErr = '';
 		const fd = new FormData(e.currentTarget as HTMLFormElement);
 		try {
-			await call('PATCH', base, { name: String(fd.get('name')), email: String(fd.get('email')), personId: personId || null });
+			await call('PATCH', base, { name: String(fd.get('name')), email: String(fd.get('email')), personId: personId || null, staffWithoutPerson: !personId && fd.get('staff') === 'on' });
 			editing = false;
 			msg = 'Saved.';
 			await invalidateAll();
@@ -165,7 +165,7 @@
 				<span>{acct.person.name}</span> <span class="chip warn" data-testid="placeholder-chip">Placeholder</span>
 				<div class="muted small">Made only to stand in for this account, so it is left out of Visitors, follow-up, reports and letters.</div>
 				{#if data.full}<button class="btn small" type="button" style="margin-top: .4rem" onclick={() => { linkErr = ''; realId = ''; linking = true; }}>Link to a real person</button>{/if}
-			{:else if acct.person}<a href="/members/{acct.person.id}">{acct.person.name}</a>{:else}<span class="muted">Not linked</span>{#if data.full}{' '}<button class="linkbtn" type="button" onclick={startEdit}>Link to a person</button>{/if}{/if}
+			{:else if acct.person}<a href="/members/{acct.person.id}">{acct.person.name}</a>{:else if acct.staffWithoutPerson}<span data-testid="staff-without-person">Staff without a person record</span>{:else}<span class="muted">Not linked</span>{#if data.full}{' '}<button class="linkbtn" type="button" onclick={startEdit}>Link to a person</button>{/if}{/if}
 		</dd>
 		<dt>Status</dt><dd>{#if acct.active}<span class="chip good">Active</span>{:else}<span class="chip neutral">Disabled</span>{/if}</dd>
 		<dt>Added</dt><dd>{day(acct.createdAt)}{#if acct.createdBy} by {acct.createdBy}{/if}</dd>
@@ -321,6 +321,7 @@
 		<div class="field"><label for="un">Name</label><input id="un" name="name" required value={acct.name} /></div>
 		<div class="field"><label for="ue">Email</label><input id="ue" name="email" type="email" required value={acct.email} /><span class="hint">They sign in with this address.</span></div>
 		<div class="field"><label for="up">Person</label><AssigneePicker id="up" name="person" teams={false} bind:value={personId} label={acct.person?.name ?? ''} nobody="Not linked" /><span class="hint">The member or attender this account belongs to.</span></div>
+		{#if !personId}<label class="checkbox"><input type="checkbox" name="staff" checked={acct.staffWithoutPerson} /> Staff without a person record (someone who works for the church but is not in the church book)</label>{/if}
 		<div class="row foot"><button class="btn" type="button" data-close onclick={() => (editing = false)}>Cancel</button><button class="btn primary" type="submit">Save</button></div>
 	</form>
 </Modal>

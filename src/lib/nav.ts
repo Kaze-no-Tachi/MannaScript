@@ -12,7 +12,7 @@
 import type { Permission } from './permissions';
 import type { IconName } from './icons';
 
-export type CountKey = 'visitors' | 'followUp' | 'spiritual' | 'offerings' | 'gifts' | 'users' | 'backups' | 'storage' | 'reports';
+export type CountKey = 'visitors' | 'followUp' | 'spiritual' | 'offerings' | 'gifts' | 'users' | 'backups' | 'storage' | 'reports' | 'goLive';
 
 export interface NavLink {
 	href: string;
@@ -168,6 +168,7 @@ export const NAV_TREE: NavEntry[] = [
 		blurb: 'Your account and the church’s settings',
 		links: [
 			{ href: '/settings/account', label: 'My account', icon: 'person', any: [], blurb: 'Colors, large print, two-factor and your data' },
+			{ href: '/settings/go-live', label: 'Go live', icon: 'check', any: ['admin.settings'], blurb: 'Whether this install is ready for real records, and removing the demo church', count: 'goLive', countText: 'readiness items to look at' },
 			{ href: '/settings/church', label: 'Church details', icon: 'home', any: ['admin.settings', 'giving.edit'], blurb: 'Name, address, visitation, sign-in policy and email' },
 			{ href: '/settings/users', label: 'Users', icon: 'idCard', any: ['admin.users'], blurb: 'Who can sign in, and their roles', count: 'users', countText: 'must set up two-factor' },
 			{ href: '/settings/passes', label: 'Passes', icon: 'key', any: ['admin.users'], blurb: 'Phones set up for ushers and teachers, without a sign-in' },
