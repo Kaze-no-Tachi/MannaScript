@@ -9,6 +9,7 @@ import { tagsFor } from '#lib/server/services/tags';
 import { givingForPerson } from '#lib/server/services/givingPanel';
 import { personPasses } from '#lib/server/pass';
 import { lettersFor } from '#lib/server/services/letters';
+import { listDocuments, uploadChoices } from '#lib/server/services/documents';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, params }) => {
@@ -20,6 +21,8 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 		visits: await listVisits(a, params.id),
 		// Letters sent to them (or to their household with them in it): the Letters line.
 		letters: can(a, 'people.view') ? await lettersFor(a, params.id) : null,
+		// Documents (theirs and their household's) for people.view; only the visibilities they may open.
+		documents: can(a, 'people.view') ? { list: await listDocuments(a, { personId: params.id }), ...(await uploadChoices(a)) } : null,
 		groups: (await personGroups(a, [params.id])).filter((g) => g.kind !== 'class'),
 		sundaySchool: await personSundaySchool(a, params.id),
 		tags: can(a, 'people.view') ? ((await tagsFor('person', [params.id])).get(params.id) ?? []) : null,

@@ -13,6 +13,7 @@
 	import Section from '#lib/components/Section.svelte';
 	import AddToHousehold from '#lib/components/AddToHousehold.svelte';
 	import WriteLetter from '#lib/components/WriteLetter.svelte';
+	import Documents from '#lib/components/Documents.svelte';
 	let { data } = $props();
 	let adding = $state(false);
 	let h = $derived(data.household);
@@ -105,6 +106,9 @@
 				{/each}
 			</div>
 		</Section>
+		{#if data.documents}
+			<Documents documents={data.documents.list} householdId={h.id} canEdit={data.canEdit} categories={data.documents.categories} visibilities={data.documents.visibilities} onchange={() => invalidateAll()} />
+		{/if}
 		{#if data.giving}<GivingPanel panel={data.giving} />{/if}
 	</div>
 	<div class="side">

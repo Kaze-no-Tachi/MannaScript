@@ -91,6 +91,8 @@ export const FIELDS: Record<Subject, FieldDef[]> = {
 		{ key: 'class', label: 'Sunday school class', type: 'text', group: true },
 		{ key: 'groups', label: 'Groups', type: 'text' },
 		{ key: 'tags', label: 'Tags', type: 'text' },
+		{ key: 'documents', label: 'Documents', type: 'int', total: true },
+		{ key: 'documentCategories', label: 'Documents by category', type: 'text' },
 		{ key: 'savedDate', label: 'Saved', type: 'date', needs: spiritual },
 		{ key: 'baptismDate', label: 'Baptized', type: 'date', needs: spiritual },
 		{ key: 'baptized', label: 'Baptism', type: 'text', needs: spiritual, group: true },
@@ -108,6 +110,8 @@ export const FIELDS: Record<Subject, FieldDef[]> = {
 		{ key: 'members', label: 'People', type: 'int', total: true },
 		{ key: 'memberNames', label: 'Who lives there', type: 'text' },
 		{ key: 'tags', label: 'Tags', type: 'text' },
+		{ key: 'documents', label: 'Documents', type: 'int', total: true },
+		{ key: 'documentCategories', label: 'Documents by category', type: 'text' },
 		{ key: 'envelope', label: 'Envelope', type: 'text', giving: true }
 	],
 	gifts: [

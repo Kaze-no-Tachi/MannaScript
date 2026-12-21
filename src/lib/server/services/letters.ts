@@ -8,8 +8,10 @@
  *   Sunday school class and the class roll) print blank for them, and the preview says so.
  * - A batch is created first (who, which template version, the note); its PDF is made from it. The
  *   first time the PDF is made the letters are logged and each counts as a contact for follow-up (a
- *   visit row with source letter). An emailed letter is logged when it is sent. PDFs are never stored:
- *   any letter can be made again from its log entry.
+ *   visit row with source letter). An emailed letter is logged when it is sent.
+ * - Each letter's own PDF is kept as a document on the person, or on the household for a household
+ *   letter (documents.md), and printing it again opens that file. The log also keeps the values the
+ *   letter was made with (letter_log.merged), so a letter from before PDFs were kept is rebuilt exactly.
  */
 import { error } from '@sveltejs/kit';
 import { and, desc, eq, isNull, sql } from 'drizzle-orm';
@@ -25,6 +27,8 @@ import { config } from '../config';
 import { getChurch } from './settings';
 import { statusSql, today } from './common';
 import { renderTypst, renderTypstPages } from './pdf';
+import { discardMade, letterDocument, openLetterDocument, recordMade, saveMade, storeMade } from './documents';
+import { fmtDate } from '#lib/format';
 import { familyName, labelSheets, AVERY_5160, type MailingLabel } from '#lib/labels';
 import {
 	ADDRESS_BOX,
@@ -334,7 +338,22 @@ export interface Recipient {
 	greeting: string;
 	email: string | null;
 	values: Record<string, string>;
+	/** The letter's date as printed ("December 21, 2026"); today when not set. */
+	date?: string;
 }
+
+/** What letter_log.merged keeps: everything about the recipient that the printed letter used. */
+const mergedOf = (l: Recipient) => ({ addressee: l.addressee, address: l.address, zip: l.zip, greeting: l.greeting, email: l.email, values: l.values, date: l.date ?? longDate(today()) });
+
+const mergedSchema = z.object({
+	addressee: z.string(),
+	address: z.array(z.string()).nullable(),
+	zip: z.string().default(''),
+	greeting: z.string(),
+	email: z.string().nullable().default(null),
+	values: z.record(z.string(), z.string()),
+	date: z.string()
+});
 
 export interface Skipped {
 	id: string;
@@ -488,7 +507,7 @@ async function typstData(letters: Recipient[], w: Wording, x: Extras) {
 			window: settings.windowEnvelope,
 			layout: ADDRESS_BOX,
 			letters: letters.map((l) => ({
-				date: longDate(today()),
+				date: l.date ?? longDate(today()),
 				address: [l.addressee, ...(l.address ?? [])],
 				greeting: l.greeting,
 				body: paragraphs(merge(w.body, { ...l.values, ...late })),
@@ -598,20 +617,47 @@ async function loadBatch(id: string) {
 
 const extrasOf = (b: { note: string | null; ps: string | null; event: unknown }): Extras => ({ note: b.note, ps: b.ps, event: eventSchema.parse(b.event ?? {}) });
 
-/** Logs the letters and counts each as a contact (a visit with source letter, by the sender). */
-async function logLetters(tx: Q, a: Actor, b: typeof schema.letterBatch.$inferSelect, letters: Recipient[], method: 'printed' | 'emailed', templateName: string, edited: boolean) {
+/** "First-time visitor letter, Dec 21, 2026": the title of a kept letter. */
+export function letterTitle(templateName: string, on = today()) {
+	return `${templateName}${/\bletter$/i.test(templateName.trim()) ? '' : ' letter'}, ${fmtDate(on)}`;
+}
+
+const letterFileName = (l: Recipient) => `letter-${slug(l.addressee)}.pdf`;
+
+/** Each letter as its own PDF (to keep on the person or household), a few at a time. */
+async function renderEach(letters: Recipient[], w: Wording, x: Extras) {
+	const out: Buffer[] = new Array(letters.length);
+	let next = 0;
+	const worker = async () => {
+		while (next < letters.length) {
+			const i = next++;
+			out[i] = await renderLetters([letters[i]], w, x);
+		}
+	};
+	await Promise.all(Array.from({ length: Math.min(3, letters.length) }, worker));
+	return out;
+}
+
+type Stored = Awaited<ReturnType<typeof storeMade>>[number];
+
+/**
+ * Logs the letters and counts each as a contact (a visit with source letter, by the sender). Each
+ * letter's stored PDF (stored[i], same order) becomes a document on the person or household.
+ */
+async function logLetters(tx: Q, a: Actor, b: typeof schema.letterBatch.$inferSelect, letters: Recipient[], method: 'printed' | 'emailed', templateName: string, edited: boolean, stored: Stored[]) {
 	const on = today();
 	const out: string[] = [];
-	for (const l of letters) {
+	for (const [i, l] of letters.entries()) {
 		const [v] = await tx
 			.insert(schema.visit)
 			.values({ personId: l.personId, householdId: l.householdId, visitDate: on, outcomes: ['letter'], workers: [{ userId: a.userId, name: a.name }], note: `Letter: ${templateName}${method === 'emailed' ? ' (emailed)' : ''}`, source: 'letter', createdBy: a.userId })
 			.returning({ id: schema.visit.id });
 		const [row] = await tx
 			.insert(schema.letterLog)
-			.values({ batchId: b.id, templateId: b.templateId, templateVersion: b.templateVersion, personId: l.personId, householdId: l.householdId, personIds: l.personIds, method, note: b.note, ps: b.ps, event: b.event, finalText: edited ? b.body : null, visitId: v.id, createdBy: a.userId, createdByName: a.name })
+			.values({ batchId: b.id, templateId: b.templateId, templateVersion: b.templateVersion, personId: l.personId, householdId: l.householdId, personIds: l.personIds, method, note: b.note, ps: b.ps, event: b.event, finalText: edited ? b.body : null, merged: mergedOf(l), visitId: v.id, createdBy: a.userId, createdByName: a.name })
 			.returning({ id: schema.letterLog.id });
 		out.push(row.id);
+		if (stored[i]) await recordMade(tx, a, stored[i], { personId: l.personId, householdId: l.householdId, title: letterTitle(templateName, on), fileName: letterFileName(l), source: 'letter', letterLogId: row.id });
 	}
 	await tx.update(schema.letterBatch).set({ doneAt: new Date() }).where(eq(schema.letterBatch.id, b.id));
 	await audit(tx, a, { action: 'create', entity: 'letter_log', entityId: b.id, meta: { method, letters: letters.length, template: templateName, version: b.templateVersion, logIds: out } });
@@ -625,13 +671,25 @@ export async function batchPdf(actor: Actor | null, id: string) {
 	const { letters } = await recipients(a, b.personIds, b.per as 'household' | 'person');
 	if (!letters.length) error(410, 'None of these people has an address on file any more.');
 	const w: Wording = { ...v, body: b.body ?? v.body };
-	const pdf = await renderLetters(letters, w, extrasOf(b));
-	await db.transaction(async (tx) => {
-		const [fresh] = await tx.select({ doneAt: schema.letterBatch.doneAt }).from(schema.letterBatch).where(eq(schema.letterBatch.id, id)).for('update');
-		if (!fresh.doneAt) await logLetters(tx, a, b, letters, 'printed', v.name, b.body !== null);
-		await audit(tx, a, { action: 'pdf', entity: 'pdf', entityId: 'letters', meta: { batchId: id, letters: letters.length } });
-	});
-	return { pdf, fileName: letters.length === 1 ? `letter-${slug(letters[0].addressee)}.pdf` : `letters-${slug(v.name)}.pdf`, count: letters.length };
+	const x = extrasOf(b);
+	const pdf = await renderLetters(letters, w, x);
+	// The first time: each letter's own PDF is kept on its person or household (the batch PDF is not).
+	const stored = b.doneAt ? [] : await storeMade(letters.length === 1 ? [pdf] : await renderEach(letters, w, x));
+	let logged = false;
+	try {
+		await db.transaction(async (tx) => {
+			const [fresh] = await tx.select({ doneAt: schema.letterBatch.doneAt }).from(schema.letterBatch).where(eq(schema.letterBatch.id, id)).for('update');
+			if (!fresh.doneAt && stored.length) {
+				await logLetters(tx, a, b, letters, 'printed', v.name, b.body !== null, stored);
+				logged = true;
+			}
+			await audit(tx, a, { action: 'pdf', entity: 'pdf', entityId: 'letters', meta: { batchId: id, letters: letters.length } });
+		});
+	} finally {
+		// Made at the same moment by another request, or the transaction failed: drop the copies.
+		if (!logged) await discardMade(stored);
+	}
+	return { pdf, fileName: letters.length === 1 ? letterFileName(letters[0]) : `letters-${slug(v.name)}.pdf`, count: letters.length };
 }
 
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'letter';
@@ -690,29 +748,52 @@ export async function emailLetter(actor: Actor | null, input: unknown) {
 		now: true
 	});
 	if (!r.ok) error(502, r.status === 'no_mail' ? 'Email is not set up. Print the letter instead, or set up email in Settings, Church details.' : `The email was not sent: ${r.error ?? r.status}.`);
-	await db.transaction(async (tx) => {
-		const [b] = await tx
-			.insert(schema.letterBatch)
-			.values({ templateId: p.t.id, templateVersion: p.t.version, per: p.d.per, personIds: l.personIds, note: x.note, ps: x.ps, event: x.event, body: p.d.body ?? null, source: p.d.source, createdBy: a.userId, createdByName: a.name })
-			.returning();
-		await audit(tx, a, { action: 'email', entity: 'letter_batch', entityId: b.id, meta: { template: p.t.name, version: p.t.version, to: l.email, edited: p.d.body !== undefined } });
-		await logLetters(tx, a, b, [l], 'emailed', p.t.name, p.d.body !== undefined);
-	});
+	const stored = await storeMade([pdf]);
+	try {
+		await db.transaction(async (tx) => {
+			const [b] = await tx
+				.insert(schema.letterBatch)
+				.values({ templateId: p.t.id, templateVersion: p.t.version, per: p.d.per, personIds: l.personIds, note: x.note, ps: x.ps, event: x.event, body: p.d.body ?? null, source: p.d.source, createdBy: a.userId, createdByName: a.name })
+				.returning();
+			await audit(tx, a, { action: 'email', entity: 'letter_batch', entityId: b.id, meta: { template: p.t.name, version: p.t.version, to: l.email, edited: p.d.body !== undefined } });
+			await logLetters(tx, a, b, [l], 'emailed', p.t.name, p.d.body !== undefined, stored);
+		});
+	} catch (e) {
+		await discardMade(stored);
+		throw e;
+	}
 	return { ok: true, to: l.email, status: r.status };
 }
 
-/** One letter from the log, made again exactly: the same template version, note, event and wording. */
-export async function reprintLetter(actor: Actor | null, logId: string) {
+/**
+ * One letter from the log, as it was sent: the kept PDF when there is one. A letter from before PDFs
+ * were kept is made again from its log entry (the same template version, note, event and wording, and
+ * the values it was made with when the log has them), and that PDF is kept from then on.
+ */
+export async function reprintLetter(actor: Actor | null, logId: string): Promise<{ pdf: Buffer; fileName: string } | { file: NonNullable<Awaited<ReturnType<typeof openLetterDocument>>> }> {
 	const a = requireSend(actor);
 	if (!z.string().uuid().safeParse(logId).success) error(404, 'Letter not found.');
 	const [row] = await db.select().from(schema.letterLog).where(eq(schema.letterLog.id, logId));
 	if (!row) error(404, 'Letter not found.');
+	const kept = await letterDocument(logId);
+	if (kept) {
+		const file = await openLetterDocument(a, kept);
+		if (file) return { file };
+	}
 	const v = await templateVersion(row.templateId, row.templateVersion);
-	const { letters } = await recipients(a, row.personIds, row.householdId ? 'household' : 'person');
-	if (!letters.length) error(410, 'There is no address on file for this letter any more.');
-	const pdf = await renderLetters(letters.slice(0, 1), { ...v, body: row.finalText ?? v.body }, extrasOf(row));
-	await audit(db, a, { action: 'pdf', entity: 'pdf', entityId: 'letter_reprint', meta: { logId } });
-	return { pdf, fileName: `letter-${slug(letters[0].addressee)}.pdf` };
+	const snap = mergedSchema.safeParse(row.merged);
+	let letter: Recipient;
+	if (snap.success) {
+		letter = { householdId: row.householdId, personId: row.personId, personIds: row.personIds, sortName: '', ...snap.data, address: snap.data.address };
+	} else {
+		const { letters } = await recipients(a, row.personIds, row.householdId ? 'household' : 'person');
+		if (!letters.length) error(410, 'There is no address on file for this letter any more.');
+		letter = { ...letters[0], date: longDate(row.createdAt.toISOString().slice(0, 10)) };
+	}
+	const pdf = await renderLetters([letter], { ...v, body: row.finalText ?? v.body }, extrasOf(row));
+	await saveMade(a, { personId: row.personId, householdId: row.householdId, title: letterTitle(v.name, row.createdAt.toISOString().slice(0, 10)), fileName: letterFileName(letter), pdf, source: 'letter', letterLogId: row.id });
+	await audit(db, a, { action: 'pdf', entity: 'pdf', entityId: 'letter_reprint', meta: { logId, rebuilt: true } });
+	return { pdf, fileName: letterFileName(letter) };
 }
 
 // ---------------------------------------------------------------------------
@@ -819,12 +900,13 @@ export async function previewLetter(actor: Actor | null, input: unknown) {
 /** Letters to this person, or to their household with them in it, newest first. */
 export async function lettersFor(actor: Actor | null, personId: string) {
 	requireAny(actor, 'people.view');
-	const rows = await db.execute<{ id: string; created_at: Date; method: string; name: string; version: number; by: string | null; edited: boolean; household: boolean }>(sql`
-		select l.id, l.created_at, l.method, v.name, l.template_version as version, l.created_by_name as by, l.final_text is not null as edited, l.household_id is not null as household
+	const rows = await db.execute<{ id: string; created_at: Date; method: string; name: string; version: number; by: string | null; edited: boolean; household: boolean; document_id: string | null }>(sql`
+		select l.id, l.created_at, l.method, v.name, l.template_version as version, l.created_by_name as by, l.final_text is not null as edited, l.household_id is not null as household,
+			(select d.id from document d where d.letter_log_id = l.id and d.deleted_at is null and d.visibility = 'people' order by d.created_at desc limit 1) as document_id
 		from letter_log l join letter_template_version v on v.template_id = l.template_id and v.version = l.template_version
 		where l.person_id = ${personId}::uuid or (l.household_id is not null and ${personId}::uuid = any(l.person_ids))
 		order by l.created_at desc limit 50`);
-	return rows.rows.map((r) => ({ id: r.id, at: r.created_at, method: r.method as 'printed' | 'emailed', template: r.name, by: r.by, edited: r.edited, household: r.household }));
+	return rows.rows.map((r) => ({ id: r.id, at: r.created_at, method: r.method as 'printed' | 'emailed', template: r.name, by: r.by, edited: r.edited, household: r.household, documentId: r.document_id }));
 }
 
 /**

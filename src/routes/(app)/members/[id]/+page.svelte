@@ -19,6 +19,7 @@
 	import TagEditor from '#lib/components/TagEditor.svelte';
 	import SundaySchoolLine from '#lib/components/SundaySchoolLine.svelte';
 	import WriteLetter from '#lib/components/WriteLetter.svelte';
+	import Documents from '#lib/components/Documents.svelte';
 
 	let { data } = $props();
 	let p = $derived(data.person);
@@ -352,12 +353,16 @@
 				{#each data.letters as l (l.id)}
 					<div class="letter" data-testid="letter-row">
 						<div><strong>{l.template}</strong> <span class="chip neutral">{l.method === 'emailed' ? 'Emailed' : 'Printed'}</span>{#if l.household}{' '}<span class="chip neutral">To the household</span>{/if}{#if l.edited}{' '}<span class="chip neutral">Wording changed</span>{/if}</div>
-						<div class="small muted">{fmtDateTime(l.at)}{l.by ? ` by ${l.by}` : ''}{#if data.can.letters}{' · '}<a href="/api/v1/letters/log/{l.id}/pdf" target="_blank" rel="noopener">Print again</a>{/if}</div>
+						<div class="small muted">{fmtDateTime(l.at)}{l.by ? ` by ${l.by}` : ''}{#if l.documentId}{' · '}<a href="/api/v1/documents/{l.documentId}/file" target="_blank" rel="noopener">Open the letter</a>{:else if data.can.letters}{' · '}<a href="/api/v1/letters/log/{l.id}/pdf" target="_blank" rel="noopener">Print again</a>{/if}</div>
 					</div>
 				{:else}
 					<p class="muted">No letters yet.</p>
 				{/each}
 			</Section>
+		{/if}
+
+		{#if data.documents}
+			<Documents documents={data.documents.list} personId={p.id} canEdit={data.can.edit} categories={data.documents.categories} visibilities={data.documents.visibilities} onchange={() => invalidateAll()} />
 		{/if}
 
 		{#if data.passes && (data.passes.eligible || data.passes.devices.length)}

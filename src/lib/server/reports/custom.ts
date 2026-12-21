@@ -147,6 +147,16 @@ interface SubjectSql {
 	ids?: { person?: SQL; household?: SQL };
 }
 
+/**
+ * Documents as counts only (documents.md): the People documents on a person or household (Leaders and
+ * Pastor only ones are never counted here), and the count by category ("Letter 2, Form 1"). A report
+ * never opens a document.
+ */
+const docWhere = (col: 'person_id' | 'household_id', id: SQL) => sql`dc.${sql.raw(col)} = ${id} and dc.deleted_at is null and dc.visibility = 'people'`;
+const documentCount = (col: 'person_id' | 'household_id', id: SQL) => sql`(select count(*)::int from document dc where ${docWhere(col, id)})`;
+const documentCategories = (col: 'person_id' | 'household_id', id: SQL) =>
+	sql`(select string_agg(x.category || ' ' || x.n, ', ' order by x.category) from (select dc.category, count(*) as n from document dc where ${docWhere(col, id)} group by dc.category) x)`;
+
 const PEOPLE: SubjectSql = {
 	from: sql`person p left join household h on h.id = p.household_id and h.deleted_at is null ${ROLL_JOINS}`,
 	where: [sql`p.deleted_at is null`],
@@ -178,6 +188,8 @@ const PEOPLE: SubjectSql = {
 		class: { sql: groupNames('class') },
 		groups: { sql: groupNames('other') },
 		tags: { sql: tagNames('person', 'p') },
+		documents: { sql: documentCount('person_id', sql`p.id`), map: num },
+		documentCategories: { sql: documentCategories('person_id', sql`p.id`) },
 		savedDate: { sql: savedDate },
 		baptismDate: { sql: baptismDate },
 		baptized: { sql: baptismStatusSql(), map: label(BAPTISM_LABEL) },
@@ -204,6 +216,8 @@ const HOUSEHOLDS: SubjectSql = {
 		members: { sql: sql`(select count(*)::int from person m where m.household_id = h.id and m.deleted_at is null and m.deceased_date is null)`, map: num },
 		memberNames: { sql: sql`(select string_agg(coalesce(m.preferred_name, m.first_name), ', ' order by m.household_role = 'head' desc, m.household_role = 'spouse' desc, m.birth_date nulls last) from person m where m.household_id = h.id and m.deleted_at is null and m.deceased_date is null)` },
 		tags: { sql: tagNames('household', 'h') },
+		documents: { sql: documentCount('household_id', sql`h.id`), map: num },
+		documentCategories: { sql: documentCategories('household_id', sql`h.id`) },
 		envelope: { sql: envelopeFor(sql`gu.kind = 'household' and gu.household_id = h.id`) }
 	},
 	hrefs: { householdHref: sql`'/households/' || h.id` },

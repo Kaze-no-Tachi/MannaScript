@@ -38,6 +38,7 @@
     "csv-parse": "^7.0.3",
     "csv-stringify": "^6.9.0",
     "drizzle-orm": "^0.45.4",
+    "heic-decode": "^2.1.0",
     "nodemailer": "^10.6.7",
     "pg": "^8.23.1",
     "pg-boss": "^12.43.0",

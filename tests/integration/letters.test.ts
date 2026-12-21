@@ -195,7 +195,7 @@ describe('logging and follow-up', () => {
 		const page = await clerk.fetch(`/members/${v}`);
 		const html = await page.text();
 		expect(html).toContain('First-time visitor');
-		expect(html).toContain('Print again');
+		expect(html).toContain('Open the letter');
 		const audit = await one(`select count(*)::int as n from audit_log where entity = 'letter_log' and entity_id = $1`, [b.body.id]);
 		expect(audit.n).toBe(1);
 	});
@@ -270,6 +270,8 @@ describe('the email path', () => {
 		expect(mail!.text).toContain('Glad you came.');
 		expect(mail!.attachments).toEqual([expect.objectContaining({ pdf: true })]);
 		expect(await one(`select method from letter_log where person_id = $1`, [p])).toEqual({ method: 'emailed' });
+		// The emailed PDF is kept in the person's Documents, linked to the log entry.
+		expect(await one(`select d.source, d.category, d.content_type from document d join letter_log l on l.id = d.letter_log_id where l.person_id = $1`, [p])).toEqual({ source: 'letter', category: 'Letter', content_type: 'application/pdf' });
 		expect(await one(`select email_key, status from email_log where "to" = $1`, [email])).toEqual({ email_key: 'letter', status: 'sent' });
 		// A template that is for printing only can't be emailed.
 		const printOnly = await clerk.post('/api/v1/letters/templates', { name: fake('Print only'), body: 'Hello.', allowEmail: false });
