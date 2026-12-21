@@ -37,6 +37,12 @@ describe('merge fields', () => {
 		expect(f.label).not.toContain(EM_DASH);
 	});
 
+	it('drops a line that held only a field with no value', () => {
+		expect(merge('Our services are:\n{service_times}\nCome again.', { service_times: '' })).toBe('Our services are:\nCome again.');
+		expect(merge('Our services are:\n{service_times}', { service_times: 'Sunday 11:00 am' })).toBe('Our services are:\nSunday 11:00 am');
+		expect(merge('A\n  {note}  \nB', {}, LATE_KEYS)).toBe('A\n  {note}  \nB');
+	});
+
 	it('keeps the note and event fields as written in a draft, filling the rest', () => {
 		expect(merge('{first_name}: {note} on {event_date}', { first_name: 'Caleb', note: 'x', event_date: 'y' }, LATE_KEYS)).toBe('Caleb: {note} on {event_date}');
 	});

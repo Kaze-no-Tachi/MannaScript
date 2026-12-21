@@ -155,7 +155,7 @@
 		busy = true;
 		try {
 			const r = await call<{ pdfUrl: string }>('POST', '/api/v1/letters/batches', request);
-			if (w) w.location.href = r.pdfUrl;
+			if (w) w.location.href = new URL(r.pdfUrl, location.origin).href;
 			open = false;
 			done = { kind: 'printed', url: r.pdfUrl };
 			onsent?.();

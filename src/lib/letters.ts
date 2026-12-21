@@ -66,9 +66,20 @@ export function fieldError(text: string): string | null {
 
 export const usesEvent = (text: string) => fieldsIn(text).some((k) => EVENT_KEYS.includes(k));
 
-/** Puts values in for {fields}. Fields in keep stay as written; a field with no value prints blank. */
+/**
+ * Puts values in for {fields}. Fields in keep stay as written; a field with no value prints blank, and a
+ * line that held only such a field goes away (no empty line where the service times would be).
+ */
 export function merge(text: string, values: Record<string, string>, keep: Set<string> = new Set()): string {
-	return text.replace(BRACES, (all, k: string) => (keep.has(k) ? all : FIELD_KEYS.has(k) ? (values[k] ?? '') : all));
+	const fill = (line: string) => line.replace(BRACES, (all, k: string) => (keep.has(k) ? all : FIELD_KEYS.has(k) ? (values[k] ?? '') : all));
+	return text
+		.split('\n')
+		.filter((line) => {
+			const only = /^\s*\{([^{}\n]*)\}\s*$/.exec(line);
+			return !(only && FIELD_KEYS.has(only[1]) && !keep.has(only[1]) && !(values[only[1]] ?? '').trim());
+		})
+		.map(fill)
+		.join('\n');
 }
 
 /**
