@@ -237,7 +237,7 @@
 				<button class="btn small" type="button" style="margin-top: 8px" onclick={() => navigator.clipboard?.writeText(link!.url)}>Copy link</button>
 			</div>
 		{/if}
-		<div style="margin-top: .75rem"><button class="btn" type="button" onclick={newLink}>Send a new link</button></div>
+		<div style="margin-top: .75rem"><button class="btn" type="button" onclick={newLink}>{data.invite.status === 'expired' ? 'Send a new invite' : 'Send a new link'}</button></div>
 	</Section>
 {/if}
 

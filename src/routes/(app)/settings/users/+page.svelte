@@ -47,14 +47,27 @@
 
 	let adding = $state(false);
 	let error = $state('');
-	let link = $state<{ url: string; who: string; id: string } | null>(null);
+	let link = $state<{ url: string; who: string; id: string; emailed: boolean } | null>(null);
+	/** "Send a new invite" on a row whose invite ran out: a fresh link, emailed as the invite. */
+	let reinvited = $state<{ url: string; who: string; emailed: boolean } | null>(null);
+	let reinviteErr = $state('');
+	async function reinvite(u: U) {
+		reinviteErr = '';
+		try {
+			const r = await call<{ url: string; emailed: boolean }>('POST', `/api/v1/users/${u.id}/invite`);
+			reinvited = { url: r.url, who: u.name, emailed: r.emailed };
+			await invalidateAll();
+		} catch (e) {
+			reinviteErr = (e as Error).message;
+		}
+	}
 	async function add(e: SubmitEvent) {
 		e.preventDefault();
 		error = '';
 		const fd = new FormData(e.currentTarget as HTMLFormElement);
 		try {
-			const r = await call<{ user: { id: string; name: string }; resetLink: string }>('POST', '/api/v1/users', { name: String(fd.get('name')), email: String(fd.get('email')), roleKeys: fd.getAll('roles').map(String), twoFactorRequired: fd.get('tfa') === 'on' });
-			link = { url: r.resetLink, who: r.user.name, id: r.user.id };
+			const r = await call<{ user: { id: string; name: string }; resetLink: string; invited: boolean }>('POST', '/api/v1/users', { name: String(fd.get('name')), email: String(fd.get('email')), roleKeys: fd.getAll('roles').map(String), twoFactorRequired: fd.get('tfa') === 'on' });
+			link = { url: r.resetLink, who: r.user.name, id: r.user.id, emailed: r.invited };
 			adding = false;
 			await invalidateAll();
 		} catch (err) {
@@ -72,11 +85,19 @@
 <svelte:head><title>Users · MannaScript</title></svelte:head>
 {#if link}
 	<div class="alert ok" role="status">
-		<p><strong>{link.who} was added.</strong> Their password link works once, for 48 hours. Give it to them in person or by text, or send it from <a href="/settings/users/{link.id}">their page</a>:</p>
+		<p><strong>{link.who} was added.</strong> {#if link.emailed}An invite was emailed to them. Its password link works once, for 48 hours; you can also give it to them in person or by text:{:else}Their password link works once, for 48 hours. Give it to them in person or by text, or send it from <a href="/settings/users/{link.id}">their page</a>:{/if}</p>
 		<p style="margin-top: 6px; word-break: break-all"><code>{link.url}</code></p>
 		<button class="btn small" type="button" style="margin-top: 8px" onclick={() => navigator.clipboard?.writeText(link!.url)}>Copy link</button>
 	</div>
 {/if}
+{#if reinvited}
+	<div class="alert ok" role="status" data-testid="reinvited">
+		<p><strong>A new invite for {reinvited.who}.</strong> {reinvited.emailed ? 'It was emailed to them. ' : ''}The link works once, for 48 hours{reinvited.emailed ? '; you can also give it to them in person or by text:' : '. Give it to them in person or by text:'}</p>
+		<p style="margin-top: 6px; word-break: break-all"><code>{reinvited.url}</code></p>
+		<button class="btn small" type="button" style="margin-top: 8px" onclick={() => navigator.clipboard?.writeText(reinvited!.url)}>Copy link</button>
+	</div>
+{/if}
+{#if reinviteErr}<p class="alert error" role="alert">{reinviteErr}</p>{/if}
 {#if !data.showDeleted}
 	<div class="spread head">
 		<p class="counts" data-testid="user-counts"><strong>{data.counts.active}</strong> active · <strong>{data.counts.disabled}</strong> disabled · <strong>{data.counts.neverSignedIn}</strong> never signed in</p>
@@ -134,7 +155,7 @@
 							</span>
 							{#if u.twoFactor === 'on'}<span class="chip good">Two-factor on</span>{:else if u.twoFactor === 'needs'}<span class="chip warn">Needs two-factor</span>{/if}
 						</td>
-						<td class="last">{u.lastActive}</td>
+						<td class="last">{#if u.invite === 'expired'}<span class="chip warn">Invite expired</span> <button class="linkbtn small" type="button" onclick={() => reinvite(u)}>Send a new invite<span class="sr-only"> to {u.name}</span></button>{:else}{u.lastActive}{/if}</td>
 						<td class="act"><a class="btn small" href="/settings/users/{u.id}">Manage<span class="sr-only"> {u.name}</span></a></td>
 					</tr>
 				{:else}

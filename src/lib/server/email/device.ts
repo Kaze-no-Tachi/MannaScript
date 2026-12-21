@@ -1,15 +1,11 @@
 /**
  * New-device sign-ins compare a rough device and network: enough to tell a new phone from the usual
- * laptop. Swap for src/lib/userAgent.ts when that lands.
+ * laptop. The device is described the same way as on the Users page and in the sessions list.
  */
+import { describeUserAgent } from '#lib/userAgent';
 
-/** "Chrome on Windows". Enough to tell devices apart; Settings › Users shows the full detail. */
-export function deviceOf(ua: string | null | undefined) {
-	const s = ua ?? '';
-	const browser = /Edg\//.test(s) ? 'Edge' : /Firefox\//.test(s) ? 'Firefox' : /Chrome\//.test(s) ? 'Chrome' : /Safari\//.test(s) ? 'Safari' : 'a browser';
-	const os = /iPhone/.test(s) ? 'iPhone' : /iPad/.test(s) ? 'iPad' : /Android/.test(s) ? 'Android' : /Windows/.test(s) ? 'Windows' : /Mac OS X|Macintosh/.test(s) ? 'Mac' : /CrOS/.test(s) ? 'Chromebook' : /Linux/.test(s) ? 'Linux' : 'an unknown device';
-	return `${browser} on ${os}`;
-}
+/** "Chrome on Windows". */
+export const deviceOf = (ua: string | null | undefined) => describeUserAgent(ua);
 
 /** The network an address is on: the first three parts of an IPv4 address, or the first three groups of IPv6. */
 export function ipRange(ip: string | null | undefined) {

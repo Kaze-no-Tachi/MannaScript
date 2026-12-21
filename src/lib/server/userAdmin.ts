@@ -16,6 +16,7 @@ import { listUsers } from './services/users';
 import { getTwoFactorPolicy } from './services/securityPolicy';
 import { listPasskeys, removePasskeys } from './passkeys';
 import { googleEnabled } from './google';
+import { later, sendSecurityNotice } from './email/notices';
 import { hasGivingPermission } from '#lib/permissions';
 import { twoFactorRequiredFor, twoFactorState } from '#lib/twoFactorPolicy';
 import { describeUserAgent } from '#lib/userAgent';
@@ -56,26 +57,30 @@ export async function listUsersForPage(actor: Actor | null, opts: { deleted?: bo
 		db.execute<{ user_id: string; at: string }>(sql`select user_id, max(last_seen_at) as at from session group by user_id`),
 		db.execute<{ user_id: string; at: string }>(sql`select user_id, max(at) as at from audit_log where action = 'sign_in' and entity = 'session' and user_id is not null group by user_id`),
 		db.execute<{ user_id: string }>(sql`select distinct user_id from account where provider_id = 'credential' and password is not null`),
-		db.execute<{ user_id: string }>(sql`select distinct user_id from password_reset_token where used_at is null`),
+		// The newest link of each user: an invite is waiting while it is unused and current, expired once it ran out.
+		db.execute<{ user_id: string; expires_at: string; used_at: string | null }>(sql`select distinct on (user_id) user_id, expires_at, used_at from password_reset_token order by user_id, created_at desc`),
 		db.execute<{ user_id: string; perms: string[] }>(sql`select ur.user_id, array_agg(distinct p) as perms from user_role ur join role r on r.id = ur.role_id, unnest(r.permissions) p group by ur.user_id`)
 	]);
 	const seenAt = new Map(seen.rows.map((r) => [r.user_id, new Date(r.at)]));
 	const signInAt = new Map(signIns.rows.map((r) => [r.user_id, new Date(r.at)]));
 	const hasPw = new Set(pw.rows.map((r) => r.user_id));
-	const invited = new Set(invites.rows.map((r) => r.user_id));
+	const inviteOf = new Map(
+		invites.rows.filter((r) => !r.used_at).map((r) => [r.user_id, new Date(r.expires_at).getTime() <= now.getTime() ? ('expired' as const) : ('pending' as const)])
+	);
 	const permsOf = new Map(perms.rows.map((r) => [r.user_id, r.perms]));
 	const rows = users.map((u) => {
 		// Signing out deletes the session, so the last sign-in also counts as activity.
 		const times = [seenAt.get(u.id), signInAt.get(u.id)].filter((x): x is Date => Boolean(x));
 		const last = times.length ? new Date(Math.max(...times.map((t) => t.getTime()))) : null;
 		const seesGiving = hasGivingPermission(permsOf.get(u.id) ?? []);
-		const invite = !last && invited.has(u.id);
+		const invite = last ? null : (inviteOf.get(u.id) ?? null);
 		return {
 			...u,
+			invite,
 			password: hasPw.has(u.id),
 			seesGiving,
 			lastActiveAt: last?.toISOString() ?? null,
-			lastActive: lastActiveText(last, now, { invite }),
+			lastActive: lastActiveText(last, now, { invite: invite ?? false }),
 			twoFactor: twoFactorState({ policy, accountFlag: u.twoFactorRequired, seesGiving, enabled: Boolean(u.twoFactorEnabled) })
 		};
 	});
@@ -198,7 +203,7 @@ export async function getUserDetail(actor: Actor | null, id: string) {
 			createdBy: created?.user_name ?? null,
 			updatedAt: u.updatedAt.toISOString(),
 			lastActiveAt,
-			lastActive: lastActiveText(lastActiveAt, now, { invite: invite?.status === 'pending' || invite?.status === 'expired' })
+			lastActive: lastActiveText(lastActiveAt, now, { invite: invite?.status === 'pending' || invite?.status === 'expired' ? invite.status : false })
 		},
 		roles: full ? roles.map((r) => ({ key: r.key, name: r.name })) : [],
 		access: full ? accessSummary(perms) : [],
@@ -248,7 +253,8 @@ export async function resetTwoFactor(actor: Actor | null, userId: string) {
 		});
 		return { reset: true };
 	});
-	// email: security notice hooks in here after emails.md
+	// Sent after the change, never with anything that undoes it.
+	later(sendSecurityNotice(userId, 'two_factor_reset', { by: { userId: a.userId, name: a.name } }), 'two-factor reset notice');
 	return result;
 }
 
@@ -265,7 +271,6 @@ export async function signOutSession(actor: Actor | null, userId: string, sessio
 		await audit(tx, a, { action: 'sign_out', entity: 'session', entityId: userId, meta: { ended: 1, device: describeUserAgent(s.userAgent), sessionIp: s.ip, byAdmin: a.userId !== userId } });
 		return { ended: 1 };
 	});
-	// email: security notice hooks in here after emails.md
 	return result;
 }
 
@@ -287,7 +292,6 @@ export async function signOutEverywhere(actor: Actor | null, userId: string) {
 		await audit(tx, a, { action: 'sign_out', entity: 'session', entityId: userId, meta: { everywhere: true, ended, keptCurrent: Boolean(keep), byAdmin: a.userId !== userId } });
 		return { ended };
 	});
-	// email: security notice hooks in here after emails.md
 	return result;
 }
 
@@ -296,6 +300,5 @@ export async function removeUserPasskey(actor: Actor | null, userId: string, pas
 	const a = selfOrAdmin(actor, userId);
 	await liveUser(userId);
 	const result = await removePasskeys(a, { id: passkeyId, userId });
-	// email: security notice hooks in here after emails.md
 	return result;
 }

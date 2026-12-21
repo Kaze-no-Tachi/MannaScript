@@ -32,6 +32,8 @@ describe('last active', () => {
 	});
 	it('says Never signed in, or Invite not used while an invite is waiting', () => {
 		expect(lastActiveText(null, now)).toBe('Never signed in');
+		expect(lastActiveText(null, now, { invite: 'pending' })).toBe('Invite not used');
+		expect(lastActiveText(null, now, { invite: 'expired' })).toBe('Invite expired');
 		expect(lastActiveText(null, now, { invite: true })).toBe('Invite not used');
 	});
 });

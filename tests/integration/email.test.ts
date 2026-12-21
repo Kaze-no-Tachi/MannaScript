@@ -346,3 +346,42 @@ describe('Settings, Email', () => {
 		expect(r.checks.map((c) => [c.name, c.found])).toEqual([['SPF', true], ['DKIM', false], ['DMARC', true]]);
 	});
 });
+
+describe('the Users page and the emails together', () => {
+	it('an administrator resetting two-factor sends the user a security notice', async () => {
+		const admin = await as('administrator');
+		const email = addr('reset2fa');
+		const r = await admin.post('/api/v1/users', { name: 'Rhea Resetting', email, password: 'reset-2fa-password-1', roleKeys: ['deacon'] });
+		expect(r.status).toBe(201);
+		const id = r.body.user.id as string;
+		await q(`update "user" set two_factor_enabled = true where id = $1`, [id]);
+		const since = Date.now();
+		expect((await admin.del(`/api/v1/users/${id}/two-factor`)).status).toBe(200);
+		const [m] = await mailTo(email, since);
+		expect(m, 'security notice sent').toBeTruthy();
+		expect(m.text).toContain('reset by an administrator');
+		expect(m.text).toContain('contact the church office');
+	});
+
+	it('the list says Invite expired once the invite ran out, and Send a new invite emails a fresh one', async () => {
+		const admin = await as('administrator');
+		const email = addr('expired');
+		const r = await admin.post('/api/v1/users', { name: 'Ezra Expired', email, roleKeys: ['clerk'] });
+		expect(r.status).toBe(201);
+		const id = r.body.user.id as string;
+		await q(`update password_reset_token set expires_at = now() - interval '1 minute' where user_id = $1`, [id]);
+		const { listUsersForPage } = await import('../../src/lib/server/userAdmin');
+		const { loadActor } = await import('../../src/lib/server/actor');
+		const row = async () => (await listUsersForPage(await loadActor(userOf('administrator').id))).users.find((u) => u.id === id)!;
+		expect((await row()).invite).toBe('expired');
+		expect((await row()).lastActive).toBe('Invite expired');
+		const since = Date.now();
+		const sent = await admin.post(`/api/v1/users/${id}/invite`, {});
+		expect(sent.status).toBe(201);
+		expect(sent.body.invite).toBe(true);
+		const mails = await mailTo(email, since);
+		expect(mails.length).toBe(1);
+		expect((await row()).invite).toBe('pending');
+		expect((await row()).lastActive).toBe('Invite not used');
+	});
+});

@@ -27,10 +27,10 @@ export function clockTime(d: Date, timeZone?: string) {
 /**
  * The Last active column: "Active now" (under 5 minutes), "Today, 2:14 pm", "Yesterday", "Dec 12" (and
  * the year when it isn't this year). With no activity at all: "Invite not used" when an invite link is
- * waiting, otherwise "Never signed in".
+ * waiting, "Invite expired" when the last one ran out unused, otherwise "Never signed in".
  */
-export function lastActiveText(at: Date | string | null | undefined, now: Date, opts: { invite?: boolean; timeZone?: string } = {}): string {
-	if (!at) return opts.invite ? 'Invite not used' : 'Never signed in';
+export function lastActiveText(at: Date | string | null | undefined, now: Date, opts: { invite?: boolean | 'pending' | 'expired'; timeZone?: string } = {}): string {
+	if (!at) return opts.invite === 'expired' ? 'Invite expired' : opts.invite ? 'Invite not used' : 'Never signed in';
 	const d = typeof at === 'string' ? new Date(at) : at;
 	if (now.getTime() - d.getTime() < 5 * 60_000) return 'Active now';
 	const day = dayKey(d, opts.timeZone);
