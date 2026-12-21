@@ -73,7 +73,7 @@ test('a passkey signs in without a password and satisfies two-factor for a givin
 		await row.getByRole('link', { name: /^Manage/ }).click();
 		await adminPage.waitForURL(/\/settings\/users\/[^/]+$/);
 		await adminPage.waitForLoadState('networkidle');
-		await expect(adminPage.getByText('Work laptop')).toBeVisible();
+		await expect(adminPage.locator('#security strong', { hasText: 'Work laptop' })).toBeVisible();
 		adminPage.on('dialog', (d) => d.accept());
 		await expect(async () => {
 			await adminPage.getByRole('button', { name: 'Remove Work laptop' }).click();

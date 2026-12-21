@@ -141,7 +141,7 @@
 		<dt>Email</dt><dd>{acct.email}</dd>
 		<dt>Person</dt>
 		<dd>
-			{#if acct.person}<a href="/members/{acct.person.id}">{acct.person.name}</a>{:else}<span class="muted">Not linked</span>{#if data.full} <button class="linkbtn" type="button" onclick={startEdit}>Link to a person</button>{/if}{/if}
+			{#if acct.person}<a href="/members/{acct.person.id}">{acct.person.name}</a>{:else}<span class="muted">Not linked</span>{#if data.full}{' '}<button class="linkbtn" type="button" onclick={startEdit}>Link to a person</button>{/if}{/if}
 		</dd>
 		<dt>Status</dt><dd>{#if acct.active}<span class="chip good">Active</span>{:else}<span class="chip neutral">Disabled</span>{/if}</dd>
 		<dt>Added</dt><dd>{day(acct.createdAt)}{#if acct.createdBy} by {acct.createdBy}{/if}</dd>
@@ -154,7 +154,7 @@
 	<Section title="Roles and access" subtitle="What this user can open and change" icon="shield" tint="nv" id="roles">
 		{#snippet actions()}<button class="btn small" type="button" onclick={() => { rolesErr = ''; rolesOpen = true; }}>Change roles</button>{/snippet}
 		<div class="chips">{#each data.roles as r}<span class="chip">{r.name}</span>{:else}<span class="muted">No role. They can sign in but see almost nothing.</span>{/each}</div>
-		<p class="access" data-testid="access-summary">{#each data.access as x}<span class:yes={x.yes}>{x.label}: {x.yes ? 'yes' : 'no'}.</span> {/each}</p>
+		<ul class="access" data-testid="access-summary">{#each data.access as x}<li class:yes={x.yes}>{x.label}: {x.yes ? 'yes' : 'no'}.</li>{/each}</ul>
 		<p class="muted small">Roles and what each allows are set in <a href="/settings/roles">Roles</a>.</p>
 	</Section>
 {/if}
@@ -164,11 +164,11 @@
 		<div>
 			<h3 class="h3">Ways to sign in</h3>
 			<ul class="plain">
-				<li><Icon name="lock" size={16} /> Password: {#if si.password}set, last changed {day(si.password.changedAt)}{:else}<span class="muted">not set</span>{/if}</li>
+				<li><Icon name="lock" size={16} /><span>Password: {#if si.password}set, last changed {day(si.password.changedAt)}{:else}<span class="muted">not set</span>{/if}</span></li>
 				{#if si.googleEnabled || si.google}
-					<li><Icon name="mail" size={16} /> Google: {#if si.google}linked ({si.google.email}) <button class="linkbtn small" type="button" onclick={disconnectGoogle}>Disconnect</button>{:else}<span class="muted">not linked</span>{/if}</li>
+					<li><Icon name="mail" size={16} /><span>Google: {#if si.google}linked ({si.google.email}) <button class="linkbtn small" type="button" onclick={disconnectGoogle}>Disconnect</button>{:else}<span class="muted">not linked</span>{/if}</span></li>
 				{/if}
-				<li><Icon name="key" size={16} /> Passkeys: {#if !si.passkeys.length}<span class="muted">none</span>{/if}</li>
+				<li><Icon name="key" size={16} /><span>Passkeys: {#if !si.passkeys.length}<span class="muted">none</span>{:else}{si.passkeys.length}{/if}</span></li>
 			</ul>
 			{#if si.passkeys.length}
 				<ul class="plain pk">
@@ -325,13 +325,16 @@
 	.kv dt { font-weight: 700; color: var(--t2); }
 	.kv dd { margin: 0; }
 	.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: .75rem; }
-	.access span { color: var(--mu); }
-	.access span.yes { color: var(--tx); font-weight: 700; }
+	.access { list-style: none; padding: 0; margin: 0 0 .5rem; display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; }
+	.access li { color: var(--mu); }
+	.access li.yes { color: var(--tx); font-weight: 700; }
 	.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 1.25rem 2rem; }
 	.h3 { font-size: 1rem; margin: 0 0 .5rem; }
 	.plain { list-style: none; padding: 0; margin: 0; display: grid; gap: .375rem; }
-	.plain li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+	.plain li { display: flex; align-items: flex-start; gap: 6px; }
+	.plain li > :global(svg) { flex: none; margin-top: .2rem; }
 	.pk { margin: .375rem 0 0 1.375rem; }
+	.pk li { flex-wrap: wrap; align-items: center; }
 	.act { text-align: right; white-space: nowrap; }
 	.danger { display: grid; gap: 1rem; }
 	.danger p { margin: 0 0 .5rem; }
