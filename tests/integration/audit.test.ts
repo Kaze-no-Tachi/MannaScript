@@ -310,6 +310,10 @@ describe('audit log: one row per change', () => {
 		await step('/api/v1/users/[id]', 'administrator', 'PATCH', `/api/v1/users/${u.user.id}`, { roleKeys: ['deacon', 'clerk'] }, { entity: 'user', action: 'update', before: { roles: ['deacon'] }, after: { roles: ['clerk', 'deacon'] } });
 		await step('/api/v1/users/[id]/reset-link', 'administrator', 'POST', `/api/v1/users/${u.user.id}/reset-link`, undefined, { entity: 'user', action: 'password_reset_link', entityId: u.user.id });
 		await step('/api/v1/users/[id]/invite', 'administrator', 'POST', `/api/v1/users/${u.user.id}/invite`, undefined, { entity: 'user', action: 'password_reset_link', entityId: u.user.id });
+		const ph = (await q(`insert into person (first_name, last_name, account_placeholder) values ('Audit', $1, true) returning id`, [fake('Stand')]))[0].id;
+		await q(`update "user" set person_id = $1 where id = $2`, [ph, u.user.id]);
+		const real = (await (await as('clerk')).post('/api/v1/people', { firstName: 'Audit', lastName: fake('Realperson') })).body.id;
+		await step('/api/v1/users/[id]/link-person', 'administrator', 'POST', `/api/v1/users/${u.user.id}/link-person`, { personId: real }, { entity: 'person', action: 'merge', entityId: ph, after: { mergedInto: real } }, { status: 200 });
 		await step('/api/v1/users/[id]/disable', 'administrator', 'POST', `/api/v1/users/${u.user.id}/disable`, undefined, { entity: 'user', action: 'disable', entityId: u.user.id, after: { active: false } }, { status: 200 });
 		await step('/api/v1/users/[id]/enable', 'administrator', 'POST', `/api/v1/users/${u.user.id}/enable`, undefined, { entity: 'user', action: 'enable', entityId: u.user.id, after: { active: true } }, { status: 200 });
 		await step('/api/v1/users/[id]', 'administrator', 'DELETE', `/api/v1/users/${u.user.id}`, undefined, { entity: 'user', action: 'delete', entityId: u.user.id });

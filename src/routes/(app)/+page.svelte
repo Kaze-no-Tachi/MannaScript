@@ -62,7 +62,7 @@
 	<section aria-labelledby="fu-h">
 		<h2 id="fu-h" class="sr-only">Follow-up</h2>
 		<div class="grid2">
-			{@render countCard('stale', `Visitors not contacted in ${f.staleDays} days`, '/visitors?filter=stale', f.stale, f.stalePeople, 'Everyone has been contacted.')}
+			{@render countCard('stale', `Visitors not contacted in ${f.staleDays} days`, '/visitors?filter=stale&status=new', f.stale, f.stalePeople, 'Everyone has been contacted.')}
 			{@render countCard('saved', 'Saved but not yet baptized', '/visitors?filter=saved', f.saved.count, f.saved.people, 'No one is waiting for baptism.')}
 			{#if f.mine}{@render countCard('mine', 'My follow-ups', '/visits/mine', f.mine.count, f.mine.people, 'Nothing assigned to you.', f.mine.overdue ? `${f.mine.overdue} overdue` : '')}{/if}
 		</div>

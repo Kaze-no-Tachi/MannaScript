@@ -224,7 +224,7 @@ async function funnelPeople(a: Actor, r: DateRange): Promise<(FunnelPerson & { n
 			${spiritual ? sql`(select min(s.event_date) from spiritual_record s where s.person_id = p.id and s.deleted_at is null and s.type = 'baptism' and not s.elsewhere and s.event_date >= p.first_visit_date)` : sql`null`} as baptized,
 			(select min(e.event_date) from membership_event e where e.person_id = p.id and e.deleted_at is null and e.type like 'received_%' and e.event_date >= p.first_visit_date) as joined
 		from person p
-		where p.deleted_at is null and p.first_visit_date between ${sqlDate(r.from)} and ${sqlDate(r.to)}
+		where p.deleted_at is null and not p.account_placeholder and p.first_visit_date between ${sqlDate(r.from)} and ${sqlDate(r.to)}
 		order by p.first_visit_date, p.last_name`);
 	return rows.rows.map((p) => ({
 		id: p.id,
@@ -690,7 +690,7 @@ const missingInformation: StandardReport = {
 					not exists (select 1 from spiritual_record s where s.person_id = p.id and s.deleted_at is null and s.type = 'baptism') as baptism,
 					p.last_name, p.first_name
 				from person p left join household h on h.id = p.household_id and h.deleted_at is null
-				where p.deleted_at is null and p.deceased_date is null
+				where p.deleted_at is null and p.deceased_date is null and not p.account_placeholder
 			) x
 			where x.status in ('member', 'non_resident_member', 'attender')
 				and (x.birth or x.address or x.phone or x.email ${spiritual ? sql`or (x.baptism and x.status in ('member', 'non_resident_member'))` : sql``})

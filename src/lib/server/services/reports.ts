@@ -84,7 +84,7 @@ export async function clerkReport(actor: Actor | null, year: number) {
 export async function birthdaysAndAnniversaries(actor: Actor | null, month: number) {
 	requireAny(actor, 'people.view');
 	if (!Number.isInteger(month) || month < 1 || month > 12) error(400, 'Pick a month.');
-	const live = sql`p.deleted_at is null and ${statusSql()} not in ('former_member', 'deceased')`;
+	const live = sql`p.deleted_at is null and not p.account_placeholder and ${statusSql()} not in ('former_member', 'deceased')`;
 	const birthdays = await db.execute<{ id: string; first_name: string; last_name: string; preferred_name: string | null; birth_date: string }>(sql`
 		select p.id, p.first_name, p.last_name, p.preferred_name, p.birth_date from person p
 		where ${live} and extract(month from p.birth_date) = ${month}
@@ -127,7 +127,7 @@ export async function directory(actor: Actor | null, opts: { includeVisitors?: b
 			coalesce(p.city, h.city) as city, coalesce(p.state, h.state) as state, coalesce(p.postal_code, h.postal_code) as postal_code,
 			h.home_phone, h.photo_key as h_photo, ${statusSql()} as status
 		from person p left join household h on h.id = p.household_id and h.deleted_at is null
-		where p.deleted_at is null and ${statusSql()} in (${sql.join(statuses.map((s) => sql`${s}`), sql`, `)})
+		where p.deleted_at is null and not p.account_placeholder and ${statusSql()} in (${sql.join(statuses.map((s) => sql`${s}`), sql`, `)})
 		${only ? sql`and p.id in (${sql.join(only.map((i) => sql`${i}::uuid`), sql`, `)})` : sql``}
 		order by coalesce(h.name, p.last_name), case p.household_role when 'head' then 0 when 'spouse' then 1 when 'child' then 3 else 2 end, p.birth_date nulls last`);
 	const groups = new Map<string, {

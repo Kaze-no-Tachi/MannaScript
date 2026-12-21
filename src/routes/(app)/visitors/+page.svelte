@@ -58,6 +58,7 @@
 	let error = $state('');
 	const statusPills = [
 		['nonmembers', 'All'],
+		['new', 'Visitors and prospects'],
 		['visitors', 'Visitors'],
 		['attenders', 'Attenders'],
 		['prospects', 'Prospects']

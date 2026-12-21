@@ -159,7 +159,7 @@ const documentCategories = (col: 'person_id' | 'household_id', id: SQL) =>
 
 const PEOPLE: SubjectSql = {
 	from: sql`person p left join household h on h.id = p.household_id and h.deleted_at is null ${ROLL_JOINS}`,
-	where: [sql`p.deleted_at is null`],
+	where: [sql`p.deleted_at is null`, sql`not p.account_placeholder`],
 	order: sql`p.last_name, coalesce(p.preferred_name, p.first_name)`,
 	fields: {
 		name: { sql: personName() },

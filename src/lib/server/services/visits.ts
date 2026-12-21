@@ -258,7 +258,7 @@ export const VISITOR_FILTERS = ['mine', 'not_contacted', 'overdue', 'saved', 'st
 export type VisitorFilter = (typeof VISITOR_FILTERS)[number];
 
 export const visitorsQuerySchema = z.object({
-	status: z.enum(['nonmembers', 'visitors', 'attenders', 'prospects']).default('nonmembers'),
+	status: z.enum(['nonmembers', 'new', 'visitors', 'attenders', 'prospects']).default('nonmembers'),
 	q: z.string().trim().max(100).optional(),
 	filter: z.enum(VISITOR_FILTERS).optional(),
 	source: z.enum(SOURCES).optional(),
@@ -270,6 +270,8 @@ export const visitorsQuerySchema = z.object({
 
 const STATUS_SETS: Record<string, string[]> = {
 	nonmembers: ['attender', 'visitor', 'prospect'],
+	/** "Not contacted" lists (the dashboard card, the follow-up page): newcomers, never regular attenders. */
+	new: ['visitor', 'prospect'],
 	visitors: ['visitor'],
 	attenders: ['attender'],
 	prospects: ['prospect']
@@ -324,7 +326,8 @@ export interface VisitorRow {
 export async function listVisitors(actor: Actor | null, input: unknown = {}): Promise<VisitorRow[]> {
 	const a = requireAny(actor, 'people.view', 'people.class');
 	const f = visitorsQuerySchema.parse(input);
-	const where = [sql`p.deleted_at is null`, sql`${statusSql()} in (${sql.join(STATUS_SETS[f.status].map((s) => sql`${s}`), sql`, `)})`];
+	// Account placeholders are stand-ins for user accounts, never people to follow up.
+	const where = [sql`p.deleted_at is null`, sql`not p.account_placeholder`, sql`${statusSql()} in (${sql.join(STATUS_SETS[f.status].map((s) => sql`${s}`), sql`, `)})`];
 	if (!a.perms.has('people.view')) {
 		const ids = await classPersonIds(a);
 		if (!ids.length) return [];
@@ -342,7 +345,8 @@ export async function listVisitors(actor: Actor | null, input: unknown = {}): Pr
 	}
 	const visitsOf = sql`(v.person_id = p.id or (v.person_id is null and v.household_id = p.household_id))`;
 	if (f.filter === 'mine') where.push(await mineSql(a));
-	if (f.filter === 'not_contacted') where.push(sql`not exists (select 1 from visit v where v.deleted_at is null and ${visitsOf})`);
+	// Not contacted: visitors and prospects only. An attender is already coming; they are not "not contacted".
+	if (f.filter === 'not_contacted') where.push(sql`${statusSql()} in ('visitor', 'prospect') and not exists (select 1 from visit v where v.deleted_at is null and ${visitsOf})`);
 	if (f.filter === 'overdue') where.push(sql`p.follow_up_due < current_date`);
 	if (f.filter === 'no_letter') {
 		where.push(sql`p.first_visit_date is not null`);
@@ -353,7 +357,9 @@ export async function listVisitors(actor: Actor | null, input: unknown = {}): Pr
 	}
 	if (f.filter === 'stale') {
 		const days = f.days ?? (await staleDays());
-		where.push(sql`${statusSql()} in ('visitor', 'prospect')`);
+		// Visitors and prospects; an attender only when there is something to follow up (a next step) or
+		// they were contacted before.
+		where.push(sql`(${statusSql()} in ('visitor', 'prospect') or (${statusSql()} = 'attender' and (p.follow_up_step is not null or exists (select 1 from visit v where v.deleted_at is null and ${visitsOf}))))`);
 		where.push(sql`coalesce((select max(v.visit_date) from visit v where v.deleted_at is null and ${visitsOf}), p.first_visit_date, p.created_at::date) <= current_date - ${days}::int`);
 	}
 	if (f.source) where.push(sql`exists (select 1 from visit v where v.deleted_at is null and ${visitsOf} and v.source = ${f.source})`);
@@ -426,7 +432,8 @@ export async function updateVisitationSettings(actor: Actor | null, input: unkno
 export async function followUpSummary(actor: Actor | null) {
 	const a = requireAny(actor, 'people.view');
 	const days = await staleDays();
-	const stale = await listVisitors(a, { filter: 'stale', days });
+	// "Visitors not contacted": visitors and prospects only (the card links to the same list).
+	const stale = await listVisitors(a, { filter: 'stale', status: 'new', days });
 	const saved = await listVisitors(a, { filter: 'saved' });
 	const mine = a.perms.has('visitation.log') ? await listVisitors(a, { filter: 'mine' }) : null;
 	const five = (rows: VisitorRow[]) => rows.slice(0, 5).map((p) => ({ id: p.id, name: `${p.preferredName ?? p.firstName} ${p.lastName}` }));

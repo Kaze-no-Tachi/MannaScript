@@ -320,7 +320,7 @@ async function loadPeople(ids: string[], where = sql`p.id in (${sql.join(ids.map
 			case when p.address1 is not null then p.state else h.state end as state,
 			case when p.address1 is not null then p.postal_code else h.postal_code end as zip
 		from person p left join household h on h.id = p.household_id and h.deleted_at is null
-		where ${where} and p.deleted_at is null`);
+		where ${where} and p.deleted_at is null and not p.account_placeholder`);
 	return rows.rows;
 }
 

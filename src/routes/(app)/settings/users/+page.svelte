@@ -136,6 +136,7 @@
 								{#if u.personId}<a href="/members/{u.personId}">{u.name}</a>{:else}<span>{u.name}</span>{/if}
 								{#if !u.active}<span class="chip neutral">Disabled</span>{/if}
 								{#if !u.personId}<span class="chip neutral">Not linked</span>{/if}
+								{#if u.placeholder}<span class="chip warn" title="The person record is only a stand-in for this account. Open the user to link the real person.">Placeholder person</span>{/if}
 							</div>
 							<div class="em">{u.email}</div>
 						</th>

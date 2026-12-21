@@ -53,14 +53,17 @@ export async function listUsersForPage(actor: Actor | null, opts: { deleted?: bo
 	const users = await listUsers(a, opts);
 	const policy = await getTwoFactorPolicy();
 	const now = new Date();
-	const [seen, signIns, pw, invites, perms] = await Promise.all([
+	const [seen, signIns, pw, invites, perms, placeholders] = await Promise.all([
 		db.execute<{ user_id: string; at: string }>(sql`select user_id, max(last_seen_at) as at from session group by user_id`),
 		db.execute<{ user_id: string; at: string }>(sql`select user_id, max(at) as at from audit_log where action = 'sign_in' and entity = 'session' and user_id is not null group by user_id`),
 		db.execute<{ user_id: string }>(sql`select distinct user_id from account where provider_id = 'credential' and password is not null`),
 		// The newest link of each user: an invite is waiting while it is unused and current, expired once it ran out.
 		db.execute<{ user_id: string; expires_at: string; used_at: string | null }>(sql`select distinct on (user_id) user_id, expires_at, used_at from password_reset_token order by user_id, created_at desc`),
-		db.execute<{ user_id: string; perms: string[] }>(sql`select ur.user_id, array_agg(distinct p) as perms from user_role ur join role r on r.id = ur.role_id, unnest(r.permissions) p group by ur.user_id`)
+		db.execute<{ user_id: string; perms: string[] }>(sql`select ur.user_id, array_agg(distinct p) as perms from user_role ur join role r on r.id = ur.role_id, unnest(r.permissions) p group by ur.user_id`),
+		// Users whose person is only an account placeholder (see services/placeholders.ts).
+		db.execute<{ id: string }>(sql`select u.id from "user" u join person p on p.id = u.person_id where p.account_placeholder and p.deleted_at is null`)
 	]);
+	const placeholderOf = new Set(placeholders.rows.map((r) => r.id));
 	const seenAt = new Map(seen.rows.map((r) => [r.user_id, new Date(r.at)]));
 	const signInAt = new Map(signIns.rows.map((r) => [r.user_id, new Date(r.at)]));
 	const hasPw = new Set(pw.rows.map((r) => r.user_id));
@@ -76,6 +79,7 @@ export async function listUsersForPage(actor: Actor | null, opts: { deleted?: bo
 		const invite = last ? null : (inviteOf.get(u.id) ?? null);
 		return {
 			...u,
+			placeholder: placeholderOf.has(u.id),
 			invite,
 			password: hasPw.has(u.id),
 			seesGiving,
@@ -123,7 +127,7 @@ export async function getUserDetail(actor: Actor | null, id: string) {
 	const policy = await getTwoFactorPolicy();
 
 	const person = u.personId
-		? (await db.execute<{ id: string; name: string }>(sql`select id, coalesce(preferred_name, first_name) || ' ' || last_name as name from person where id = ${u.personId}`)).rows[0] ?? null
+		? (await db.execute<{ id: string; name: string; placeholder: boolean }>(sql`select id, coalesce(preferred_name, first_name) || ' ' || last_name as name, account_placeholder as placeholder from person where id = ${u.personId}`)).rows[0] ?? null
 		: null;
 	const [created] = (
 		await db.execute<{ at: string; user_name: string | null }>(sql`select at, user_name from audit_log where action = 'create' and entity = 'user' and entity_id = ${id} order by id limit 1`)

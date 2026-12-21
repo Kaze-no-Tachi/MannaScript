@@ -32,6 +32,8 @@ export type AuditAction =
 	| 'disable'
 	| 'enable'
 	| 'open'
+	/** One record folded into another (an account placeholder into the real person). */
+	| 'merge'
 	/** A tool call from an MCP client (entity mcp, or mcp:giving for tools that read giving). */
 	| 'mcp';
 

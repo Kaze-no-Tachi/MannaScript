@@ -351,6 +351,7 @@ const ROUTES: Entry[] = [
 	{ method: 'POST', route: '/api/v1/users/[id]/enable', path: () => `/api/v1/users/${NONE}/enable`, any: admin },
 	{ method: 'POST', route: '/api/v1/users/[id]/reset-link', path: () => `/api/v1/users/${NONE}/reset-link`, any: admin },
 	{ method: 'POST', route: '/api/v1/users/[id]/invite', path: () => `/api/v1/users/${NONE}/invite`, any: admin },
+	{ method: 'POST', route: '/api/v1/users/[id]/link-person', path: () => `/api/v1/users/${NONE}/link-person`, any: admin, body: { personId: NONE } },
 	{ method: 'GET', route: '/api/v1/users/invites', path: () => '/api/v1/users/invites', any: admin },
 	{ method: 'GET', route: '/api/v1/roles', path: () => '/api/v1/roles', any: admin },
 	{ method: 'POST', route: '/api/v1/roles', path: () => '/api/v1/roles', any: admin, body: {} },

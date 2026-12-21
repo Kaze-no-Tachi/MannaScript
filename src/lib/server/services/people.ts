@@ -153,7 +153,7 @@ export async function listPeople(actor: Actor | null, input: unknown = {}) {
 	const scope = peopleScope(a);
 	if (scope === 'names') return listNamesAndEnvelopes(a, f.q);
 
-	const where: SQL[] = [sql`p.deleted_at is null`];
+	const where: SQL[] = [sql`p.deleted_at is null`, sql`not p.account_placeholder`];
 	if (scope === 'class') {
 		const ids = await classPersonIds(a);
 		if (!ids.length) return [];
@@ -216,7 +216,7 @@ async function listNamesAndEnvelopes(actor: Actor, q?: string) {
 					where gu.deleted_at is null and gu.kind = 'household' and gu.household_id = p.household_id limit 1)
 			) as envelope_number
 		from person p
-		where p.deleted_at is null and p.deceased_date is null
+		where p.deleted_at is null and p.deceased_date is null and not p.account_placeholder
 		${like ? sql`and ((p.first_name || ' ' || p.last_name) ilike ${like} or p.last_name ilike ${like} or p.preferred_name ilike ${like})` : sql``}
 		order by p.last_name, p.first_name`);
 	return rows.rows.map((r) => ({
@@ -570,7 +570,7 @@ export async function searchPeopleBrief(actor: Actor | null, q: string) {
 	const rows = await db.execute<{ id: string; first_name: string; last_name: string; preferred_name: string | null; household_id: string | null }>(sql`
 		select p.id, p.first_name, p.last_name, p.preferred_name, p.household_id
 		from person p left join household h on h.id = p.household_id and h.deleted_at is null
-		where p.deleted_at is null and ${personMatchSql(pq)}
+		where p.deleted_at is null and not p.account_placeholder and ${personMatchSql(pq)}
 		order by ${personRankSql(pq)}, p.last_name, p.first_name
 		limit 20`);
 	return rows.rows.map((r) => ({ id: r.id, firstName: r.first_name, lastName: r.last_name, preferredName: r.preferred_name, householdId: r.household_id }));

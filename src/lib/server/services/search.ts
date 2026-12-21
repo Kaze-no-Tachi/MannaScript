@@ -111,7 +111,7 @@ export async function search(actor: Actor | null, raw: string, limit = 8): Promi
 			where ea.envelope_number = ${envelopes} and ea.end_date is null and gu.deleted_at is null)`
 		: null;
 
-	const personWhere = sql`p.deleted_at is null and (${personMatchSql(q, { household: true })}${envUnits ? sql` or p.id in (select person_id from ${envUnits} e where person_id is not null)` : sql``})`;
+	const personWhere = sql`p.deleted_at is null and not p.account_placeholder and (${personMatchSql(q, { household: true })}${envUnits ? sql` or p.id in (select person_id from ${envUnits} e where person_id is not null)` : sql``})`;
 	const people = await db.execute<{ id: string; first_name: string; last_name: string; preferred_name: string | null; status: string; household_name: string | null; mobile_phone: string | null; home_phone: string | null; email: string | null; photo_key: string | null; rank: number; env: boolean }>(sql`
 		select * from (
 			select p.id, p.first_name, p.last_name, p.preferred_name, ${statusSql()} as status, h.name as household_name,

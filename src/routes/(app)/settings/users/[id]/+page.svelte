@@ -37,6 +37,26 @@
 	const base = $derived(`/api/v1/users/${acct.id}`);
 
 	// 1. Account
+	// "Link to a real person": the account's person is only a placeholder (services/placeholders.ts).
+	let linking = $state(false);
+	let linkErr = $state('');
+	let realId = $state<string | null>('');
+	async function linkReal(e: SubmitEvent) {
+		e.preventDefault();
+		linkErr = '';
+		if (!realId) {
+			linkErr = 'Choose the person this account belongs to.';
+			return;
+		}
+		try {
+			const r = await call<{ name: string }>('POST', `${base}/link-person`, { personId: realId });
+			linking = false;
+			msg = `Linked to ${r.name}. The placeholder was merged into them and deleted.`;
+			await invalidateAll();
+		} catch (x) {
+			linkErr = (x as Error).message;
+		}
+	}
 	let editing = $state(false);
 	let editErr = $state('');
 	let personId = $state<string | null>(null);
@@ -141,7 +161,11 @@
 		<dt>Email</dt><dd>{acct.email}</dd>
 		<dt>Person</dt>
 		<dd>
-			{#if acct.person}<a href="/members/{acct.person.id}">{acct.person.name}</a>{:else}<span class="muted">Not linked</span>{#if data.full}{' '}<button class="linkbtn" type="button" onclick={startEdit}>Link to a person</button>{/if}{/if}
+			{#if acct.person?.placeholder}
+				<span>{acct.person.name}</span> <span class="chip warn" data-testid="placeholder-chip">Placeholder</span>
+				<div class="muted small">Made only to stand in for this account, so it is left out of Visitors, follow-up, reports and letters.</div>
+				{#if data.full}<button class="btn small" type="button" style="margin-top: .4rem" onclick={() => { linkErr = ''; realId = ''; linking = true; }}>Link to a real person</button>{/if}
+			{:else if acct.person}<a href="/members/{acct.person.id}">{acct.person.name}</a>{:else}<span class="muted">Not linked</span>{#if data.full}{' '}<button class="linkbtn" type="button" onclick={startEdit}>Link to a person</button>{/if}{/if}
 		</dd>
 		<dt>Status</dt><dd>{#if acct.active}<span class="chip good">Active</span>{:else}<span class="chip neutral">Disabled</span>{/if}</dd>
 		<dt>Added</dt><dd>{day(acct.createdAt)}{#if acct.createdBy} by {acct.createdBy}{/if}</dd>
@@ -281,6 +305,15 @@
 		</div>
 	</Section>
 {/if}
+
+<Modal icon="person" tint="nv" bind:open={linking} title="Link {acct.name} to a real person">
+	<form onsubmit={linkReal} class="form-stack">
+		<p>Choose the person in the church this account belongs to. Everything on the placeholder (visits, follow-up assignments, team places) moves to them, the account is linked to them, and the placeholder is deleted.</p>
+		<div class="field"><label for="real-person">Person</label><AssigneePicker id="real-person" name="real" teams={false} bind:value={realId} nobody="Nobody yet" /></div>
+		{#if linkErr}<p class="alert error" role="alert">{linkErr}</p>{/if}
+		<div class="row foot"><button class="btn" type="button" data-close onclick={() => (linking = false)}>Cancel</button><button class="btn primary" type="submit">Link and merge</button></div>
+	</form>
+</Modal>
 
 <Modal icon="person" tint="nv" bind:open={editing} title="Edit {acct.name}">
 	<form onsubmit={saveAccount}>

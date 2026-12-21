@@ -293,6 +293,13 @@ export const person = pgTable(
 		 * access to MannaScript.
 		 */
 		visitationWorker: boolean().notNull().default(false),
+		/**
+		 * A stand-in made for a user account, not a real person in the church (migration 0019 made one for
+		 * each user who held visitation assignments but had no person). Left out of every list of people
+		 * (Visitors, follow-up, reports, letters, People, search); shown only on Settings, Users, where
+		 * "Link to a real person" merges it into the right person.
+		 */
+		accountPlaceholder: boolean().notNull().default(false),
 		/** Phone and email for visitation messages; blank means the person's own. */
 		workerPhone: text(),
 		workerEmail: text(),

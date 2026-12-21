@@ -148,12 +148,12 @@ export const READ_TOOLS: ToolDef[] = [
 		name: 'list_visitors',
 		title: 'List visitors',
 		description:
-			'Visitors, prospects and attenders with their follow-up: who is assigned, the next step and when it is due, times visited and the last contact. Filters match the Visitors page: not_contacted (never visited), overdue (next step past due), saved (saved but not yet baptized), stale (no contact in the church\'s set number of days, or `days`), mine (assigned to me or my visitation team).',
+			'Visitors, prospects and attenders with their follow-up: who is assigned, the next step and when it is due, times visited and the last contact. Filters match the Visitors page: not_contacted (visitors and prospects never contacted; attenders are not included), overdue (next step past due), saved (saved but not yet baptized), stale (no contact in the church\'s set number of days, or `days`: visitors and prospects, and attenders only when they have a next step or were contacted before), mine (assigned to me or my visitation team).',
 		scope: 'mannascript:read',
 		requires: ['people.view', 'people.class'],
 		input: {
 			filter: z.enum(VISITOR_FILTERS).optional(),
-			status: z.enum(['nonmembers', 'visitors', 'attenders', 'prospects']).optional().describe('Default nonmembers: visitors, prospects and attenders.'),
+			status: z.enum(['nonmembers', 'new', 'visitors', 'attenders', 'prospects']).optional().describe('Default nonmembers: visitors, prospects and attenders. new: visitors and prospects (the dashboard\'s "not contacted" card).'),
 			days: z.number().int().min(1).max(365).optional().describe('For filter stale: days without contact.'),
 			query: z.string().trim().max(100).optional(),
 			limit,

@@ -17,7 +17,8 @@ export const load: PageServerLoad = async ({ locals }) => {
 		pickers: can(a, 'visitation.log') ? await visitationWorkers(a) : { workers: [], teams: [] },
 		mine,
 		overdue: await listVisitors(a, { filter: 'overdue' }),
-		stale: await listVisitors(a, { filter: 'stale', days }),
+		// "Not contacted in N days": visitors and prospects only.
+		stale: await listVisitors(a, { filter: 'stale', status: 'new', days }),
 		saved: await listVisitors(a, { filter: 'saved' })
 	};
 };
