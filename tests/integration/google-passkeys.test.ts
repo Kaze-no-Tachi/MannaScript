@@ -37,7 +37,8 @@ describe('Google sign-in', () => {
 		const rows = await auditSince(mark);
 		expect(rows).toHaveLength(1);
 		expect(rows[0]).toMatchObject({ action: 'sign_in_failed', entity_id: null, user_id: '' });
-		expect(rows[0].meta).toEqual({ email: 'stranger@example.org', method: 'google', reason: 'google_not_set_up' });
+		// Sign-ins also record the device and network (for new-device notices).
+		expect(rows[0].meta).toEqual({ email: 'stranger@example.org', method: 'google', reason: 'google_not_set_up', device: expect.any(String), ipRange: expect.any(String) });
 		const page = await (await r.c.fetch('/sign-in?google=unknown')).text();
 		expect(page).toContain('set up for MannaScript. Ask your church office.');
 	});

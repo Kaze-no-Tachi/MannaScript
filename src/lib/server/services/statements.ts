@@ -15,7 +15,8 @@ import { z } from 'zod';
 import { db, schema, type Q } from '../db';
 import { audit } from '../audit';
 import { can, requireAny, type Actor } from '../actor';
-import { isMailConfigured, sendMailDetailed } from '../mail';
+import { isMailConfigured } from '../mail';
+import { sendEmail } from '../email/send';
 import { getChurch, type ChurchSettings } from './settings';
 import { COUNTED, envelopeOn, unitMailing } from './giving';
 import { isoDate, today } from './common';
@@ -400,12 +401,7 @@ export async function emailStatement(actor: Actor | null, id: string) {
 	if (!s.email) error(409, 'This giver has no email address on file. Download or print the statement instead.');
 	const settings = run.settings as RunSettings;
 	const pdf = await renderStatements(settings, [s.data as StatementData], false, run.createdAt);
-	const r = await sendMailDetailed({
-		to: s.email,
-		subject: `Your giving statement from ${settings.church.name}`,
-		text: `${s.name},\n\n${settings.message}\n\nYour statement for ${settings.periodText} is attached as a PDF.\n\n${settings.signerName ? settings.signerName + '\n' : ''}${settings.signerTitle ? settings.signerTitle + ', ' : ''}${settings.church.name}\n`,
-		attachments: [{ filename: fileNameFor(s.name, run), content: pdf, contentType: 'application/pdf' }]
-	});
+	const r = await statementMail(run, settings, s, pdf, { userId: a.userId, name: a.name });
 	await db.transaction(async (tx) => {
 		await tx.update(schema.statement).set(r.ok ? { emailedAt: new Date(), emailError: null } : { emailError: r.error ?? 'Not sent.' }).where(eq(schema.statement.id, id));
 		await audit(tx, a, { action: 'email', entity: 'statement', entityId: id, meta: { runId: run.id, to: s.email, ok: r.ok, error: r.ok ? undefined : r.error } });
@@ -445,11 +441,24 @@ export async function emailRun(actor: Actor | null, id: string) {
 		await tx.update(schema.statementRun).set({ emailStartedAt: new Date(), emailFinishedAt: null }).where(eq(schema.statementRun.id, id));
 		await audit(tx, a, { action: 'email', entity: 'statement_run', entityId: id, meta: { toSend: n } });
 	});
-	void sendRunEmails(id).catch((e) => console.error('[statements] email run failed:', (e as Error).message));
+	void sendRunEmails(id, { userId: a.userId, name: a.name }).catch((e) => console.error('[statements] email run failed:', (e as Error).message));
 	return { queued: n };
 }
 
-export async function sendRunEmails(id: string) {
+/** One statement by email: the template, with the PDF attached. Sent now, so the page can show the result. */
+function statementMail(run: { year: number; periodEnd: string; periodStart: string }, settings: RunSettings, s: { name: string; email: string | null }, pdf: Buffer, causedBy: { userId: string | null; name: string } | null) {
+	const year = run.periodEnd.endsWith('12-31') ? String(run.year) : `${run.year} (year to date)`;
+	return sendEmail({
+		key: 'statement',
+		to: s.email!,
+		now: true,
+		causedBy,
+		params: { name: s.name, year, periodText: settings.periodText, message: settings.message, signerName: settings.signerName ?? '', signerTitle: settings.signerTitle ?? '' },
+		attachments: [{ filename: fileNameFor(s.name, run), content: pdf, contentType: 'application/pdf' }]
+	});
+}
+
+export async function sendRunEmails(id: string, causedBy: { userId: string | null; name: string } | null = null) {
 	const run = await loadRun(id);
 	const settings = run.settings as RunSettings;
 	const pending = await db.select().from(schema.statement).where(and(eq(schema.statement.runId, id), sql`${schema.statement.email} is not null`, isNull(schema.statement.emailedAt))).orderBy(schema.statement.name);
@@ -457,13 +466,7 @@ export async function sendRunEmails(id: string) {
 		for (const s of pending) {
 			try {
 				const pdf = await renderStatements(settings, [s.data as StatementData], false, run.createdAt);
-				const year = run.periodEnd.endsWith('12-31') ? String(run.year) : `${run.year} (year to date)`;
-				const r = await sendMailDetailed({
-					to: s.email!,
-					subject: `Your giving statement for ${year} from ${settings.church.name}`,
-					text: `${s.name},\n\n${settings.message}\n\nYour statement for ${settings.periodText} is attached as a PDF.\n\n${settings.signerName ? settings.signerName + '\n' : ''}${settings.signerTitle ? settings.signerTitle + ', ' : ''}${settings.church.name}\n`,
-					attachments: [{ filename: fileNameFor(s.name, run), content: pdf, contentType: 'application/pdf' }]
-				});
+				const r = await statementMail(run, settings, s, pdf, causedBy);
 				await db.update(schema.statement).set(r.ok ? { emailedAt: new Date(), emailError: null } : { emailError: r.error ?? 'Not sent.' }).where(eq(schema.statement.id, s.id));
 			} catch (e) {
 				await db.update(schema.statement).set({ emailError: (e as Error).message.slice(0, 500) }).where(eq(schema.statement.id, s.id));

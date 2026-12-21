@@ -5,7 +5,7 @@ import { db, schema } from '../db';
 import { audit } from '../audit';
 import { requireAny, type Actor } from '../actor';
 import { config } from '../config';
-import { resolveMailConfig, sendMailDetailed } from '../mail';
+import { resolveMailConfig } from '../mail';
 import { TWO_FACTOR_POLICIES, clearTwoFactorPolicyCache, getTwoFactorPolicy, twoFactorRequiredFor } from './securityPolicy';
 import { hasGivingPermission } from '#lib/permissions';
 
@@ -22,6 +22,8 @@ export const churchSettingsSchema = z.object({
 	shortName: z.string().trim().max(40).default(''),
 	tagline: z.string().trim().max(120).default(''),
 	email: z.union([z.literal(''), z.string().trim().email('Enter an email address.')]).default(''),
+	/** Replies to MannaScript's emails go here (Settings › Church details). Blank uses the send-from address. */
+	replyToEmail: z.union([z.literal(''), z.string().trim().email('Enter an email address for replies.')]).default(''),
 	website: z.string().trim().max(120).default(''),
 	serviceTimes: z.array(z.string().trim().min(1).max(80)).max(12).default([]),
 	primaryColor: z.union([z.literal(''), z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Use a color like #1F4E79.')]).default(''),
@@ -186,12 +188,8 @@ export async function sendTestEmail(actor: Actor | null, input: unknown) {
 	const a = requireAny(actor, 'admin.settings');
 	const { to } = z.object({ to: z.string().trim().email('Enter an email address to send the test to.') }).parse(input);
 	if (!(await resolveMailConfig())) error(400, 'Save the email settings first.');
-	const r = await sendMailDetailed({
-		to,
-		subject: 'MannaScript test email',
-		text: `This is a test from MannaScript at ${config.baseUrl}. If you can read this, email is working.`
-	});
+	const { sendEmail } = await import('../email/send');
+	const r = await sendEmail({ key: 'test', to, now: true, causedBy: { userId: a.userId, name: a.name }, params: { name: a.name, url: config.baseUrl } });
 	if (!r.ok) error(502, `The mail server did not accept the message: ${r.error}`);
-	void a;
 	return { ok: true };
 }

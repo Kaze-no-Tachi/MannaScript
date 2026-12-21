@@ -19,6 +19,7 @@ const EXEMPT: Record<string, string> = {
 	'POST /api/v1/people/[id]/events#reb': 'received by experience and baptism writes one row per record (record-event.test.ts checks all three)',
 	'POST /api/v1/people/add': 'one audit row for each record it creates: household, person, membership event, baptism (add-person.test.ts)',
 	'POST /api/v1/settings/email/test': 'sends a test message; changes nothing (settings.test.ts)',
+	'POST /api/v1/settings/email/deliverability': 'DNS lookups only; changes nothing (email.test.ts)',
 	'POST /api/v1/me/passkeys': 'needs a real authenticator; the browser test (passkeys.spec.ts) adds one, and addPasskey writes one create row',
 	'POST /api/v1/me/passkeys/options': 'a challenge only; writes nothing',
 	'POST /api/v1/backups/[name]/restore': 'replaces the data; writes one restore row and keeps later rows (backup.test.ts)',
@@ -112,6 +113,12 @@ describe('audit log: one row per change', () => {
 		const row = (await q("select after from audit_log where entity_id = 'email' order by id desc limit 1"))[0];
 		expect(JSON.stringify(row)).not.toContain('audit-secret-pw');
 		await (await as('administrator')).patch('/api/v1/settings/email', { host: '', from: '', clearPassword: true });
+		await step('/api/v1/settings/email/templates/[key]', 'administrator', 'PATCH', '/api/v1/settings/email/templates/missing_lately', { enabled: true }, { entity: 'setting', action: 'update', entityId: 'emails', after: { templates: { missing_lately: { enabled: true } } } });
+		await step('/api/v1/settings/email/templates/[key]', 'administrator', 'PATCH', '/api/v1/settings/email/templates/missing_lately', { enabled: false }, { entity: 'setting', action: 'update', entityId: 'emails' });
+		await step('/api/v1/settings/email/weekly-summary', 'administrator', 'PUT', '/api/v1/settings/email/weekly-summary', { roles: ['pastor', 'clerk'] }, { entity: 'setting', action: 'update', entityId: 'emails', after: { weeklySummaryRoles: ['pastor', 'clerk'] } });
+		await step('/api/v1/settings/email/weekly-summary', 'administrator', 'PUT', '/api/v1/settings/email/weekly-summary', { roles: ['pastor'] }, { entity: 'setting', action: 'update', entityId: 'emails' });
+		await step('/api/v1/me/digests', 'deacon', 'PUT', '/api/v1/me/digests', { key: 'follow_ups_due', on: false }, { entity: 'email_opt_out', action: 'update', after: { email: 'follow_ups_due', on: false } });
+		await step('/api/v1/me/digests', 'deacon', 'PUT', '/api/v1/me/digests', { key: 'follow_ups_due', on: true }, { entity: 'email_opt_out', action: 'update', after: { on: true } });
 	});
 
 	it('records households', async () => {
@@ -298,6 +305,7 @@ describe('audit log: one row per change', () => {
 		const u = await step('/api/v1/users', 'administrator', 'POST', '/api/v1/users', { name: 'Audit User', email, password: 'audit-password-1', roleKeys: ['deacon'] }, { entity: 'user', action: 'create', after: { email, roles: ['deacon'] } });
 		await step('/api/v1/users/[id]', 'administrator', 'PATCH', `/api/v1/users/${u.user.id}`, { roleKeys: ['deacon', 'clerk'] }, { entity: 'user', action: 'update', before: { roles: ['deacon'] }, after: { roles: ['clerk', 'deacon'] } });
 		await step('/api/v1/users/[id]/reset-link', 'administrator', 'POST', `/api/v1/users/${u.user.id}/reset-link`, undefined, { entity: 'user', action: 'password_reset_link', entityId: u.user.id });
+		await step('/api/v1/users/[id]/invite', 'administrator', 'POST', `/api/v1/users/${u.user.id}/invite`, undefined, { entity: 'user', action: 'password_reset_link', entityId: u.user.id });
 		await step('/api/v1/users/[id]/disable', 'administrator', 'POST', `/api/v1/users/${u.user.id}/disable`, undefined, { entity: 'user', action: 'disable', entityId: u.user.id, after: { active: false } }, { status: 200 });
 		await step('/api/v1/users/[id]/enable', 'administrator', 'POST', `/api/v1/users/${u.user.id}/enable`, undefined, { entity: 'user', action: 'enable', entityId: u.user.id, after: { active: true } }, { status: 200 });
 		await step('/api/v1/users/[id]', 'administrator', 'DELETE', `/api/v1/users/${u.user.id}`, undefined, { entity: 'user', action: 'delete', entityId: u.user.id });

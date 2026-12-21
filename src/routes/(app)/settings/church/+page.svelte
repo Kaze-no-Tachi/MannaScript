@@ -108,6 +108,7 @@
 				<div class="field wide"><label for="cn">Church name</label><input id="cn" name="name" required value={s.name} /></div>
 				<div class="field mid"><label for="cp">Phone</label><input id="cp" name="phone" type="tel" value={s.phone} /></div>
 				<div class="field"><label for="ce">Email</label><input id="ce" name="email" type="email" value={s.email} /></div>
+				<div class="field"><label for="cre">Office email for replies</label><input id="cre" name="replyToEmail" type="email" value={s.replyToEmail} aria-describedby="cre-h" /><span class="hint" id="cre-h">Replies to MannaScript's emails go here. Blank uses the send-from address below.</span></div>
 				<div class="field"><label for="cw">Website</label><input id="cw" name="website" value={s.website} placeholder="for example examplebaptist.org" /></div>
 			</div>
 		</Section>
@@ -247,9 +248,10 @@
 	</form>
 </Section>
 
-<Section title="Email" subtitle="For password links and statements" icon="mail" tint="nv">
+<Section title="Email" subtitle="The outgoing mail server" icon="mail" tint="nv" id="email">
 	<p class="muted" style="margin-bottom: 1rem">
 		Ask whoever runs your church email for the outgoing (SMTP) server details. Without email, password links are shown to you to pass on.
+		The emails themselves, which ones are sent, and the sent mail are under <a href="/settings/email">Settings, Email</a>.
 		{#if em.active === 'environment'} Right now the settings from the server's <code>.env</code> file are in use; anything saved here takes their place.{/if}
 	</p>
 	{#if msg.email}<p class="alert ok" role="status">{msg.email}</p>{/if}

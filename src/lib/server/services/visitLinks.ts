@@ -25,7 +25,9 @@ import { db, schema, type Q } from '../db';
 import { audit } from '../audit';
 import { requireAny, type Actor } from '../actor';
 import { config } from '../config';
-import { isMailConfigured, sendMail } from '../mail';
+import { isMailConfigured } from '../mail';
+import { sendEmail } from '../email/send';
+import { when as whenText } from '../email/define';
 import { isoDate, optDate, optText, today } from './common';
 import { createVisitIn } from './visits';
 import { ensureWorker } from './workers';
@@ -147,8 +149,8 @@ export async function emailVisitLink(actor: Actor | null, input: unknown) {
 	const [w] = (await db.execute<{ name: string; email: string | null }>(sql`select coalesce(preferred_name, first_name) as name, coalesce(worker_email, email) as email from person where id = ${link.workerPersonId}`)).rows;
 	if (!w?.email) error(400, 'This worker has no email address.');
 	if (!(await isMailConfigured())) error(400, 'Email is not set up.');
-	const when = link.expiresAt.toLocaleString('en-US', { weekday: 'long', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' });
-	const ok = await sendMail({ to: w.email, subject: 'Your visits', text: `Hello ${w.name},\n\nHere are your visits. The link works until ${when}.\n\n${d.url}\n\nDon't forward it: it opens the addresses of the people you are visiting.\n` });
+	const r = await sendEmail({ key: 'visit_link', to: w.email, recipient: `person:${link.workerPersonId}`, causedBy: { userId: a.userId, name: a.name }, params: { name: w.name, url: d.url, until: whenText(link.expiresAt, config.timeZone) } });
+	const ok = r.ok;
 	await audit(db, a, { action: 'email', entity: 'visit_link', entityId: link.id, meta: { to: w.email, sent: ok } });
 	return { sent: ok };
 }

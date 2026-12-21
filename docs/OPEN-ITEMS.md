@@ -17,3 +17,5 @@ Things that still need Jeremy, or that were worked around.
 
 - **/giving redirect (polish-pass-2 item 12), left out.** The prompt asks /giving to redirect to /giving/offerings, but /giving is the Giving units list, which polish-pass item 7 made the first link in the Giving menu. Redirecting it would leave no way to reach Giving units. Decide whether Giving units should move to its own address (for example /giving/units) so /giving can redirect.
 
+
+- **Email (2026-12-21):** The Users page does not yet show "Invite expired" with "Send a new invite"; the server side is ready (`GET /api/v1/users/invites`, `POST /api/v1/users/[id]/invite`, `inviteStatuses()` and `sendNewInvite()` in services/users.ts) and is wired in with the new Users page. "Two-factor reset by an administrator" sends its notice once that action exists: call `sendSecurityNotice(userId, 'two_factor_reset', { by })` from it.

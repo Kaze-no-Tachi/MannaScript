@@ -6,12 +6,14 @@ import { db } from '#lib/server/db';
 import { setTheme, THEMES } from '#lib/server/services/users';
 import { googleEnabled, signInWays } from '#lib/server/google';
 import { listPasskeys } from '#lib/server/passkeys';
+import { later, sendSecurityNotice } from '#lib/server/email/notices';
+import { myDigests } from '#lib/server/email/prefs';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals }) => {
 	const a = locals.actor;
 	if (!a) redirect(303, '/sign-in');
-	return { google: googleEnabled(), ways: await signInWays(a.userId), passkeys: await listPasskeys(a) };
+	return { google: googleEnabled(), ways: await signInWays(a.userId), passkeys: await listPasskeys(a), digests: await myDigests(a) };
 };
 
 export const actions: Actions = {
@@ -39,6 +41,7 @@ export const actions: Actions = {
 			throw e;
 		}
 		await audit(db, a, { action: 'two_factor_disabled', entity: 'user', entityId: a.userId });
+		later(sendSecurityNotice(a.userId, 'two_factor_off', { ip: a.ip }), 'two-factor notice');
 		redirect(303, '/settings/account?2fa=off');
 	}
 };

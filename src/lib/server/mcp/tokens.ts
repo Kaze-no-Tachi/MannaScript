@@ -16,6 +16,7 @@ import { audit } from '../audit';
 import { can, loadActor, requireSignedIn, type Actor } from '../actor';
 import { config } from '../config';
 import { getChurch } from '../services/settings';
+import { later, sendSecurityNotice } from '../email/notices';
 
 export const SCOPES = {
 	'mannascript:read': 'Read what your account can see: people, households, visits, groups, and giving if your role includes giving. Never pastoral notes.',
@@ -218,7 +219,7 @@ export async function tokenRequest(form: URLSearchParams, ip: string | null) {
 		const code = form.get('code') ?? '';
 		const verifier = form.get('code_verifier') ?? '';
 		if (!/^[A-Za-z0-9._~-]{43,128}$/.test(verifier)) throw new OAuthError('invalid_request', 'A PKCE code_verifier is required.');
-		return db.transaction(async (tx) => {
+		const out = await db.transaction(async (tx) => {
 			const [c] = await tx.select().from(schema.oauthCode).where(eq(schema.oauthCode.codeHash, hashToken(code))).for('update');
 			if (!c || c.usedAt || c.expiresAt < new Date()) throw new OAuthError('invalid_grant', 'The code is not valid.');
 			if (c.clientId !== clientId) throw new OAuthError('invalid_grant', 'The code was issued to another client.');
@@ -244,8 +245,10 @@ export async function tokenRequest(form: URLSearchParams, ip: string | null) {
 				})
 				.returning();
 			await audit(tx, { ...actor, ip }, { action: 'create', entity: 'app_token', entityId: row.id, meta: { kind: 'oauth', client: client.name, scopes: c.scopes, source: 'mcp' } });
-			return tokenResponse(access, refresh, c.scopes);
+			return { res: tokenResponse(access, refresh, c.scopes), userId: c.userId };
 		});
+		later(sendSecurityNotice(out.userId, 'app_connected', { detail: client.name, ip }), 'app connected notice');
+		return out.res;
 	}
 
 	if (grant === 'refresh_token') {
@@ -355,11 +358,13 @@ export async function createPersonalToken(actor: Actor | null, input: unknown) {
 	const d = personalTokenSchema.parse(input);
 	const token = newToken('mspat_');
 	const expiresAt = new Date(Date.now() + d.days * 86_400_000);
-	return db.transaction(async (tx) => {
+	const out = await db.transaction(async (tx) => {
 		const [row] = await tx.insert(schema.appToken).values({ userId: a.userId, kind: 'personal', name: d.name, scopes: d.scopes, accessHash: hashToken(token), accessExpiresAt: expiresAt }).returning();
 		await audit(tx, a, { action: 'create', entity: 'app_token', entityId: row.id, meta: { kind: 'personal', name: d.name, scopes: d.scopes, expiresAt, source: 'mcp' } });
 		return { id: row.id, token, expiresAt };
 	});
+	later(sendSecurityNotice(a.userId, 'app_connected', { detail: `${d.name} (app token)`, ip: a.ip }), 'app token notice');
+	return out;
 }
 
 /** Disabling or deleting a user ends every app they connected. */

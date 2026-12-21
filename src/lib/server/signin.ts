@@ -4,6 +4,7 @@ import { db, schema } from './db';
 import { audit } from './audit';
 import { config } from './config';
 import { hashPassword, verifyPassword } from './password';
+import { checkSignInProblems, deviceOf, ipRange, isNewDevice, later, sendSecurityNotice } from './email/notices';
 
 /** The real client IP (see clientIp.ts), worked out once per request in hooks.server.ts. */
 export function clientIp(event: RequestEvent) {
@@ -23,18 +24,31 @@ export async function findUserByEmail(email: string) {
 	return u ?? null;
 }
 
+/**
+ * Writes a sign-in or failed sign-in to the audit log, with the device ("Chrome on Windows") and network.
+ * A completed sign-in from a new device emails the user; the tenth failure in an hour for one account
+ * emails the administrators (src/lib/server/email/notices.ts). Neither slows the sign-in.
+ */
 export async function logSignIn(
 	event: RequestEvent,
 	ok: boolean,
 	user: { id: string; name: string } | null,
 	meta: Record<string, unknown>
 ) {
-	await audit(db, user ? { userId: user.id, name: user.name, ip: clientIp(event) } : { userId: '', name: '', ip: clientIp(event) }, {
+	const ip = clientIp(event);
+	const device = deviceOf(event.request.headers.get('user-agent'));
+	const range = ipRange(ip);
+	// A Google sign-in still waiting for its code is finished (and checked) by the two-factor page.
+	const complete = ok && user && meta.twoFactor !== 'pending';
+	const fresh = complete ? await isNewDevice(user.id, device, range).catch(() => false) : false;
+	await audit(db, user ? { userId: user.id, name: user.name, ip } : { userId: '', name: '', ip }, {
 		action: ok ? 'sign_in' : 'sign_in_failed',
 		entity: 'session',
 		entityId: user?.id ?? null,
-		meta
+		meta: { ...meta, device, ipRange: range }
 	});
+	if (fresh && user) later(sendSecurityNotice(user.id, 'new_device', { device, ip }), 'new device notice');
+	if (!ok && typeof meta.email === 'string') later(checkSignInProblems(meta.email), 'sign-in problems');
 }
 
 /**

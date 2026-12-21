@@ -96,6 +96,14 @@ const ROUTES: Entry[] = [
 	{ method: 'GET', route: '/api/v1/settings/email', path: () => '/api/v1/settings/email', any: settings },
 	{ method: 'PATCH', route: '/api/v1/settings/email', path: () => '/api/v1/settings/email', any: settings, body: { port: 'not-a-port' } },
 	{ method: 'POST', route: '/api/v1/settings/email/test', path: () => '/api/v1/settings/email/test', any: settings, body: {} },
+	{ method: 'GET', route: '/api/v1/settings/email/templates', path: () => '/api/v1/settings/email/templates', any: settings },
+	{ method: 'PATCH', route: '/api/v1/settings/email/templates/[key]', path: () => '/api/v1/settings/email/templates/follow_ups_due', any: settings, body: { subject: '{nope}' } },
+	{ method: 'GET', route: '/api/v1/settings/email/templates/[key]/preview', path: () => '/api/v1/settings/email/templates/invite/preview', any: settings },
+	{ method: 'GET', route: '/api/v1/settings/email/sent', path: () => '/api/v1/settings/email/sent', any: settings },
+	{ method: 'POST', route: '/api/v1/settings/email/deliverability', path: () => '/api/v1/settings/email/deliverability', any: settings, body: {} },
+	{ method: 'PUT', route: '/api/v1/settings/email/weekly-summary', path: () => '/api/v1/settings/email/weekly-summary', any: settings, body: {} },
+	{ method: 'GET', route: '/api/v1/me/digests', path: () => '/api/v1/me/digests', any: 'signedIn' },
+	{ method: 'PUT', route: '/api/v1/me/digests', path: () => '/api/v1/me/digests', any: 'signedIn', body: {} },
 	{ method: 'GET', route: '/api/v1/audit', path: () => '/api/v1/audit', any: ['audit.view'] },
 
 	{ method: 'GET', route: '/api/v1/people', path: () => '/api/v1/people', any: ['people.view', 'people.class', 'people.names'] },
@@ -308,6 +316,8 @@ const ROUTES: Entry[] = [
 	{ method: 'POST', route: '/api/v1/users/[id]/disable', path: () => `/api/v1/users/${NONE}/disable`, any: admin },
 	{ method: 'POST', route: '/api/v1/users/[id]/enable', path: () => `/api/v1/users/${NONE}/enable`, any: admin },
 	{ method: 'POST', route: '/api/v1/users/[id]/reset-link', path: () => `/api/v1/users/${NONE}/reset-link`, any: admin },
+	{ method: 'POST', route: '/api/v1/users/[id]/invite', path: () => `/api/v1/users/${NONE}/invite`, any: admin },
+	{ method: 'GET', route: '/api/v1/users/invites', path: () => '/api/v1/users/invites', any: admin },
 	{ method: 'GET', route: '/api/v1/roles', path: () => '/api/v1/roles', any: admin },
 	{ method: 'POST', route: '/api/v1/roles', path: () => '/api/v1/roles', any: admin, body: {} },
 	{ method: 'PATCH', route: '/api/v1/roles/[id]', path: () => `/api/v1/roles/${NONE}`, any: admin, body: {} },
@@ -409,6 +419,8 @@ const PAGES: Page[] = [
 	{ route: '/settings/church', path: () => '/settings/church', any: ['admin.settings', 'giving.edit'] },
 	{ route: '/settings/fields', path: () => '/settings/fields', any: settings },
 	{ route: '/settings/backups', path: () => '/settings/backups', any: settings },
+	{ route: '/settings/email', path: () => '/settings/email', any: settings },
+	{ route: '/settings/email/sent', path: () => '/settings/email/sent', any: settings },
 	{ route: '/settings/audit', path: () => '/settings/audit', any: ['audit.view'] }
 ];
 

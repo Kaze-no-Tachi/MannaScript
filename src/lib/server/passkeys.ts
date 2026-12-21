@@ -18,6 +18,7 @@ import {
 } from '@simplewebauthn/server';
 import { z } from 'zod';
 import { db, schema } from './db';
+import { later, sendSecurityNotice } from './email/notices';
 import { audit } from './audit';
 import { config } from './config';
 import { requireAny, requireSignedIn, type Actor } from './actor';
@@ -85,7 +86,7 @@ export async function addPasskey(actor: Actor | null, input: unknown) {
 	}
 	if (!v.verified || !v.registrationInfo) error(400, 'The passkey could not be checked. Try again.');
 	const c = v.registrationInfo.credential;
-	return db.transaction(async (tx) => {
+	const added = await db.transaction(async (tx) => {
 		const [row] = await tx
 			.insert(schema.passkey)
 			.values({ userId: a.userId, name: d.name, credentialId: c.id, publicKey: Buffer.from(c.publicKey).toString('base64url'), counter: c.counter, transports: c.transports ?? [], backedUp: v.registrationInfo!.credentialBackedUp })
@@ -93,6 +94,8 @@ export async function addPasskey(actor: Actor | null, input: unknown) {
 		await audit(tx, a, { action: 'create', entity: 'passkey', entityId: row.id, after: { userId: a.userId, name: row.name } });
 		return row;
 	});
+	later(sendSecurityNotice(a.userId, 'passkey_added', { detail: added.name, ip: a.ip }), 'passkey notice');
+	return added;
 }
 
 export async function renamePasskey(actor: Actor | null, id: string, input: unknown) {

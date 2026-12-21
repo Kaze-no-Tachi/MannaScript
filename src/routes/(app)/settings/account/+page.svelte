@@ -55,6 +55,12 @@
 		await invalidateAll();
 	}
 	const canExport = $derived((data.me.perms as string[]).includes('people.view') || (data.me.perms as string[]).includes('giving.view'));
+	let digestMsg = $state('');
+	async function setDigest(key: string, label: string, on: boolean) {
+		await call('PUT', '/api/v1/me/digests', { key, on });
+		digestMsg = on ? `You'll get "${label}".` : `You won't get "${label}".`;
+		await invalidateAll();
+	}
 	const seesGiving = $derived((data.me.perms as string[]).some((p) => p.startsWith('giving.')));
 </script>
 
@@ -141,6 +147,17 @@
 <Section title="Connected apps" subtitle="AI assistants and tools that use MannaScript as you (MCP)" icon="layers" tint="nv" id="apps">
 	<ConnectedApps />
 </Section>
+{#if data.digests.some((d) => d.churchOn)}
+	<Section title="Emails" subtitle="Weekly emails you can turn off for yourself" icon="mail" tint="nv" id="emails">
+		<p class="muted" style="margin-bottom: .75rem">Password links and security notices always come.</p>
+		{#if digestMsg}<p class="alert ok" role="status">{digestMsg}</p>{/if}
+		<div class="form-stack">
+			{#each data.digests.filter((d) => d.churchOn) as d (d.key)}
+				<label class="switch"><input type="checkbox" role="switch" checked={d.mine} onchange={(e) => setDigest(d.key, d.label, (e.currentTarget as HTMLInputElement).checked)} /> {d.label}</label>
+			{/each}
+		</div>
+	</Section>
+{/if}
 {#if canExport}
 	<Section title="Your church's data" subtitle="Everything you have access to, as CSV files and photos in a zip" icon="upload" tint="gy" id="data">
 		<p class="muted" style="margin-bottom: 1rem">The church can always leave with its data.</p>
