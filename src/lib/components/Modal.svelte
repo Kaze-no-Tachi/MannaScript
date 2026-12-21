@@ -5,7 +5,7 @@
 	 *
 	 * Closing after typing (Escape, Close, or a button marked data-close such as Cancel) asks "Discard your
 	 * changes?" with Keep editing as the default. Closing because the form was saved (open set to false by
-	 * the caller) never asks.
+	 * the caller) never asks, and does not call onclose.
 	 */
 	import type { Snippet } from 'svelte';
 	import Icon from './Icon.svelte';
@@ -71,9 +71,15 @@
 			bypass = false;
 		});
 	}
+	/**
+	 * onclose runs only when the dialog closed itself (Escape, Close, a data-close button, or dlg.close()
+	 * from inside). When the caller set open to false, for example to switch to another dialog, it already
+	 * knows, and calling onclose then would undo the switch.
+	 */
 	function closed() {
+		const self = open;
 		open = false;
-		onclose?.();
+		if (self) onclose?.();
 	}
 </script>
 

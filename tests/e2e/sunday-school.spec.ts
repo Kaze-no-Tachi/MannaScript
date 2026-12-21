@@ -87,3 +87,36 @@ test('the superintendent sees the class as reported, and the report renders with
 	await expect(page.getByRole('heading', { level: 1, name: 'Promotion Sunday' })).toBeVisible();
 	await page.screenshot({ path: 'docs/screenshots/sunday-school/promotion.png', fullPage: true });
 });
+
+test('Departments opens Edit and Add a department, and Cancel goes back to Departments', async ({ page }) => {
+	await page.setViewportSize({ width: 1280, height: 900 });
+	await signIn(page, 'superintendent@example.org');
+	await page.goto('/sunday-school');
+	await page.waitForLoadState('networkidle');
+	await page.getByRole('button', { name: 'Departments', exact: true }).click();
+	const departments = page.getByRole('dialog', { name: 'Departments' });
+	await expect(departments).toBeVisible();
+
+	// One dialog opening another: the Departments dialog closing must not close the new one.
+	await departments.getByRole('button', { name: 'Edit Primary', exact: true }).click();
+	const edit = page.getByRole('dialog', { name: 'Edit Primary' });
+	await expect(edit).toBeVisible();
+	await page.waitForTimeout(300);
+	await expect(edit).toBeVisible();
+	await expect(edit.getByLabel('Name')).toHaveValue('Primary');
+	await expect(departments).toBeHidden();
+
+	await edit.getByRole('button', { name: 'Cancel', exact: true }).click();
+	await expect(edit).toBeHidden();
+	await expect(departments).toBeVisible();
+
+	await departments.getByRole('button', { name: 'Add a department', exact: true }).click();
+	const add = page.getByRole('dialog', { name: 'Add a department' });
+	await expect(add).toBeVisible();
+	await page.waitForTimeout(300);
+	await expect(add).toBeVisible();
+	// Escape closes the dialog itself, which also goes back to Departments.
+	await page.keyboard.press('Escape');
+	await expect(add).toBeHidden();
+	await expect(departments).toBeVisible();
+});
