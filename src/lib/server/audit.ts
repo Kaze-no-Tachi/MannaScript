@@ -142,11 +142,13 @@ const AUDIT_SORT: Record<string, SQL> = {
 
 export async function listAudit(
 	actor: Actor | null,
-	opts: { entity?: string; entityId?: string; before?: number; limit?: number; sort?: string | null; dir?: string | null; offset?: number } = {}
+	opts: { entity?: string; entityId?: string; userId?: string; before?: number; limit?: number; sort?: string | null; dir?: string | null; offset?: number } = {}
 ): Promise<AuditRow[]> {
 	const a = requireAny(actor);
 	const full = can(a, 'audit.view');
 	const where: SQL[] = [];
+	// What one user did: the whole log's view, so audit.view only.
+	if (opts.userId) requireAny(a, 'audit.view');
 	if (!full) {
 		const need = opts.entity ? RECORD_HISTORY[opts.entity] : undefined;
 		if (!opts.entity || !opts.entityId || !need) requireAny(a, 'audit.view');
@@ -156,6 +158,7 @@ export async function listAudit(
 	if (visible) where.push(visible);
 	if (opts.entity) where.push(eq(schema.auditLog.entity, opts.entity));
 	if (opts.entityId) where.push(eq(schema.auditLog.entityId, opts.entityId));
+	if (opts.userId) where.push(eq(schema.auditLog.userId, opts.userId));
 	if (opts.before) where.push(lt(schema.auditLog.id, opts.before));
 	// The table's sort (Settings › Audit log is paged, so it sorts here): whitelisted columns only.
 	const col = opts.sort && Object.hasOwn(AUDIT_SORT, opts.sort) ? AUDIT_SORT[opts.sort] : undefined;

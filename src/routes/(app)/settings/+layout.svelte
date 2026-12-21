@@ -4,7 +4,8 @@
 	import { visibleGroup } from '#lib/nav';
 	let { data, children } = $props();
 	let group = $derived(visibleGroup(data.me.perms, '/settings'));
-	let here = $derived(group?.links.find((l) => page.url.pathname === l.href || page.url.pathname.startsWith(l.href + '/')) ?? null);
+	// Only the page itself: a page under it (one user's page) has its own heading and way back.
+	let here = $derived(group?.links.find((l) => page.url.pathname === l.href) ?? null);
 </script>
 
 {#if here}

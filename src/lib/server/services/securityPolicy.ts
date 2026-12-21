@@ -4,9 +4,9 @@
  */
 import { eq } from 'drizzle-orm';
 import { db, schema } from '../db';
+import { TWO_FACTOR_POLICIES, type TwoFactorPolicy } from '#lib/twoFactorPolicy';
 
-export const TWO_FACTOR_POLICIES = ['per_account', 'giving_roles', 'everyone'] as const;
-export type TwoFactorPolicy = (typeof TWO_FACTOR_POLICIES)[number];
+export { TWO_FACTOR_POLICIES, twoFactorRequiredFor, type TwoFactorPolicy } from '#lib/twoFactorPolicy';
 
 let cache: { value: TwoFactorPolicy; at: number } | null = null;
 
@@ -21,9 +21,4 @@ export async function getTwoFactorPolicy(): Promise<TwoFactorPolicy> {
 
 export function clearTwoFactorPolicyCache() {
 	cache = null;
-}
-
-/** Whether two-factor is required for an account, from its own flag and the church-wide policy. */
-export function twoFactorRequiredFor(policy: TwoFactorPolicy, accountFlag: boolean, seesGiving: boolean) {
-	return accountFlag || policy === 'everyone' || (policy === 'giving_roles' && seesGiving);
 }

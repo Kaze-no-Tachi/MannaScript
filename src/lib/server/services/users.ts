@@ -111,6 +111,7 @@ export async function createUser(actor: Actor | null, input: z.infer<typeof user
 
 export const userUpdateSchema = z.object({
 	name: z.string().trim().min(1).max(120).optional(),
+	email: z.string().trim().email().max(200).optional(),
 	roleKeys: z.array(z.string()).optional(),
 	personId: z.string().uuid().nullable().optional(),
 	twoFactorRequired: z.boolean().optional()
@@ -134,10 +135,16 @@ export async function updateUser(actor: Actor | null, id: string, input: z.infer
 		const before = await snapshotUser(tx, id);
 		if (!before) error(404, 'User not found.');
 		await liveUser(tx, id);
+		const email = data.email?.toLowerCase();
+		if (email !== undefined && email !== before.email) {
+			const [taken] = await tx.select({ id: schema.user.id }).from(schema.user).where(sql`lower(${schema.user.email}) = ${email} and ${schema.user.id} <> ${id}`);
+			if (taken) error(409, 'A user with that email already exists.');
+		}
 		await tx
 			.update(schema.user)
 			.set({
 				...(data.name !== undefined ? { name: data.name } : {}),
+				...(email !== undefined ? { email } : {}),
 				...(data.personId !== undefined ? { personId: data.personId } : {}),
 				...(data.twoFactorRequired !== undefined ? { twoFactorRequired: data.twoFactorRequired } : {}),
 				updatedAt: new Date()
