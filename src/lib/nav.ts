@@ -175,6 +175,7 @@ export const NAV_TREE: NavEntry[] = [
 			{ href: '/settings/tags', label: 'Tags', icon: 'tag', any: ['people.view'], blurb: 'Every tag with its count; rename and merge' },
 			{ href: '/settings/fields', label: 'Custom fields', icon: 'list', any: ['admin.settings'], blurb: 'Extra fields on people' },
 			{ href: '/settings/import', label: 'Import', icon: 'upload', any: ['people.edit', 'giving.edit'], blurb: 'Bring in people and giving from a spreadsheet or Servant Keeper' },
+			{ href: '/settings/letters', label: 'Letters', icon: 'doc', any: ['letters.manage', 'admin.settings'], blurb: 'Letter templates for visitors, members and invitations, printed on the letterhead' },
 			{ href: '/settings/email', label: 'Email', icon: 'mail', any: ['admin.settings'], blurb: 'The emails MannaScript sends, and sent mail' },
 			{ href: '/settings/backups', label: 'Backups', icon: 'database', any: ['admin.settings'], blurb: 'Nightly backups and restore', count: 'backups', countText: 'off-site copy needs attention' },
 			{ href: '/settings/audit', label: 'Audit history', icon: 'scroll', any: ['audit.view'], blurb: 'Every change, sign-in and export' }

@@ -227,7 +227,7 @@ export async function openVisitLink(token: string, ip: string | null) {
 				case when p.address1 is not null then p.city else h.city end as city, case when p.address1 is not null then p.state else h.state end as state,
 				case when p.address1 is not null then p.postal_code else h.postal_code end as zip,
 				coalesce(p.mobile_phone, h.home_phone) as phone,
-				(select count(*)::int from visit v where v.deleted_at is null and (v.person_id = p.id or (v.person_id is null and v.household_id = p.household_id))) as visits
+				(select count(*)::int from visit v where v.deleted_at is null and v.source <> 'letter' and (v.person_id = p.id or (v.person_id is null and v.household_id = p.household_id))) as visits
 			from person p left join household h on h.id = p.household_id
 			where p.id in (${sql.join(ids.map((i) => sql`${i}::uuid`), sql`, `)}) and p.deleted_at is null and p.deceased_date is null`)
 		: { rows: [] };

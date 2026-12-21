@@ -3,6 +3,7 @@
 	import { page } from '$app/state';
 	import ReportView from '#lib/components/ReportView.svelte';
 	import RangePicker from '#lib/components/RangePicker.svelte';
+	import SendLetters from '#lib/components/SendLetters.svelte';
 	import { call } from '#lib/api';
 	import { SUBJECT_LABEL } from '#lib/reportFields';
 	import { RANGE_PRESETS } from '#lib/reports';
@@ -40,6 +41,7 @@
 		<p>{SUBJECT_LABEL[data.def.subject]}{data.def.description ? ` · ${data.def.description}` : ''}</p>
 	</div>
 	<div class="row">
+		{#if labels && data.report.rows.length}<SendLetters source="report" reportId={data.def.id} count={data.report.rows.length} />{/if}
 		{#if data.def.mine}
 			<a class="btn" href="/reports/custom/{data.def.id}/edit">Change</a>
 			<button class="btn" type="button" onclick={remove}>Delete</button>

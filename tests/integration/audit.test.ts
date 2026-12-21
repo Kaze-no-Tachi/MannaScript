@@ -34,7 +34,10 @@ const EXEMPT: Record<string, string> = {
 	'POST /api/v1/visit-sheets': 'prints sheets for a visit link just made; one pdf row naming everyone (visit-sheets.test.ts)',
 	'POST /api/v1/sunday-school/classes/[id]/assign': 'the follow-up row, plus one marking the teacher a visitation worker the first time (sunday-school.test.ts)',
 	'POST /api/v1/reports/custom/preview': 'runs a report definition for the builder; saves nothing (custom-reports.test.ts)',
-	'POST /api/v1/sunday-school/promotion': 'one row per class membership ended or started, plus one for the promotion (sunday-school.test.ts)'
+	'POST /api/v1/sunday-school/promotion': 'one row per class membership ended or started, plus one for the promotion (sunday-school.test.ts)',
+	'POST /api/v1/letters/preview': 'renders a letter to pictures; saves nothing',
+	'POST /api/v1/letters/draft': 'fills in a template for the Write a letter box; saves nothing',
+	'POST /api/v1/letters/email': 'needs email set up; one email row for the letter and one create row for the letter log (letters.test.ts)'
 };
 
 const covered = new Set<string>();
@@ -321,6 +324,19 @@ describe('audit log: one row per change', () => {
 		await step('/api/v1/people/[id]/pass-link', 'administrator', 'POST', `/api/v1/people/${usher.id}/pass-link`, undefined, { entity: 'pass_login', action: 'create' });
 		await step('/api/v1/settings/passes', 'administrator', 'PATCH', '/api/v1/settings/passes', { minutesBefore: 60, minutesAfter: 120 }, { entity: 'setting', action: 'update', entityId: 'passes', after: { minutesBefore: 60, minutesAfter: 120 } });
 		await (await as('administrator')).patch('/api/v1/settings/passes', { minutesBefore: 90, minutesAfter: 180 });
+	});
+
+	it('records letter templates, the letter settings and letters', async () => {
+		const t = await step('/api/v1/letters/templates', 'clerk', 'POST', '/api/v1/letters/templates', { name: fake('Audit letter'), body: 'Hello {first_name}.' }, { entity: 'letter_template', action: 'create', after: { body: 'Hello {first_name}.', version: 1 } });
+		await step('/api/v1/letters/templates/[id]', 'clerk', 'PATCH', `/api/v1/letters/templates/${t.id}`, { name: t.name, body: 'Hello again {first_name}.' }, { entity: 'letter_template', action: 'update', entityId: t.id, before: { version: 1 }, after: { body: 'Hello again {first_name}.', version: 2 } });
+		const png = new Blob([new Uint8Array(await sharp({ create: { width: 120, height: 40, channels: 3, background: '#ffffff' } }).png().toBuffer())], { type: 'image/png' });
+		await step('/api/v1/letters/templates/[id]/signature', 'clerk', 'POST', `/api/v1/letters/templates/${t.id}/signature`, undefined, { entity: 'letter_template', action: 'update', entityId: t.id, after: { version: 3 } }, { multipart: png, field: 'file', status: 200 });
+		await step('/api/v1/letters/templates/[id]/signature', 'clerk', 'DELETE', `/api/v1/letters/templates/${t.id}/signature`, undefined, { entity: 'letter_template', action: 'update', entityId: t.id, after: { signatureKey: null, version: 4 } });
+		await step('/api/v1/letters/settings', 'pastor', 'PUT', '/api/v1/letters/settings', { windowEnvelope: true }, { entity: 'setting', action: 'update', entityId: 'letters', after: { windowEnvelope: true } });
+		const person = (await (await as('clerk')).post('/api/v1/people', { firstName: 'Lettie', lastName: fake('Audit') })).body;
+		await (await as('clerk')).patch(`/api/v1/people/${person.id}`, { address1: '5 Audit Way', city: 'Sampletown', state: 'IN', postalCode: '47700' });
+		await step('/api/v1/letters/batches', 'clerk', 'POST', '/api/v1/letters/batches', { templateId: t.id, personIds: [person.id], per: 'person' }, { entity: 'letter_batch', action: 'create' });
+		await step('/api/v1/letters/templates/[id]', 'clerk', 'DELETE', `/api/v1/letters/templates/${t.id}`, undefined, { entity: 'letter_template', action: 'delete', entityId: t.id });
 	});
 
 	it('cannot be changed or removed through the API by any role', async () => {

@@ -233,7 +233,7 @@ const GIFTS: SubjectSql = {
 
 const VISITS: SubjectSql = {
 	from: sql`visit v left join person p on p.id = v.person_id left join household h on h.id = coalesce(v.household_id, p.household_id)`,
-	where: [sql`v.deleted_at is null`, sql`(p.id is null or p.deleted_at is null)`],
+	where: [sql`v.deleted_at is null`, sql`v.source <> 'letter'`, sql`(p.id is null or p.deleted_at is null)`],
 	order: sql`v.visit_date desc, v.created_at desc`,
 	fields: {
 		visitDate: { sql: sql`v.visit_date` },
@@ -702,6 +702,27 @@ export async function customReportLabels(actor: Actor | null, id: string, opts: 
 	}
 	await auditReport(a, result, 'labels');
 	return { labels, skipped, title: result.title };
+}
+
+/**
+ * The people a People or Households report lists, for Letters (Send a letter): everyone on a People
+ * report, and every living member of each household on a Households report.
+ */
+export async function customReportPeople(actor: Actor | null, id: string): Promise<{ personIds: string[]; title: string }> {
+	const a = requireAny(actor, ...BUILDER_ANY);
+	const r = await loadReport(a, id);
+	const def = toDef(r);
+	if (def.subject !== 'people' && def.subject !== 'households') error(400, 'Letters go to the people on a People or Households report.');
+	const { result, ids } = await build(a, r.id, def, {});
+	let personIds = [...new Set(ids.map((x) => x.person).filter((x): x is string => !!x))];
+	if (def.subject === 'households') {
+		const hs = [...new Set(ids.map((x) => x.household).filter((x): x is string => !!x))];
+		if (hs.length) {
+			const rows = await db.execute<{ id: string }>(sql`select id from person where deleted_at is null and deceased_date is null and household_id in (${sql.join(hs.map((h) => sql`${h}::uuid`), sql`, `)})`);
+			personIds = [...new Set([...personIds, ...rows.rows.map((x) => x.id)])];
+		}
+	}
+	return { personIds, title: result.title };
 }
 
 async function personLabels(ids: string[], skip: () => void): Promise<MailingLabel[]> {

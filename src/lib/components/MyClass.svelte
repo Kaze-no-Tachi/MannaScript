@@ -23,6 +23,7 @@
 	import { call } from '#lib/api';
 	import { fmtDate } from '#lib/format';
 	import Icon from './Icon.svelte';
+	import SendLetters from './SendLetters.svelte';
 
 	let {
 		classes,
@@ -212,7 +213,11 @@
 
 	{#if roll.missing.length}
 		<section class="missing" aria-labelledby="mc-missing">
-			<h2 class="h" id="mc-missing">Missing lately <span class="small muted">absent the last {roll.absentWeeks} Sundays the class reported</span></h2>
+			<div class="spread">
+				<h2 class="h" id="mc-missing">Missing lately <span class="small muted">absent the last {roll.absentWeeks} Sundays the class reported</span></h2>
+				<!-- Only for a signed-in user who may send letters; a pass never can. -->
+				{#if canAssign}<SendLetters small source="sunday_school" personIds={roll.missing.map((m) => m.personId)} />{/if}
+			</div>
 			<ul class="plain">
 				{#each roll.missing as m (m.personId)}
 					<li>

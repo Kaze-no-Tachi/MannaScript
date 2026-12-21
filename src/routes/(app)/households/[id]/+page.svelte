@@ -12,9 +12,12 @@
 	import TagEditor from '#lib/components/TagEditor.svelte';
 	import Section from '#lib/components/Section.svelte';
 	import AddToHousehold from '#lib/components/AddToHousehold.svelte';
+	import WriteLetter from '#lib/components/WriteLetter.svelte';
 	let { data } = $props();
 	let adding = $state(false);
 	let h = $derived(data.household);
+	/** A household letter starts from its head (for the facts under each template). */
+	let head = $derived(h.members.find((m) => m.householdRole === 'head') ?? h.members[0] ?? null);
 	/** Each group once, with this household's people in it: "Adult choir (sample): Caleb, Martha (leader)". */
 	let groupsOnce = $derived(
 		Object.values(
@@ -79,9 +82,10 @@
 			{#if data.giving?.giving?.envelopeNumber}<span class="chip info">Envelope {data.giving.giving.envelopeNumber}</span>{/if}
 		</div>
 	</div>
-	{#if data.canEdit}
+	{#if data.canEdit || (data.canLetter && head)}
 		<div class="acts">
-			<button class="btn" type="button" onclick={() => (photo = true)}>{h.photoKey ? 'Change photo' : 'Add photo'}</button>
+			{#if data.canLetter && head}<WriteLetter personId={head.id} householdId={h.id} name={h.name} source="household" />{/if}
+			{#if data.canEdit}<button class="btn" type="button" onclick={() => (photo = true)}>{h.photoKey ? 'Change photo' : 'Add photo'}</button>{/if}
 		</div>
 	{/if}
 </div>

@@ -2,7 +2,11 @@
 export const OUTCOMES = ['visited', 'not_home', 'left_card', 'gospel_presented', 'saved', 'invited', 'prayed_with', 'phone_call'] as const;
 export type Outcome = (typeof OUTCOMES)[number];
 
-export const OUTCOME_LABEL: Record<Outcome, string> = {
+/**
+ * 'letter' is the outcome of a letter from Letters (it counts as a contact). It is not in OUTCOMES, so no
+ * visit form offers it.
+ */
+export const OUTCOME_LABEL: Record<Outcome | 'letter', string> = {
 	visited: 'Visited',
 	not_home: 'Not home',
 	left_card: 'Left a card',
@@ -10,18 +14,20 @@ export const OUTCOME_LABEL: Record<Outcome, string> = {
 	saved: 'Saved',
 	invited: 'Invited to church',
 	prayed_with: 'Prayed with',
-	phone_call: 'Phone call'
+	phone_call: 'Phone call',
+	letter: 'Letter sent'
 };
 
 export const SOURCES = ['visitation_night', 'phone_call', 'church_service', 'bus_route', 'other'] as const;
 export type Source = (typeof SOURCES)[number];
 
-export const SOURCE_LABEL: Record<Source, string> = {
+export const SOURCE_LABEL: Record<Source | 'letter', string> = {
 	visitation_night: 'Visitation night',
 	phone_call: 'Phone call',
 	church_service: 'Church service',
 	bus_route: 'Bus route',
-	other: 'Other'
+	other: 'Other',
+	letter: 'Letter'
 };
 
 /** "Due today", "Due tomorrow", "2 days late", or "Due Dec 24", from a due date (YYYY-MM-DD) and today. */

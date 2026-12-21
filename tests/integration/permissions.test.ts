@@ -63,6 +63,8 @@ const admin: Permission[] = ['admin.users'];
 const settings: Permission[] = ['admin.settings'];
 /** Custom reports: anyone who can see people, giving or attendance. */
 const builder: Permission[] = ['people.view', 'giving.view', 'attendance.view'];
+const letters: Permission[] = ['letters.send'];
+const lettersManage: Permission[] = ['letters.manage', 'admin.settings'];
 
 const ROUTES: Entry[] = [
 	{ method: 'GET', route: '/api/v1/me', path: () => '/api/v1/me', any: 'signedIn' },
@@ -105,6 +107,27 @@ const ROUTES: Entry[] = [
 	{ method: 'GET', route: '/api/v1/me/digests', path: () => '/api/v1/me/digests', any: 'signedIn' },
 	{ method: 'PUT', route: '/api/v1/me/digests', path: () => '/api/v1/me/digests', any: 'signedIn', body: {} },
 	{ method: 'GET', route: '/api/v1/audit', path: () => '/api/v1/audit', any: ['audit.view'] },
+
+	// Letters: templates for letters.manage or admin.settings; making letters for letters.send (with people.view).
+	{ method: 'GET', route: '/api/v1/letters/templates', path: () => '/api/v1/letters/templates', any: [...letters, ...lettersManage] },
+	{ method: 'POST', route: '/api/v1/letters/templates', path: () => '/api/v1/letters/templates', any: lettersManage, body: { name: '' } },
+	{ method: 'GET', route: '/api/v1/letters/templates/[id]', path: () => `/api/v1/letters/templates/${NONE}`, any: [...letters, ...lettersManage] },
+	{ method: 'PATCH', route: '/api/v1/letters/templates/[id]', path: () => `/api/v1/letters/templates/${NONE}`, any: lettersManage, body: { name: '' } },
+	{ method: 'DELETE', route: '/api/v1/letters/templates/[id]', path: () => `/api/v1/letters/templates/${NONE}`, any: lettersManage },
+	{ method: 'GET', route: '/api/v1/letters/templates/[id]/history', path: () => `/api/v1/letters/templates/${NONE}/history`, any: lettersManage },
+	{ method: 'POST', route: '/api/v1/letters/templates/[id]/signature', path: () => `/api/v1/letters/templates/${NONE}/signature`, any: lettersManage, multipart: true },
+	{ method: 'DELETE', route: '/api/v1/letters/templates/[id]/signature', path: () => `/api/v1/letters/templates/${NONE}/signature`, any: lettersManage },
+	{ method: 'GET', route: '/api/v1/letters/settings', path: () => '/api/v1/letters/settings', any: lettersManage },
+	{ method: 'PUT', route: '/api/v1/letters/settings', path: () => '/api/v1/letters/settings', any: lettersManage, body: { windowEnvelope: 'x' } },
+	{ method: 'POST', route: '/api/v1/letters/preview', path: () => '/api/v1/letters/preview', any: letters, body: {} },
+	{ method: 'POST', route: '/api/v1/letters/draft', path: () => '/api/v1/letters/draft', any: letters, body: {} },
+	{ method: 'GET', route: '/api/v1/letters/choices/[personId]', path: () => `/api/v1/letters/choices/${NONE}`, any: letters },
+	{ method: 'POST', route: '/api/v1/letters/batches', path: () => '/api/v1/letters/batches', any: letters, body: {} },
+	{ method: 'GET', route: '/api/v1/letters/batches/[id]', path: () => `/api/v1/letters/batches/${NONE}`, any: letters },
+	{ method: 'GET', route: '/api/v1/letters/batches/[id]/pdf', path: () => `/api/v1/letters/batches/${NONE}/pdf`, any: letters },
+	{ method: 'GET', route: '/api/v1/letters/batches/[id]/labels', path: () => `/api/v1/letters/batches/${NONE}/labels`, any: letters },
+	{ method: 'POST', route: '/api/v1/letters/email', path: () => '/api/v1/letters/email', any: letters, body: {} },
+	{ method: 'GET', route: '/api/v1/letters/log/[id]/pdf', path: () => `/api/v1/letters/log/${NONE}/pdf`, any: letters },
 
 	{ method: 'GET', route: '/api/v1/people', path: () => '/api/v1/people', any: ['people.view', 'people.class', 'people.names'] },
 	{ method: 'GET', route: '/api/v1/search', path: () => '/api/v1/search?q=zz', any: ['people.view'] },
@@ -420,6 +443,7 @@ const PAGES: Page[] = [
 	{ route: '/settings/fields', path: () => '/settings/fields', any: settings },
 	{ route: '/settings/backups', path: () => '/settings/backups', any: settings },
 	{ route: '/settings/email', path: () => '/settings/email', any: settings },
+	{ route: '/settings/letters', path: () => '/settings/letters', any: lettersManage },
 	{ route: '/settings/email/sent', path: () => '/settings/email/sent', any: settings },
 	{ route: '/settings/audit', path: () => '/settings/audit', any: ['audit.view'] }
 ];

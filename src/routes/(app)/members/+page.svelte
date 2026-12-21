@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onDestroy } from 'svelte';
+	import { onDestroy, tick } from 'svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import { goto, invalidateAll } from '$app/navigation';
 	import { page } from '$app/state';
@@ -13,7 +13,18 @@
 	import SortTh from '#lib/components/SortTh.svelte';
 	import SortBar from '#lib/components/SortBar.svelte';
 	import { TableSort } from '#lib/tableSort.svelte';
+	import RowMenu from '#lib/components/RowMenu.svelte';
+	import WriteLetter from '#lib/components/WriteLetter.svelte';
+	import SendLetters from '#lib/components/SendLetters.svelte';
 	let selected = $state<string[]>([]);
+	/** Write a letter from a row's menu: one dialog for the page. */
+	let lettering = $state<{ id: string; name: string }>({ id: '', name: '' });
+	let writer: ReturnType<typeof WriteLetter> | undefined = $state();
+	async function writeTo(id: string, name: string) {
+		lettering = { id, name };
+		await tick();
+		writer?.start();
+	}
 
 	let { data } = $props();
 	/** A column whose value is the same on every row says nothing: Status is hidden then (the church roll is all members). */
@@ -104,9 +115,12 @@
 		<h1>{data.list ? data.list.name : 'Members'}</h1>
 		<p>{data.scope === 'class' ? 'The people in your Sunday school class.' : data.scope === 'names' ? 'Names and envelope numbers, for counting.' : 'The church roll. Visitors, prospects and attenders are on the Visitors page.'}</p>
 	</div>
-	{#if data.canEdit}
+	{#if data.canEdit || (data.canLetter && data.people.length)}
 		<div class="row">
-			<a class="btn primary" href="/members/new?joining=received_experience_baptism">Add member</a>
+			{#if data.canLetter && data.people.length}
+				<SendLetters source={data.list ? 'list' : 'members'} personIds={rows.map((x) => x.id as string).filter((id) => !selected.length || selected.includes(id))} label={selected.length ? `Send a letter (${selected.length})` : 'Send a letter'} />
+			{/if}
+			{#if data.canEdit}<a class="btn primary" href="/members/new?joining=received_experience_baptism">Add member</a>{/if}
 		</div>
 	{/if}
 </div>
@@ -185,6 +199,7 @@
 					<SortTh {sort} key="received" style="width: 22%">Received</SortTh>
 					{#if data.canSpiritual}<SortTh {sort} key="baptized" style="width: 12%">Baptized</SortTh>{/if}
 					<SortTh {sort} key="phone" style="width: 13%">Phone</SortTh>
+					{#if data.canLetter}<th scope="col" style="width: 4rem"><span class="sr-only">Actions</span></th>{/if}
 				</tr>
 			</thead>
 			<tbody>
@@ -209,6 +224,7 @@
 							</td>
 						{/if}
 						<td class="c-phone">{#if 'mobilePhone' in p && (p.mobilePhone ?? p.homePhone)}{p.mobilePhone ?? p.homePhone}{/if}</td>
+						{#if data.canLetter}<td class="c-act"><RowMenu label="More for {p.preferredName ?? p.firstName} {p.lastName}"><button role="menuitem" type="button" onclick={() => writeTo(p.id, `${p.preferredName ?? p.firstName} ${p.lastName}`)}>Write a letter</button></RowMenu></td>{/if}
 					</tr>
 				{:else}
 					<tr><td colspan="7" class="muted">Nobody matches. {#if data.canEdit}<a href="/members/new">Add someone</a>{#if !page.url.search}, or <a href="/settings/import?preset=servant-keeper-people">import from Servant Keeper</a>{/if}.{/if}</td></tr>
@@ -218,6 +234,8 @@
 	</div>
 	<p class="small muted">{data.people.length} {data.people.length === 1 ? 'person' : 'people'}. Giving never appears in this list.</p>
 {/if}
+
+{#if data.canLetter && lettering.id}<WriteLetter bind:this={writer} button={false} personId={lettering.id} name={lettering.name} source="members" />{/if}
 
 <Modal icon="list" tint="gy" bind:open={saveOpen} title="Save as a list">
 	<form onsubmit={saveList}>

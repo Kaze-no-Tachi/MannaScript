@@ -10,7 +10,7 @@ exports[`the menu per role > renders the right tree for administrator 1`] = `
   "Visitation > My visits, Follow-up, Night sheet, Send visit link, Visit reports, Bus ministry, Plan a visitation night",
   "Reports > Reports, Custom reports",
   "Messages > Email and text",
-  "Settings > My account, Church details, Users, Passes, Roles and permissions, Tags, Custom fields, Import, Email, Backups, Audit history",
+  "Settings > My account, Church details, Users, Passes, Roles and permissions, Tags, Custom fields, Import, Letters, Email, Backups, Audit history",
 ]
 `;
 
@@ -24,7 +24,7 @@ exports[`the menu per role > renders the right tree for clerk 1`] = `
   "Visitation > My visits, Follow-up, Night sheet, Send visit link, Visit reports, Bus ministry, Plan a visitation night",
   "Reports > Reports, Custom reports",
   "Messages > Email and text",
-  "Settings > My account, Tags, Import",
+  "Settings > My account, Tags, Import, Letters",
 ]
 `;
 
@@ -61,7 +61,7 @@ exports[`the menu per role > renders the right tree for pastor 1`] = `
   "Giving > Giving units, Offerings, Gifts outside offerings, Statements, Faith promise, Funds, Deposits, Missionaries",
   "Reports > Reports, Custom reports",
   "Messages > Email and text",
-  "Settings > My account, Tags, Import",
+  "Settings > My account, Tags, Import, Letters",
 ]
 `;
 

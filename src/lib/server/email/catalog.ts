@@ -4,7 +4,7 @@ import { accessChanged, invite, passwordLink } from './templates/account';
 import { SECURITY_EMAILS } from './templates/security';
 import { passLink, passNewPhone, visitLink } from './templates/links';
 import { followUpsDue, missingLately, visitAssigned } from './templates/ministry';
-import { backupFailed, backupOffsite, signInProblems, statement, testEmail, weeklySummary } from './templates/office';
+import { backupFailed, backupOffsite, letter, signInProblems, statement, testEmail, weeklySummary } from './templates/office';
 
 export const EMAILS: EmailDef[] = [
 	invite,
@@ -18,6 +18,7 @@ export const EMAILS: EmailDef[] = [
 	followUpsDue,
 	missingLately,
 	statement,
+	letter,
 	backupFailed,
 	backupOffsite,
 	signInProblems,

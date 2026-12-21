@@ -310,7 +310,7 @@ const visitationActivity: StandardReport = {
 		const rows = await db.execute<{ visit_date: string; outcomes: string[]; pid: string | null; uid: string | null; wname: string | null }>(sql`
 			select v.visit_date, v.outcomes, w->>'personId' as pid, w->>'userId' as uid, w->>'name' as wname
 			from visit v left join lateral jsonb_array_elements(case when jsonb_typeof(v.workers) = 'array' then v.workers else '[]'::jsonb end) w on true
-			where v.deleted_at is null and v.visit_date between ${sqlDate(r.from)} and ${sqlDate(r.to)}`);
+			where v.deleted_at is null and v.source <> 'letter' and v.visit_date between ${sqlDate(r.from)} and ${sqlDate(r.to)}`);
 		// A worker's account linked to their church record counts as that person.
 		const users = await db.execute<{ id: string; person_id: string | null; name: string }>(sql`select id, person_id, name from "user"`);
 		const userPerson = new Map(users.rows.map((u) => [u.id, u]));

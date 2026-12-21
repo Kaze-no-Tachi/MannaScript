@@ -15,6 +15,7 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 	// Each person's Sunday school class (children's especially), for those who see classes.
 	classes: Object.fromEntries(await classesFor(locals.actor, household.members.map((m: { id: string }) => m.id))) as Record<string, string>,
 	canEdit: can(locals.actor, 'people.edit'),
+	canLetter: can(locals.actor, 'letters.send') && can(locals.actor, 'people.view'),
 	giving: can(locals.actor, 'giving.view') ? await givingForHousehold(locals.actor, params.id) : null
 };
 };
