@@ -23,6 +23,8 @@ describe('sign-in', () => {
 		const mark = await maxAuditId();
 		const r = await anon().form('/sign-in', { email: userOf('clerk').email, password: 'nope-nope-nope' });
 		expect(r.status).toBe(400);
+		// The email stays filled in for another try.
+		expect(await r.text()).toMatch(new RegExp(`id="email"[^>]*value="${userOf('clerk').email}"`));
 		const rows = await auditSince(mark);
 		expect(rows.map((x) => x.action)).toEqual(['sign_in_failed']);
 		expect(rows[0].meta.reason).toBe('bad_password');

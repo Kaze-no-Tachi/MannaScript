@@ -49,7 +49,7 @@
 	<input type="hidden" name="next" value={data.next} />
 	<div class="field">
 		<label for="email">Email</label>
-		<input id="email" name="email" type="email" autocomplete="username" required value={form?.email ?? ''} />
+		<input id="email" name="email" type="email" autocomplete="username" required defaultValue={form?.email ?? ''} />
 	</div>
 	<div class="field">
 		<label for="password">Password</label>

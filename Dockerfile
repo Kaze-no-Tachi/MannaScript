@@ -50,6 +50,8 @@ RUN pnpm install --frozen-lockfile --prod
 FROM base AS test
 ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
 RUN npx -y playwright@1.66.1 install --with-deps chromium && rm -rf /var/lib/apt/lists/* /root/.npm
+# rsync keeps the runner's own copy of the source (/app) in step with the repository (/repo); procps stops a run.
+RUN apt-get update && apt-get install -y --no-install-recommends rsync procps && rm -rf /var/lib/apt/lists/*
 
 # ---------------------------------------------------------------------------
 # runtime

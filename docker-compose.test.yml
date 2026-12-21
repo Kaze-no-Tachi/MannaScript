@@ -1,5 +1,5 @@
 # Test environment: a throwaway Postgres 17 and a Linux runner with pg tools, Typst and Chromium.
-# Use scripts/test.sh rather than calling this directly.
+# Use scripts/test.sh rather than calling this directly. Both containers stay up between runs (scripts/test.sh stop).
 name: mannascript-test
 
 services:
@@ -22,15 +22,12 @@ services:
       context: .
       target: test
     working_dir: /app
+    init: true
     depends_on:
       db:
         condition: service_healthy
     environment:
       CI: "1"
-      # Set by scripts/test.sh --build (and in GitHub Actions): also run the full Vite build check.
-      BUILD_CHECK: "${BUILD_CHECK:-0}"
-      # Integration test workers, each with its own database and dev server.
-      INTEGRATION_WORKERS: "${INTEGRATION_WORKERS:-4}"
       NODE_ENV: test
       # Tests run the app as its limited role, exactly as in production.
       DATABASE_URL: postgres://ms_app:ms_app@db:5432/mannascript_test
@@ -43,10 +40,12 @@ services:
       BACKUP_DIR: /tmp/ms-backups
       JOBS_ENABLED: "false"
       npm_config_store_dir: /app/node_modules/.pnpm-store
+    # The repository is mounted at /repo; each run copies what changed into /app, the runner's own copy,
+    # because reading the source through a Windows or macOS bind mount is many times slower.
     volumes:
-      - .:/app
+      - .:/repo
       - test_node_modules:/app/node_modules
-    command: ["bash", "scripts/test-in-container.sh"]
+    command: ["sleep", "infinity"]
 
 volumes:
   test_node_modules:

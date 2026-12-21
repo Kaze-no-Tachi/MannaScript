@@ -182,10 +182,12 @@ Database changes are applied automatically on start. Take a backup first (**Back
 
 ### Tests
 
-Everything runs in Linux containers next to a throwaway Postgres 17; you need only Docker.
+Everything runs in Linux containers next to a throwaway Postgres 17; you need only Docker. The containers stay up between runs, so a second run starts in seconds; each run copies in only the files that changed.
 
 ```
 scripts/test.sh               # type check, unit, integration and end-to-end tests
 scripts/test.sh integration   # one group: unit | integration | e2e | check
+scripts/test.sh integration tests/integration/groups.test.ts   # one file
+scripts/test.sh stop          # stops the test containers
 scripts/smoke.sh              # builds the real stack on clean volumes, signs in, loads members, shuts down
 ```
