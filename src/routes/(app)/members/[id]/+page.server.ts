@@ -8,6 +8,7 @@ import { personSundaySchool } from '#lib/server/services/sundaySchool';
 import { tagsFor } from '#lib/server/services/tags';
 import { givingForPerson } from '#lib/server/services/givingPanel';
 import { personPasses } from '#lib/server/pass';
+import { lettersFor } from '#lib/server/services/letters';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, params }) => {
@@ -17,6 +18,8 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 		...profile,
 		pastoral: can(a, 'pastoral.view') ? await listPastoralNotes(a, params.id) : null,
 		visits: await listVisits(a, params.id),
+		// Letters sent to them (or to their household with them in it): the Letters line.
+		letters: can(a, 'people.view') ? await lettersFor(a, params.id) : null,
 		groups: (await personGroups(a, [params.id])).filter((g) => g.kind !== 'class'),
 		sundaySchool: await personSundaySchool(a, params.id),
 		tags: can(a, 'people.view') ? ((await tagsFor('person', [params.id])).get(params.id) ?? []) : null,
@@ -31,7 +34,8 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 			pastoralEdit: can(a, 'pastoral.edit'),
 			history: can(a, 'people.view'),
 			visit: can(a, 'visitation.log'),
-			cards: can(a, 'people.view')
+			cards: can(a, 'people.view'),
+			letters: can(a, 'letters.send') && can(a, 'people.view')
 		}
 	};
 };

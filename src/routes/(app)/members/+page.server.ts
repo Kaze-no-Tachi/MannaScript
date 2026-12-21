@@ -28,6 +28,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		list,
 		scope: peopleScope(a),
 		canEdit: can(a, 'people.edit'),
+		canLetter: can(a, 'letters.send') && can(a, 'people.view'),
 		canSpiritual: can(a, 'spiritual.view'),
 		tags: can(a, 'people.view') ? (await listTags(a)).map((t) => ({ id: t.id, name: t.name })) : [],
 		savedLists: can(a, 'people.view') ? (await listSavedLists(a)).map((l) => ({ id: l.id, name: l.name })) : [],

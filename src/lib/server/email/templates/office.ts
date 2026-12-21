@@ -24,6 +24,39 @@ export const statement = defineEmail<{ name: string; year: string; periodText: s
 	})
 });
 
+/** A letter from Letters, emailed: the letter as text, and the same letter attached as a PDF. */
+export const letter = defineEmail<{ name: string; greeting: string; paragraphs: string[][]; closing: string; signer: string; ps: string }>({
+	key: 'letter',
+	label: 'Letter',
+	group: 'pastor',
+	required: true,
+	defaultOn: true,
+	digest: false,
+	description: 'A letter written in MannaScript (Letters), sent by email when its template allows. The letter is attached as a PDF.',
+	subject: 'A letter from {church}',
+	intro: 'Here is a letter from {church}. It is also attached as a PDF to print or keep.',
+	vars: { name: 'who the letter is to' },
+	sample: {
+		name: 'Pat and Lee Example',
+		greeting: 'Dear Pat and Lee,',
+		paragraphs: [['Thank you for worshiping with us on Sunday. It was a joy to have you, and we hope you felt at home.'], ['We would love to see you again. Our services are:', 'Sunday school 9:45 am', 'Sunday morning 11:00 am']],
+		closing: 'In Christ,',
+		signer: 'Pastor John Sample',
+		ps: ''
+	},
+	values: (p) => ({ name: p.name }),
+	content: (p) => ({
+		greeting: p.greeting,
+		blocks: [
+			...p.paragraphs.flatMap((lines) => (lines.length > 1 ? [{ p: lines[0] }, { list: lines.slice(1) }] : [{ p: lines[0] ?? '' }])),
+			{ p: p.closing },
+			{ strong: p.signer },
+			...(p.ps ? [{ p: `P.S. ${p.ps}` }] : [])
+		],
+		why: 'You got this email because the church office sent you this letter.'
+	})
+});
+
 export const backupFailed = defineEmail<{ name: string; error: string; when: string }>({
 	key: 'backup_failed',
 	label: 'Backup failed',

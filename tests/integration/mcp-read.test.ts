@@ -14,13 +14,14 @@ import { builtinPermissions } from '../../src/lib/permissions';
 const PASTORAL = 'Pastoral secret about a family matter, never for tools';
 const HOUSE_NOTE = 'Gate code 4242, never for tools';
 const tokens = {} as Record<RoleKey, string>;
-const f = {} as { person: string; household: string; outside: string; group: string; unit: string };
+const f = {} as { person: string; household: string; outside: string; group: string; unit: string; template: string };
 
-const READ = ['search_people', 'get_person', 'get_household', 'list_visitors', 'my_visits', 'birthdays_and_anniversaries', 'church_roll', 'list_groups', 'get_group', 'list_classes', 'sunday_school_report', 'giving_summary', 'fund_totals', 'offerings_status', 'recent_changes', 'attendance_report', 'list_reports', 'run_report'];
+const READ = ['search_people', 'get_person', 'get_household', 'list_visitors', 'my_visits', 'birthdays_and_anniversaries', 'church_roll', 'list_groups', 'get_group', 'list_classes', 'sunday_school_report', 'giving_summary', 'fund_totals', 'offerings_status', 'recent_changes', 'attendance_report', 'list_reports', 'run_report', 'list_letter_templates', 'prepare_letters'];
 
 beforeAll(async () => {
 	await setMcp(true);
-	const h = await makeHousehold('Toolwell', { homePhone: '(812) 555-0191', notes: HOUSE_NOTE });
+	const h = await makeHousehold('Toolwell', { homePhone: '(812) 555-0191', notes: HOUSE_NOTE, address1: '1 Tool Lane', city: 'Toolton', state: 'IN', postalCode: '47001' });
+	f.template = (await q<{ id: string }>(`select id from letter_template where kind = 'first_visit'`))[0].id;
 	f.household = h.id;
 	f.person = (await makePerson({ householdId: h.id, householdRole: 'head', firstName: 'Tobias', lastName: 'Toolwell', nonMemberStatus: 'visitor', firstVisitDate: '2026-11-01', birthDate: '1975-12-03', mobilePhone: '812-555-0192' })).id;
 	f.outside = (await makePerson({ firstName: 'Olive', lastName: 'Toolwell' })).id;
@@ -61,7 +62,8 @@ const args = (tool: string): Record<string, unknown> =>
 		offerings_status: {},
 		recent_changes: {},
 		attendance_report: { year: 2026 },
-		run_report: { id: 'roll' }
+		run_report: { id: 'roll' },
+		prepare_letters: { templateId: f.template, personIds: [f.person] }
 	})[tool] ?? {};
 
 const REQUIRES: Record<string, string[]> = {
@@ -83,7 +85,9 @@ const REQUIRES: Record<string, string[]> = {
 	attendance_report: ['attendance.view'],
 	list_reports: ['people.view', 'giving.view', 'attendance.view', 'ss.view'],
 	// Listed for any report reader; the roll itself needs people.view (every such built-in role has it).
-	run_report: ['people.view', 'giving.view', 'attendance.view', 'ss.view']
+	run_report: ['people.view', 'giving.view', 'attendance.view', 'ss.view'],
+	list_letter_templates: ['letters.send'],
+	prepare_letters: ['letters.send']
 };
 const may = (role: RoleKey, tool: string) => REQUIRES[tool].some((p) => (builtinPermissions(role) as string[]).includes(p));
 

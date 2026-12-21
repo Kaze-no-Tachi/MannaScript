@@ -85,6 +85,8 @@ Read (`mannascript:read`):
 | `recent_changes` | The dashboard's recent changes | people.view |
 | `attendance_report` | Head counts for each service for a year: latest, 4-week and year averages, high and low, the same week last year, recent weeks, months, special meetings. Sunday school from the class reports | attendance.view |
 | `list_reports` | The standard reports this user may open, by section (Church book, Outreach, Attendance, Giving, People), and their own and shared custom reports | people.view, giving.view, attendance.view or ss.view |
+| `list_letter_templates` | The letter templates (Letters), with the merge fields each uses and whether it asks for an event | letters.send |
+| `prepare_letters` | Gets letters ready from a template for some people or a saved list (one per household by default, with a note, P.S. and event details) and returns a link to the PDF and to matching labels, for you to open in MannaScript while signed in. Opening the PDF logs the letters on each person's page, as Print does in the app. People with no address are listed and left out. Never sends email | letters.send |
 | `run_report` | One report by id, with an optional date range: its rows (at most 1,000), groups and totals. Columns the user can't see are left out exactly as on the Reports pages (giving without giving.view, salvation and baptism without spiritual.view), and the answer says how many. Running a report with giving in it is audited. No creating or sharing reports through MCP | each report's own rule |
 
 Write (`mannascript:write`; the client asks you first):

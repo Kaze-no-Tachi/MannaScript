@@ -1,5 +1,6 @@
 import { can, requireAny } from '#lib/server/actor';
 import { listVisitors, staleDays, visitationWorkers } from '#lib/server/services/visits';
+import { missedYou } from '#lib/server/services/letters';
 import type { PageServerLoad } from './$types';
 
 /** Visits and follow-up: the follow-up lists from the Visitors page and the dashboard, in one place. */
@@ -10,6 +11,9 @@ export const load: PageServerLoad = async ({ locals }) => {
 	return {
 		days,
 		canVisit: can(a, 'visitation.log'),
+		canLetter: can(a, 'letters.send'),
+		// Members missing from the class roll for 4 weeks, when the roll is being taken (Letters: We missed you).
+		missed: await missedYou(a),
 		pickers: can(a, 'visitation.log') ? await visitationWorkers(a) : { workers: [], teams: [] },
 		mine,
 		overdue: await listVisitors(a, { filter: 'overdue' }),

@@ -5,7 +5,7 @@
  * Each visit also sets the person's current follow-up (assignee, next step, due date).
  */
 import { error } from '@sveltejs/kit';
-import { and, desc, eq, inArray, isNull, or, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull, ne, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { db, schema, type Q } from '../db';
 import { audit } from '../audit';
@@ -203,7 +203,8 @@ export async function listVisits(actor: Actor | null, personId: string) {
 	const rows = await db
 		.select()
 		.from(schema.visit)
-		.where(and(isNull(schema.visit.deletedAt), p?.householdId ? or(eq(schema.visit.personId, personId), eq(schema.visit.householdId, p.householdId)) : eq(schema.visit.personId, personId)))
+		// Letters count as contacts but are not visits: they show under Letters on the person's page.
+		.where(and(isNull(schema.visit.deletedAt), ne(schema.visit.source, 'letter'), p?.householdId ? or(eq(schema.visit.personId, personId), eq(schema.visit.householdId, p.householdId)) : eq(schema.visit.personId, personId)))
 		.orderBy(desc(schema.visit.visitDate), desc(schema.visit.createdAt));
 	const names = await assigneeNames(
 		db,
@@ -252,7 +253,8 @@ export async function visitationWorkers(actor: Actor | null) {
 // The Visitors page and follow-up lists
 // ---------------------------------------------------------------------------
 
-export const VISITOR_FILTERS = ['mine', 'not_contacted', 'overdue', 'saved', 'stale'] as const;
+/** no_letter: a first visit on file and no letter yet (Letters), so the office can batch Monday's letters. */
+export const VISITOR_FILTERS = ['mine', 'not_contacted', 'overdue', 'saved', 'stale', 'no_letter'] as const;
 export type VisitorFilter = (typeof VISITOR_FILTERS)[number];
 
 export const visitorsQuerySchema = z.object({
@@ -342,6 +344,10 @@ export async function listVisitors(actor: Actor | null, input: unknown = {}): Pr
 	if (f.filter === 'mine') where.push(await mineSql(a));
 	if (f.filter === 'not_contacted') where.push(sql`not exists (select 1 from visit v where v.deleted_at is null and ${visitsOf})`);
 	if (f.filter === 'overdue') where.push(sql`p.follow_up_due < current_date`);
+	if (f.filter === 'no_letter') {
+		where.push(sql`p.first_visit_date is not null`);
+		where.push(sql`not exists (select 1 from letter_log l where l.person_id = p.id or (l.household_id is not null and l.household_id = p.household_id and p.id = any(l.person_ids)))`);
+	}
 	if (f.filter === 'saved') {
 		where.push(sql`exists (select 1 from spiritual_record s where s.person_id = p.id and s.deleted_at is null and s.type = 'salvation') and ${baptismStatusSql()} = 'none'`);
 	}
@@ -357,7 +363,7 @@ export async function listVisitors(actor: Actor | null, input: unknown = {}): Pr
 			coalesce(p.mobile_phone, h.home_phone) as phone, p.photo_key, p.follow_up_person_id, p.follow_up_team_id,
 			coalesce(coalesce(ap.preferred_name, ap.first_name) || ' ' || ap.last_name, ag.name) as assigned_name, p.follow_up_step, p.follow_up_due,
 			${statusSql()} as status,
-			(select count(*)::int from visit v where v.deleted_at is null and ${visitsOf}) as times,
+			(select count(*)::int from visit v where v.deleted_at is null and v.source <> 'letter' and ${visitsOf}) as times,
 			lv.visit_date as last_date, lv.outcomes as last_outcomes,
 			(exists (select 1 from spiritual_record s where s.person_id = p.id and s.deleted_at is null and s.type = 'salvation') and ${baptismStatusSql()} = 'none') as saved_not_baptized
 		from person p

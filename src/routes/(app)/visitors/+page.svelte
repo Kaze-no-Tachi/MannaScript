@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { untrack, onDestroy } from 'svelte';
+	import { untrack, onDestroy, tick } from 'svelte';
 	import { goto, invalidateAll } from '$app/navigation';
 	import { page } from '$app/state';
 	import Avatar from '#lib/components/Avatar.svelte';
@@ -8,8 +8,18 @@
 	import RecordEvent from '#lib/components/RecordEvent.svelte';
 	import TagBar from '#lib/components/TagBar.svelte';
 	import PrintVisitSheets from '#lib/components/PrintVisitSheets.svelte';
+	import WriteLetter from '#lib/components/WriteLetter.svelte';
+	import SendLetters from '#lib/components/SendLetters.svelte';
 	let selected = $state<string[]>([]);
 	let recording = $state<{ id: string; name: string } | null>(null);
+	/** Write a letter from a row's menu: one dialog for the page. */
+	let lettering = $state<{ id: string; name: string }>({ id: '', name: '' });
+	let writer: ReturnType<typeof WriteLetter> | undefined = $state();
+	async function writeTo(id: string, name: string) {
+		lettering = { id, name };
+		await tick();
+		writer?.start();
+	}
 	import { fmtDate, householdShort } from '#lib/format';
 	import { call } from '#lib/api';
 	import { OUTCOME_LABEL, SOURCES, SOURCE_LABEL, dueText } from '#lib/visitation';
@@ -59,6 +69,7 @@
 			['overdue', 'Overdue'],
 			['stale', `No contact in ${data.staleDays} days`],
 			['saved', 'Saved, not yet baptized'],
+			...(data.canLetter ? [['no_letter', 'First visit, no letter yet']] : []),
 			...(data.canVisit ? [['mine', 'Assigned to me']] : [])
 		] as [string, string][]
 	);
@@ -104,6 +115,7 @@
 <div class="spread page-head">
 	<div><h1>Visitors</h1><p>Visitors, prospects and attenders. Those who need follow-up come first, then the newest first visit.</p></div>
 	<div class="row">
+		{#if data.people.length}<SendLetters source="visitors" personIds={rows.map((x) => x.id).filter((id) => !selected.length || selected.includes(id))} label={selected.length ? `Send a letter (${selected.length})` : 'Send a letter'} />{/if}
 		{#if data.people.length}<PrintVisitSheets people={rows.map((x) => x.id).filter((id) => !selected.length || selected.includes(id))} label={selected.length ? `Print visit sheets (${selected.length})` : 'Print visit sheets'} />{/if}
 		{#if data.canVisit}<a class="btn" href="/visitors/sheet">Visitation sheet</a><a class="btn" href="/visits/new?back=/visitors">Record a visit</a>{/if}
 		{#if data.canEdit}<a class="btn primary" href="/members/new?joining=visitor">Add a visitor</a>{/if}
@@ -176,10 +188,11 @@
 					<td class="c-act">
 						<div class="actions">
 							{#if data.canVisit}<a class="btn small" href="/visits/new?person={p.id}&back=/visitors">Record a visit</a>{/if}
-							{#if data.canVisit || data.canRecord || data.canEdit}
+							{#if data.canVisit || data.canRecord || data.canEdit || data.canLetter}
 								<RowMenu label="More for {p.preferredName ?? p.firstName} {p.lastName}">
 									{#if data.canVisit}<button role="menuitem" type="button" onclick={() => { error = ''; assigning = { id: p.id, name: `${p.preferredName ?? p.firstName} ${p.lastName}`, assignee: p.assignee, assigneeName: p.assignedToName, nextStep: p.nextStep, nextStepDue: p.nextStepDue }; }}>Assign</button>{/if}
 									{#if data.canRecord}<button role="menuitem" type="button" onclick={() => (recording = { id: p.id, name: `${p.preferredName ?? p.firstName} ${p.lastName}` })}>Record an event</button>{/if}
+									{#if data.canLetter}<button role="menuitem" type="button" onclick={() => writeTo(p.id, `${p.preferredName ?? p.firstName} ${p.lastName}`)}>Write a letter</button>{/if}
 									{#if data.canEdit}<a role="menuitem" href="/members/{p.id}/join">Receive as member</a>{/if}
 								</RowMenu>
 							{/if}
@@ -193,6 +206,8 @@
 	</table>
 </div>
 <p class="small muted">{data.people.length} {data.people.length === 1 ? 'person' : 'people'}.</p>
+
+{#if data.canLetter && lettering.id}<WriteLetter bind:this={writer} button={false} personId={lettering.id} name={lettering.name} source="visitors" onsent={() => invalidateAll()} />{/if}
 
 {#if recording}<RecordEvent bind:open={() => recording !== null, (v) => { if (!v) recording = null; }} personId={recording.id} personName={recording.name} preselect="spiritual" onsaved={() => invalidateAll()} />{/if}
 

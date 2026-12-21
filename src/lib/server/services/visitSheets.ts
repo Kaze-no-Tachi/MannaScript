@@ -113,10 +113,10 @@ export async function stopData(actor: Actor | null, personIds: string[]): Promis
 			.map((r) => ({ name: `${r.preferredName ?? r.firstName} ${r.lastName}`, age: age(r.birthDate, on) }));
 		const visits = await db.execute<{ visit_date: string; workers: { name?: string }[]; outcomes: string[]; assurance: boolean | null; note: string | null }>(sql`
 			select visit_date, workers, outcomes, assurance, note from visit
-			where deleted_at is null and (person_id = ${id} or (person_id is null and household_id = ${p.householdId}))
+			where deleted_at is null and source <> 'letter' and (person_id = ${id} or (person_id is null and household_id = ${p.householdId}))
 			order by visit_date desc, created_at desc limit 1`);
 		const lv = visits.rows[0];
-		const [{ n: visitCount }] = (await db.execute<{ n: number }>(sql`select count(*)::int as n from visit where deleted_at is null and (person_id = ${id} or (person_id is null and household_id = ${p.householdId}))`)).rows;
+		const [{ n: visitCount }] = (await db.execute<{ n: number }>(sql`select count(*)::int as n from visit where deleted_at is null and source <> 'letter' and (person_id = ${id} or (person_id is null and household_id = ${p.householdId}))`)).rows;
 		const isVisitor = !!p.nonMemberStatus && p.nonMemberStatus !== 'member';
 		const reason = shutInTagged.has(id) ? 'Shut-in' : isVisitor ? (visitCount === 0 ? 'First-time visitor' : 'Follow-up') : 'Absent member';
 		let spiritual: string | null = null;

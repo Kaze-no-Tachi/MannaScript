@@ -455,7 +455,8 @@ export const spiritualRecord = pgTable(
 );
 
 export const VISIT_OUTCOMES = ['visited', 'not_home', 'left_card', 'gospel_presented', 'saved', 'invited', 'prayed_with', 'phone_call'] as const;
-export const VISIT_SOURCES = ['visitation_night', 'phone_call', 'church_service', 'bus_route', 'other'] as const;
+/** 'letter' is written only by Letters (a letter counts as a contact); the visit form never offers it. */
+export const VISIT_SOURCES = ['visitation_night', 'phone_call', 'church_service', 'bus_route', 'other', 'letter'] as const;
 
 /**
  * A visitation contact with a person (or a whole household). Readable by anyone who can see the
@@ -1291,4 +1292,124 @@ export const assignmentNotice = pgTable(
 		sentAt: ts()
 	},
 	(t) => [index().on(t.workerPersonId).where(sql`${t.sentAt} is null`)]
+);
+
+// ---------------------------------------------------------------------------
+// Letters (letters.md): templates with their history, letters made, and the log
+// ---------------------------------------------------------------------------
+
+/**
+ * A letter template: plain text with **bold** and fixed {merge_fields}, a closing and a signature. The
+ * starting templates carry a kind (first_visit, missed_you, invited, plain); the church's own have none.
+ * Plain letter can't be deleted. Every change adds a row to letter_template_version. Soft-deleted.
+ */
+export const letterTemplate = pgTable(
+	'letter_template',
+	{
+		id: uuid().primaryKey().defaultRandom(),
+		kind: text(),
+		name: text().notNull(),
+		body: text().notNull().default(''),
+		closing: text().notNull().default('In Christ,'),
+		signatureName: text().notNull().default(''),
+		signatureTitle: text().notNull().default(''),
+		/** A PNG of a signature (photos/letters/<key>.png), shown only on letters. */
+		signatureKey: text(),
+		allowEmail: boolean().notNull().default(false),
+		version: integer().notNull().default(1),
+		createdAt: created(),
+		updatedAt: updated(),
+		deletedAt: ts()
+	},
+	(t) => [uniqueIndex('letter_template_kind').on(t.kind).where(sql`${t.kind} is not null`)]
+);
+
+/** Each version of a template as it was, so a letter in the log knows which wording was sent. */
+export const letterTemplateVersion = pgTable(
+	'letter_template_version',
+	{
+		templateId: uuid()
+			.notNull()
+			.references(() => letterTemplate.id),
+		version: integer().notNull(),
+		name: text().notNull(),
+		body: text().notNull(),
+		closing: text().notNull(),
+		signatureName: text().notNull(),
+		signatureTitle: text().notNull(),
+		signatureKey: text(),
+		allowEmail: boolean().notNull(),
+		createdAt: created(),
+		createdBy: text(),
+		createdByName: text()
+	},
+	(t) => [primaryKey({ columns: [t.templateId, t.version] })]
+);
+
+/**
+ * Letters asked for at once: a template version, the people, one letter per household or per person, a
+ * note, a P.S. and the event fields. A one-off whose wording was changed carries that text in body. The
+ * letters are logged when the PDF is first made (doneAt), or when one is emailed. The PDF is never stored.
+ */
+export const letterBatch = pgTable(
+	'letter_batch',
+	{
+		id: uuid().primaryKey().defaultRandom(),
+		templateId: uuid()
+			.notNull()
+			.references(() => letterTemplate.id),
+		templateVersion: integer().notNull(),
+		/** household | person */
+		per: text().notNull().default('household'),
+		personIds: uuid().array().notNull(),
+		note: text(),
+		ps: text(),
+		/** { name, date, time, place } for templates with event fields. */
+		event: jsonb().notNull().default({}),
+		body: text(),
+		/** Where it was made: person, household, visitors, members, list, report, follow_up, sunday_school, mcp */
+		source: text().notNull().default('person'),
+		createdBy: text().notNull(),
+		createdByName: text(),
+		createdAt: created(),
+		doneAt: ts()
+	},
+	(t) => [check('letter_batch_per', sql`${t.per} in ('household','person')`)]
+);
+
+/** One row per letter made: who it went to, how, by whom, and the final text of an edited one-off. */
+export const letterLog = pgTable(
+	'letter_log',
+	{
+		id: uuid().primaryKey().defaultRandom(),
+		batchId: uuid()
+			.notNull()
+			.references(() => letterBatch.id),
+		templateId: uuid()
+			.notNull()
+			.references(() => letterTemplate.id),
+		templateVersion: integer().notNull(),
+		/** A letter to one person, or to a household (then householdId is set and personIds are the people it greeted). */
+		personId: uuid().references(() => person.id),
+		householdId: uuid().references(() => household.id),
+		personIds: uuid().array().notNull(),
+		/** printed | emailed */
+		method: text().notNull(),
+		note: text(),
+		ps: text(),
+		event: jsonb().notNull().default({}),
+		finalText: text(),
+		/** The contact this letter counts as for follow-up (a visit row with source letter). */
+		visitId: uuid().references(() => visit.id),
+		createdBy: text().notNull(),
+		createdByName: text(),
+		createdAt: created()
+	},
+	(t) => [
+		index().on(t.personId),
+		index().on(t.householdId),
+		index().on(t.batchId),
+		check('letter_log_method', sql`${t.method} in ('printed','emailed')`),
+		check('letter_log_target', sql`${t.personId} is not null or ${t.householdId} is not null`)
+	]
 );

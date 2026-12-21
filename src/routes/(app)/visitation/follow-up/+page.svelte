@@ -9,6 +9,9 @@
 	import SortTh from '#lib/components/SortTh.svelte';
 	import SortBar from '#lib/components/SortBar.svelte';
 	import { TableSort } from '#lib/tableSort.svelte';
+	import { tick } from 'svelte';
+	import WriteLetter from '#lib/components/WriteLetter.svelte';
+	import SendLetters from '#lib/components/SendLetters.svelte';
 	let { data } = $props();
 	type Row = (typeof data.overdue)[number];
 	const name = (p: Row) => `${p.preferredName ?? p.firstName} ${p.lastName}`;
@@ -30,6 +33,15 @@
 	let assigning = $state<string | null>(null);
 	let assignTo = $state('');
 	let error = $state('');
+	/** Write a letter from a row: one dialog for the page. */
+	let lettering = $state<{ id: string; name: string }>({ id: '', name: '' });
+	let writer: ReturnType<typeof WriteLetter> | undefined = $state();
+	async function writeTo(id: string, who: string) {
+		lettering = { id, name: who };
+		await tick();
+		writer?.start();
+	}
+	const ids = (rows: { id: string }[]) => rows.map((p) => p.id);
 	async function assign(id: string, assignee: string) {
 		error = '';
 		try {
@@ -57,7 +69,7 @@
 	{#if rows.length}
 		<div class="table-wrap">
 			<table class="t t-stack">
-				<thead><tr><SortTh {sort} key="name">Name</SortTh><SortTh {sort} key="step">Next step</SortTh><SortTh {sort} key="due">Due</SortTh><SortTh {sort} key="assigned">Assigned to</SortTh><SortTh {sort} key="contact">Last contact</SortTh>{#if data.canVisit}<th scope="col"><span class="sr-only">Actions</span></th>{/if}</tr></thead>
+				<thead><tr><SortTh {sort} key="name">Name</SortTh><SortTh {sort} key="step">Next step</SortTh><SortTh {sort} key="due">Due</SortTh><SortTh {sort} key="assigned">Assigned to</SortTh><SortTh {sort} key="contact">Last contact</SortTh>{#if data.canVisit || data.canLetter}<th scope="col"><span class="sr-only">Actions</span></th>{/if}</tr></thead>
 				<tbody>
 					{#each sort.rows(rows) as p (p.id)}
 						<tr>
@@ -73,7 +85,7 @@
 								{:else if data.canVisit}<button class="linkbtn quiet" type="button" onclick={() => { assignTo = ''; assigning = p.id; }}>Assign</button>{/if}
 							</td>
 							<td class="c-hide">{p.lastContactDate ? fmtDate(p.lastContactDate) : 'Not contacted'}</td>
-							{#if data.canVisit}<td class="c-act"><a class="btn small" href="/visits/new?person={p.id}&back=/visitation/follow-up">Record a visit</a></td>{/if}
+							{#if data.canVisit || data.canLetter}<td class="c-act"><div class="acts">{#if data.canVisit}<a class="btn small" href="/visits/new?person={p.id}&back=/visitation/follow-up">Record a visit</a>{/if}{#if data.canLetter}<button class="linkbtn small" type="button" onclick={() => writeTo(p.id, name(p))}>Write a letter<span class="sr-only"> to {name(p)}</span></button>{/if}</div></td>{/if}
 						</tr>
 					{/each}
 				</tbody>
@@ -88,11 +100,34 @@
 	</Section>
 {/if}
 <Section title="Overdue" subtitle="Next steps past their due date" icon="clock" tint="gd">
+	{#snippet actions()}{#if data.canLetter && data.overdue.length}<SendLetters small source="follow_up" personIds={ids(data.overdue)} />{/if}{/snippet}
 	{@render list(data.overdue, 'Nothing is overdue.')}
 </Section>
-<Section title="Not contacted in {data.days} days" subtitle="Visitors and prospects with no visit or call lately" icon="walk" tint="nv">
+<Section title="Not contacted in {data.days} days" subtitle="Visitors and prospects with no visit, call or letter lately" icon="walk" tint="nv">
+	{#snippet actions()}{#if data.canLetter && data.stale.length}<SendLetters small source="follow_up" personIds={ids(data.stale)} />{/if}{/snippet}
 	{@render list(data.stale, 'Everyone has been contacted.')}
 </Section>
 <Section title="Saved but not yet baptized" icon="water" tint="gd">
+	{#snippet actions()}{#if data.canLetter && data.saved.length}<SendLetters small source="follow_up" personIds={ids(data.saved)} />{/if}{/snippet}
 	{@render list(data.saved, 'No one is waiting for baptism.')}
 </Section>
+{#if data.canLetter && data.missed.hasData}
+	<Section title="Missed you" subtitle="Members not on a class roll in 4 weeks, with no letter since" icon="mail" tint="nv" id="missed-you">
+		{#snippet actions()}{#if data.missed.people.length}<SendLetters small source="follow_up" personIds={ids(data.missed.people)} label="Send We missed you" />{/if}{/snippet}
+		{#if data.missed.people.length}
+			<ul class="missed">
+				{#each data.missed.people as m (m.id)}
+					{@const who = `${m.preferredName ?? m.firstName} ${m.lastName}`}
+					<li><a href="/members/{m.id}">{who}</a> <span class="small muted">last on a roll {fmtDate(m.lastAttended)}</span> <button class="linkbtn small" type="button" onclick={() => writeTo(m.id, who)}>Write a letter<span class="sr-only"> to {who}</span></button></li>
+				{/each}
+			</ul>
+		{:else}<p class="muted">Everyone on a class roll has been there lately.</p>{/if}
+	</Section>
+{/if}
+
+{#if data.canLetter && lettering.id}<WriteLetter bind:this={writer} button={false} personId={lettering.id} name={lettering.name} source="follow_up" onsent={() => invalidateAll()} />{/if}
+
+<style>
+	.acts { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
+	.missed { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .5rem; }
+</style>

@@ -27,13 +27,22 @@ function longDate(d: string | Date) {
 }
 
 /** pngPage: render that one page as a PNG instead of the PDF (for documentation screenshots and previews). */
-export type RenderOpts = { pngPage?: number; inline?: Record<string, string | Buffer> };
+export type RenderOpts = { pngPage?: number; inline?: Record<string, string | Buffer>; ppi?: number };
 
 /**
  * Renders a template. Pass creationTimestamp (Unix seconds) for documents that must reprint byte for
  * byte, such as issued statements: otherwise Typst stamps the PDF with the current date.
  */
 export async function renderTypst(template: string, data: unknown, files: Record<string, string> = {}, creationTimestamp?: number, opts: RenderOpts = {}): Promise<Buffer> {
+	return (await compileTypst(template, data, files, creationTimestamp, opts, false))[0];
+}
+
+/** Every page as a PNG (letter previews: the page count shows when a letter runs long). */
+export async function renderTypstPages(template: string, data: unknown, files: Record<string, string> = {}, opts: RenderOpts = {}): Promise<Buffer[]> {
+	return compileTypst(template, data, files, undefined, opts, true);
+}
+
+async function compileTypst(template: string, data: unknown, files: Record<string, string>, creationTimestamp: number | undefined, opts: RenderOpts, allPages: boolean): Promise<Buffer[]> {
 	const dir = await mkdtemp(path.join(tmpdir(), 'ms-pdf-'));
 	try {
 		for (const f of await readdir(config.templatesDir)) await copyFile(path.join(config.templatesDir, f), path.join(dir, f));
@@ -55,9 +64,9 @@ export async function renderTypst(template: string, data: unknown, files: Record
 			await copyFile(logo.bw, path.join(dir, brand.logoBw));
 		}
 		await writeFile(path.join(dir, 'brand.json'), JSON.stringify(brand));
-		const out = path.join(dir, opts.pngPage ? 'out.png' : 'out.pdf');
+		const out = path.join(dir, allPages ? 'out-{p}.png' : opts.pngPage ? 'out.png' : 'out.pdf');
 		await new Promise<void>((resolve, reject) => {
-			const p = spawn(config.typstBin, ['compile', '--root', dir, '--font-path', config.fontsDir, '--ignore-system-fonts', ...(creationTimestamp !== undefined ? ['--creation-timestamp', String(Math.floor(creationTimestamp))] : []), ...(opts.pngPage ? ['--pages', String(opts.pngPage), '--ppi', '110'] : []), path.join(dir, template), out], { stdio: ['ignore', 'ignore', 'pipe'] });
+			const p = spawn(config.typstBin, ['compile', '--root', dir, '--font-path', config.fontsDir, '--ignore-system-fonts', ...(creationTimestamp !== undefined ? ['--creation-timestamp', String(Math.floor(creationTimestamp))] : []), ...(opts.pngPage ? ['--pages', String(opts.pngPage)] : []), ...(opts.pngPage || allPages ? ['--ppi', String(opts.ppi ?? 110)] : []), path.join(dir, template), out], { stdio: ['ignore', 'ignore', 'pipe'] });
 			let stderr = '';
 			p.stderr.on('data', (b) => (stderr += b));
 			const timer = setTimeout(() => p.kill('SIGKILL'), 120_000);
@@ -71,7 +80,9 @@ export async function renderTypst(template: string, data: unknown, files: Record
 				else reject(new Error(`typst failed (${code}): ${stderr.slice(0, 2000)}`));
 			});
 		});
-		return await readFile(out);
+		if (!allPages) return [await readFile(out)];
+		const pages = (await readdir(dir)).filter((f) => /^out-\d+\.png$/.test(f)).sort((x, y) => Number(x.slice(4, -4)) - Number(y.slice(4, -4)));
+		return Promise.all(pages.map((f) => readFile(path.join(dir, f))));
 	} finally {
 		await rm(dir, { recursive: true, force: true });
 	}

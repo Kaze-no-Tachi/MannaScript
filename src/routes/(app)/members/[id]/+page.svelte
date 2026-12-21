@@ -18,6 +18,7 @@
 	import HouseholdPicker, { type HouseholdChoice } from '#lib/components/HouseholdPicker.svelte';
 	import TagEditor from '#lib/components/TagEditor.svelte';
 	import SundaySchoolLine from '#lib/components/SundaySchoolLine.svelte';
+	import WriteLetter from '#lib/components/WriteLetter.svelte';
 
 	let { data } = $props();
 	let p = $derived(data.person);
@@ -185,6 +186,7 @@
 		{#if letterEvent}<a class="btn" href="/api/v1/pdf/letter-of-transfer/{letterEvent.id}" target="_blank" rel="noopener">Letter of transfer</a>{/if}
 		{#if data.givingUnit && !data.giving}<a class="btn" href="/giving/{data.givingUnit.id}">Giving unit{data.givingUnit.envelopeNumber ? ` #${data.givingUnit.envelopeNumber}` : ''}</a>{/if}
 		{#if data.can.edit && ['attender', 'visitor', 'prospect'].includes(data.status)}<a class="btn" href="/members/{p.id}/join">Receive as member</a>{/if}
+		{#if data.can.letters}<WriteLetter personId={p.id} {name} onsent={() => invalidateAll()} />{/if}
 		{#if canRecord}<button class="btn primary" type="button" onclick={() => recordEvent()}>Record an event</button>{/if}
 	</div>
 </div>
@@ -344,6 +346,20 @@
 			{/each}
 		</Section>
 
+		{#if data.letters}
+			<Section title="Letters" subtitle={data.letters.length ? `${data.letters.length} sent, newest first` : undefined} icon="mail" tint="nv" id="letters" open={data.letters.length > 0}>
+				{#snippet actions()}{#if data.can.letters}<WriteLetter small personId={p.id} {name} label="Write" onsent={() => invalidateAll()} />{/if}{/snippet}
+				{#each data.letters as l (l.id)}
+					<div class="letter" data-testid="letter-row">
+						<div><strong>{l.template}</strong> <span class="chip neutral">{l.method === 'emailed' ? 'Emailed' : 'Printed'}</span>{#if l.household}{' '}<span class="chip neutral">To the household</span>{/if}{#if l.edited}{' '}<span class="chip neutral">Wording changed</span>{/if}</div>
+						<div class="small muted">{fmtDateTime(l.at)}{l.by ? ` by ${l.by}` : ''}{#if data.can.letters}{' · '}<a href="/api/v1/letters/log/{l.id}/pdf" target="_blank" rel="noopener">Print again</a>{/if}</div>
+					</div>
+				{:else}
+					<p class="muted">No letters yet.</p>
+				{/each}
+			</Section>
+		{/if}
+
 		{#if data.passes && (data.passes.eligible || data.passes.devices.length)}
 			{@const jobs = [...(data.passes.jobs.usher ? ['Usher'] : []), ...data.passes.jobs.classes.map((c) => `Teaches ${c.name}`)]}
 			<Section title="Pass" subtitle={jobs.length ? jobs.join(', ') : 'No usher or teaching job'} icon="key" tint="gy" open={data.passes.devices.length > 0}>
@@ -460,6 +476,8 @@
 	.big { font-size: 1.0625rem; font-weight: 700; }
 	.visit { border-top: 1px solid var(--ln); padding: .75rem 0; }
 	.visit:first-of-type { border-top: 0; padding-top: 0; }
+	.letter { border-top: 1px solid var(--ln); padding: .625rem 0; }
+	.letter:first-of-type { border-top: 0; padding-top: 0; }
 	.note { background: var(--sf2); border-radius: .875rem; padding: .75rem .875rem; }
 	.passqr { width: 240px; height: 240px; background: #fff; padding: 8px; border-radius: .5rem; margin: .75rem 0; }
 	.passqr :global(svg) { width: 100%; height: 100%; }
