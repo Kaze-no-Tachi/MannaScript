@@ -17,6 +17,18 @@ describe('cross-site form check', () => {
 		expect(crossSiteForm('POST', 'application/json', null, at('/api/v1/people'))).toBe(false);
 		expect(crossSiteForm('GET', FORM, null, at('/sign-in'))).toBe(false);
 	});
+	it('takes Origin: null on visit-link and pass pages (no-referrer) unless the browser says the post came from elsewhere', () => {
+		for (const p of ['/pass', '/pass/in/abc', '/pass/class/x', '/v/tok123']) {
+			expect(crossSiteForm('POST', FORM, 'null', at(p), 'same-origin'), p).toBe(false);
+			expect(crossSiteForm('POST', FORM, 'null', at(p), null), `${p} (older phone)`).toBe(false);
+			expect(crossSiteForm('POST', FORM, 'null', at(p), 'cross-site'), `${p} cross-site`).toBe(true);
+			expect(crossSiteForm('POST', FORM, 'https://evil.example', at(p), null), `${p} other origin`).toBe(true);
+		}
+		// Anywhere else, null is refused even from the same origin: those pages send their real Origin.
+		expect(crossSiteForm('POST', FORM, 'null', at('/sign-in'), 'same-origin')).toBe(true);
+		expect(crossSiteForm('POST', FORM, 'null', at('/passwords'), 'same-origin')).toBe(true);
+		expect(crossSiteForm('POST', FORM, 'null', at('/visits'), 'same-origin')).toBe(true);
+	});
 	it('exempts exactly the OAuth token and revoke endpoints and /mcp, never what starts with them', () => {
 		for (const p of ['/oauth/token', '/oauth/revoke', '/mcp']) expect(crossSiteForm('POST', FORM, null, at(p)), p).toBe(false);
 		for (const p of ['/oauth/token/x', '/oauth/tokens', '/oauth/revoke/', '/mcp/x', '/mcpx', '/oauth/authorize', '/oauth/register']) expect(crossSiteForm('POST', FORM, null, at(p)), p).toBe(true);
