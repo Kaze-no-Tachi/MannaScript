@@ -28,8 +28,15 @@
   doc
 }
 
-// The church's logo, or MannaScript's book mark when none is set. bw: the 1-bit copy for cheap printing.
+// True when the church's only logo is light (it would vanish on white paper) and no logo for white paper
+// was uploaded: the church name in the primary color stands in for it. Pieces that already print the name
+// beside the logo (letterhead, directory cover, visit sheet) then leave the logo out.
+#let name-instead = _brand.at("nameInstead", default: false)
+
+// The church's logo for white paper, or MannaScript's book mark when none is set. bw: the 1-bit copy for
+// cheap printing.
 #let mark(size: 28pt, bw: false) = {
+  if name-instead { return box(text(size: size * 0.45, fill: ink)[#church-short]) }
   let f = if bw and _brand.logoBw != none { _brand.logoBw } else { _brand.logo }
   if f != none { box(image(f, height: size)) } else { box(image("mark.svg", height: size)) }
 }
@@ -41,8 +48,9 @@
 }
 
 #let letterhead(church, bw: false) = {
-  grid(columns: (auto, 1fr), column-gutter: 12pt, align: (horizon, horizon),
-    mark(size: 40pt, bw: bw),
+  let cells = if name-instead { () } else { (mark(size: 40pt, bw: bw),) }
+  grid(columns: if name-instead { (1fr,) } else { (auto, 1fr) }, column-gutter: 12pt, align: (horizon, horizon),
+    ..cells,
     {
       text(size: 18pt, fill: ink)[#church.name]
       let tag = church.at("tagline", default: "")

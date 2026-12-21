@@ -20,6 +20,7 @@ afterAll(async () => {
 	const admin = await as('administrator');
 	await admin.patch('/api/v1/settings/church', { shortName: '', tagline: '', primaryColor: '', accentColor: '', serviceTimes: [] });
 	await admin.del('/api/v1/settings/branding/logo');
+	await admin.del('/api/v1/settings/branding/logo?for=paper');
 });
 
 describe('branding', () => {
@@ -118,6 +119,36 @@ describe('branding', () => {
 		const png = await directoryPdf(systemActor(['people.view']), { pngPage: 1 });
 		await mkdir('docs/screenshots/branding', { recursive: true });
 		await writeFile('docs/screenshots/branding/directory-cover.png', png);
+	});
+
+	it('prints the logo for white paper, never a light logo, and the church name in its place', async () => {
+		const admin = await as('administrator');
+		const { printLogo } = await import('../../src/lib/server/services/branding');
+		const { loadBrand } = await import('../../src/lib/server/email/brand');
+		const church = async () => (await admin.get('/api/v1/settings/church')).body;
+		await admin.del('/api/v1/settings/branding/logo?for=paper');
+		// Only a light logo (white on see-through): nothing prints in its place but the church name.
+		const light = await upload(admin, readFileSync('fixtures/branding/light.svg'), 'light.svg', 'image/svg+xml');
+		expect(light.status).toBe(200);
+		expect(await printLogo(await church())).toEqual({ key: null, nameInstead: true });
+		expect((await loadBrand()).logo).toBeNull();
+		const directory = await admin.fetch('/api/v1/pdf/directory');
+		expect(directory.status).toBe(200);
+		// A logo for white paper wins for print and email; the light one stays for dark backgrounds.
+		const paper = await admin.upload('/api/v1/settings/branding/logo?for=paper', 'file', new Blob([new Uint8Array(readFileSync('fixtures/branding/plain.svg'))], { type: 'image/svg+xml' }), 'paper.svg');
+		expect(paper.status).toBe(200);
+		expect(paper.body.logoKey).toBe(light.body.logoKey);
+		expect(await printLogo(await church())).toEqual({ key: paper.body.paperLogoKey, nameInstead: false });
+		expect((await loadBrand()).logo).not.toBeNull();
+		// The settings form can't set either logo.
+		await admin.patch('/api/v1/settings/church', { paperLogoKey: '00000000-0000-0000-0000-000000000000' });
+		expect((await church()).paperLogoKey).toBe(paper.body.paperLogoKey);
+		// Without one, a dark logo prints as it is.
+		await admin.del('/api/v1/settings/branding/logo?for=paper');
+		const dark = await upload(admin, await pngLogo(), 'logo.png', 'image/png');
+		expect(await printLogo(await church())).toEqual({ key: dark.body.logoKey, nameInstead: false });
+		// Only administrators can change the logo for white paper.
+		expect((await (await as('clerk')).del('/api/v1/settings/branding/logo?for=paper')).status).toBe(403);
 	});
 
 	it('reprints an issued statement byte for byte after the branding changes', async () => {

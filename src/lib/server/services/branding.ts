@@ -1,5 +1,8 @@
 /**
- * The church's logo for printed pieces and the sign-in page. Files live beside member photos. A new
+ * The church's logos. Two can be uploaded: one for dark backgrounds (logoKey: the navy sidebar, the sign-in
+ * page) and one for white paper (paperLogoKey: letters, statements, the directory, visit sheets, email).
+ * printLogo() picks what goes on white: the white-paper logo, else the other logo unless it is mostly light
+ * (it would vanish), else the church name in the primary color. Files live beside member photos. A new
  * logo gets a new key and old files are kept, so a statement issued with an earlier logo reprints as
  * issued. Raster logos are trimmed and kept at most 1200px on the long side, with a 1-bit black copy
  * for cheap printing; SVG is kept as uploaded only when it passes the safety check (svgCheck.ts).
@@ -12,6 +15,7 @@ import sharp from 'sharp';
 import { config } from '../config';
 import { requireAny, requireSignedIn, type Actor } from '../actor';
 import { svgProblem } from '../svgCheck';
+import { isMostlyLight } from '../logoLight';
 import { getChurch, updateChurch } from './settings';
 
 const MAX_BYTES = 2 * 1024 * 1024;
@@ -34,7 +38,10 @@ export async function logoFiles(key: string | null | undefined) {
 	return { print, bw: path.join(dir(), `${key}_bw.png`), web: path.join(dir(), `${key}_web.png`) };
 }
 
-export async function uploadLogo(actor: Actor | null, file: File | null) {
+export type LogoFor = 'dark' | 'paper';
+const settingFor = (which: LogoFor) => (which === 'paper' ? 'paperLogoKey' : 'logoKey');
+
+export async function uploadLogo(actor: Actor | null, file: File | null, which: LogoFor = 'dark') {
 	const a = requireAny(actor, 'admin.settings');
 	if (!file || typeof file.arrayBuffer !== 'function' || !file.size) error(400, 'Choose a logo to upload.');
 	if (file.size > MAX_BYTES) error(413, 'That logo is too large (2 MB limit).');
@@ -64,13 +71,35 @@ export async function uploadLogo(actor: Actor | null, file: File | null) {
 	else await writeFile(path.join(dir(), `${key}.png`), color);
 	await writeFile(path.join(dir(), `${key}_bw.png`), bw);
 	await writeFile(path.join(dir(), `${key}_web.png`), web);
-	return updateChurch(a, { logoKey: key }, { allowLogo: true });
+	return updateChurch(a, { [settingFor(which)]: key }, { allowLogo: true });
 }
 
-/** Takes the logo off printed pieces (files stay, for reprints of earlier statements). */
-export async function removeLogo(actor: Actor | null) {
+/** Takes a logo off (files stay, for reprints of earlier statements). */
+export async function removeLogo(actor: Actor | null, which: LogoFor = 'dark') {
 	const a = requireAny(actor, 'admin.settings');
-	return updateChurch(a, { logoKey: null }, { allowLogo: true });
+	return updateChurch(a, { [settingFor(which)]: null }, { allowLogo: true });
+}
+
+const lightCache = new Map<string, boolean>();
+/** isMostlyLight for a stored logo, remembered per key (a key's files never change). */
+export async function logoIsLight(key: string | null | undefined): Promise<boolean> {
+	const f = await logoFiles(key);
+	if (!f || !key) return false;
+	if (!lightCache.has(key)) lightCache.set(key, await isMostlyLight(await readFile(f.web)));
+	return lightCache.get(key)!;
+}
+
+/**
+ * What prints on white paper for these church details: the white-paper logo, or the other logo when it
+ * is not mostly light, or (nameInstead) the church name in the primary color when the only logo is light.
+ * No logo at all: key null and nameInstead false (pieces show MannaScript's book mark).
+ */
+export async function printLogo(church: { logoKey?: string | null; paperLogoKey?: string | null } | null | undefined) {
+	if (church?.paperLogoKey && (await logoFiles(church.paperLogoKey))) return { key: church.paperLogoKey, nameInstead: false };
+	if (church?.logoKey && (await logoFiles(church.logoKey))) {
+		return (await logoIsLight(church.logoKey)) ? { key: null, nameInstead: true } : { key: church.logoKey, nameInstead: false };
+	}
+	return { key: null, nameInstead: false };
 }
 
 /** Signed-in users only. */
@@ -82,9 +111,12 @@ export async function readLogo(actor: Actor | null, key: string, style: LogoStyl
 	return { body: await readFile(p), type: p.endsWith('.svg') ? 'image/svg+xml' : 'image/png' };
 }
 
-/** The current logo as a small data URL, for the sign-in page (which has no session to fetch it with). */
+/**
+ * The logo as a small data URL, for the sign-in and pass pages (no session to fetch it with). They are
+ * light pages, so this is the logo for white paper, as printed (none when the only logo is light).
+ */
 export async function logoDataUrl() {
-	const f = await logoFiles((await getChurch()).logoKey);
+	const f = await logoFiles((await printLogo(await getChurch())).key);
 	if (!f) return null;
 	const small = await sharp(await readFile(f.web)).resize(160, 160, { fit: 'inside', withoutEnlargement: true }).png().toBuffer();
 	return `data:image/png;base64,${small.toString('base64')}`;

@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
+import sharp from 'sharp';
+import { isMostlyLight } from '../../src/lib/server/logoLight';
 import { svgProblem } from '../../src/lib/server/svgCheck';
 import { contrast, tooLightOnWhite } from '../../src/lib/color';
 
@@ -35,5 +37,20 @@ describe('color contrast warning', () => {
 		expect(tooLightOnWhite('#F2C94C')).toBe(true);
 		expect(tooLightOnWhite('#777777')).toBe(true);
 		expect(tooLightOnWhite('#595959')).toBe(false);
+	});
+});
+
+describe('a logo that would vanish on white paper', () => {
+	const svg = (body: string) => sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200">${body}</svg>`)).png().toBuffer();
+	it('is light when its solid parts are white or nearly white on a see-through background', async () => {
+		expect(await isMostlyLight(await sharp(readFileSync('fixtures/branding/light.svg')).png().toBuffer())).toBe(true);
+		expect(await isMostlyLight(await svg('<circle cx="100" cy="100" r="80" fill="#ffffff"/><circle cx="100" cy="100" r="15" fill="#C9A227"/>'))).toBe(true);
+	});
+	it('is not light when it is dark, mostly colored, or carries its own background', async () => {
+		expect(await isMostlyLight(await sharp(readFileSync('fixtures/branding/plain.svg')).png().toBuffer())).toBe(false);
+		expect(await isMostlyLight(await svg('<circle cx="100" cy="100" r="80" fill="#14304D"/>'))).toBe(false);
+		expect(await isMostlyLight(await svg('<circle cx="100" cy="100" r="80" fill="#ffffff"/><rect x="20" y="20" width="160" height="100" fill="#7A1F1F"/>'))).toBe(false);
+		// White on a solid navy square, no transparency: it shows on paper as a navy square.
+		expect(await isMostlyLight(await svg('<rect width="200" height="200" fill="#14304D"/><circle cx="100" cy="100" r="80" fill="#ffffff"/>'))).toBe(false);
 	});
 });

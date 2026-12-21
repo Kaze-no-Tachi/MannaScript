@@ -12,7 +12,8 @@ let logo: { key: string | null; url: string | null } | null = null;
 
 export const load: LayoutServerLoad = async (event) => {
 	const church = await getChurch();
-	if (!logo || logo.key !== church.logoKey) logo = { key: church.logoKey, url: church.logoKey ? await logoDataUrl() : null };
+	const key = `${church.logoKey}|${church.paperLogoKey}`;
+	if (!logo || logo.key !== key) logo = { key, url: await logoDataUrl() };
 	const pass = await loadPass(event);
 	return {
 		church: { name: church.shortName || church.name, logo: logo.url },

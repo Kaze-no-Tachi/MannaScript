@@ -3,8 +3,10 @@
 #show: setup
 
 #align(center + horizon)[
-  #mark(size: 96pt)
-  #v(16pt)
+  #if not name-instead [
+    #mark(size: 96pt)
+    #v(16pt)
+  ]
   #text(size: 30pt, fill: ink)[#data.church.name]
   #let tag = data.church.at("tagline", default: "")
   #if tag != none and tag != "" [

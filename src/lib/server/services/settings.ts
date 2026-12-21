@@ -30,6 +30,8 @@ export const churchSettingsSchema = z.object({
 	accentColor: z.union([z.literal(''), z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Use a color like #B07A1F.')]).default(''),
 	/** Set by the logo upload, never typed. */
 	logoKey: z.string().regex(/^[0-9a-f-]{36}$/).nullable().default(null),
+	/** The logo for white paper (printed pieces and email), set by its own upload. logoKey is for dark backgrounds. */
+	paperLogoKey: z.string().regex(/^[0-9a-f-]{36}$/).nullable().default(null),
 	/** Planned features in the menu, marked Soon (see src/lib/nav.ts). Off hides them and /soon/* is a 404. */
 	showSoon: z.boolean().default(true),
 	/** MCP (Settings › Church details › Integrations): off by default. Off, /mcp and its sign-in answer 404. */
@@ -81,9 +83,10 @@ export async function twoFactorRisk(actor: Actor | null) {
 export async function updateChurch(actor: Actor | null, input: Partial<ChurchSettings>, opts: { allowLogo?: boolean } = {}) {
 	const a = requireAny(actor, 'admin.settings');
 	const before = await getChurch();
-	// The logo is set only by the upload, never by a settings form.
-	const { logoKey: _ignored, ...rest } = input as Partial<ChurchSettings>;
+	// The logos are set only by their uploads, never by a settings form.
+	const { logoKey: _ignored, paperLogoKey: _ignoredPaper, ...rest } = input as Partial<ChurchSettings>;
 	void _ignored;
+	void _ignoredPaper;
 	const after = churchSettingsSchema.parse({ ...before, ...(opts.allowLogo ? input : rest) });
 	const fields = (Object.keys(after) as (keyof ChurchSettings)[]).filter((k) => JSON.stringify(before[k]) !== JSON.stringify(after[k]));
 	await db.transaction(async (tx) => {

@@ -11,8 +11,10 @@
 #let label(t) = text(size: 12pt, fill: muted)[#t]
 
 #let stop-half(s) = {
-  grid(columns: (auto, 1fr), column-gutter: 8pt, align: horizon,
-    mark(size: 22pt, bw: true), text(size: 12pt, fill: muted)[#church-short])
+  if name-instead { text(size: 12pt, fill: muted)[#church-short] } else {
+    grid(columns: (auto, 1fr), column-gutter: 8pt, align: horizon,
+      mark(size: 22pt, bw: true), text(size: 12pt, fill: muted)[#church-short])
+  }
   v(6pt)
   text(size: 22pt, fill: black)[#s.name]
   if s.household.len() > 1 {

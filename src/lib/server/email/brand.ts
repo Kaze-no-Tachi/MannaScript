@@ -2,7 +2,7 @@
 import { readFile } from 'node:fs/promises';
 import sharp from 'sharp';
 import { getChurch } from '../services/settings';
-import { logoFiles } from '../services/branding';
+import { logoFiles, printLogo } from '../services/branding';
 import { DEFAULT_BRAND_ACCENT, DEFAULT_BRAND_PRIMARY, type Brand } from './layout';
 
 export interface LoadedBrand {
@@ -15,7 +15,8 @@ export interface LoadedBrand {
 export async function loadBrand(): Promise<LoadedBrand> {
 	const c = await getChurch();
 	let logo: Buffer | null = null;
-	const files = await logoFiles(c.logoKey);
+	// The email card is white, so it takes the logo for white paper (none when the only logo is light).
+	const files = await logoFiles((await printLogo(c)).key);
 	if (files) {
 		try {
 			logo = await sharp(await readFile(files.web)).resize(112, 112, { fit: 'inside', withoutEnlargement: true }).png().toBuffer();

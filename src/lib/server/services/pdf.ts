@@ -13,7 +13,7 @@ import { audit } from '../audit';
 import { can, requireAny, type Actor } from '../actor';
 import { config } from '../config';
 import { getChurch } from './settings';
-import { logoFiles } from './branding';
+import { logoFiles, printLogo } from './branding';
 import { clerkReport, directory } from './reports';
 import { depositData, getBatch } from './batches';
 import { unitMailing } from './giving';
@@ -54,9 +54,13 @@ async function compileTypst(template: string, data: unknown, files: Record<strin
 		for (const [name, body] of Object.entries(opts.inline ?? {})) await writeFile(path.join(dir, path.basename(name)), body);
 		// The church's logo, from the church details the document carries (a statement run keeps the
 		// details as issued, so a reprint finds the same logo). common.typ reads brand.json.
-		const d = data as { church?: { logoKey?: string | null }; settings?: { church?: { logoKey?: string | null } } } | null;
-		const logo = await logoFiles(d?.church?.logoKey ?? d?.settings?.church?.logoKey);
-		const brand: { logo: string | null; logoBw: string | null } = { logo: null, logoBw: null };
+		// Everything here prints on white, so it takes the white-paper logo (see printLogo).
+		type Logos = { logoKey?: string | null; paperLogoKey?: string | null };
+		const d = data as { church?: Logos; settings?: { church?: Logos } } | null;
+		const has = (c?: Logos) => !!(c?.logoKey || c?.paperLogoKey);
+		const pick = await printLogo(has(d?.church) ? d?.church : d?.settings?.church);
+		const logo = await logoFiles(pick.key);
+		const brand: { logo: string | null; logoBw: string | null; nameInstead: boolean } = { logo: null, logoBw: null, nameInstead: pick.nameInstead };
 		if (logo) {
 			brand.logo = 'brand-logo' + path.extname(logo.print);
 			brand.logoBw = 'brand-logo-bw.png';

@@ -25,8 +25,18 @@ test('the Branding section: colors with a live sample, a logo preview, and the s
 	await expect(sec.getByText(/light for text on white paper/)).toBeVisible();
 	await sec.getByLabel('Primary color hex').fill('#7A1F1F');
 	await expect(sec.getByText(/light for text on white paper/)).toHaveCount(0);
-	await sec.getByLabel('Upload a logo').setInputFiles(path.resolve('fixtures/branding/plain.svg'));
+	// A white logo for the menu bar: it would vanish on paper, so the church name stands in and a hint says so.
+	await sec.getByLabel('Logo for dark backgrounds').setInputFiles(path.resolve('fixtures/branding/light.svg'));
 	await expect(sec.getByText('Logo saved.')).toBeVisible();
+	await expect(sec.getByTestId('light-logo-hint')).toHaveText("This logo is light and won't show on white paper. Upload a dark version.");
+	await expect(sec.getByTestId('logo-light')).toContainText('Example Baptist');
+	await expect(sec.getByTestId('logo-dark').locator('img')).toBeVisible();
+	await sec.getByLabel('Logo for white paper').setInputFiles(path.resolve('fixtures/branding/plain.svg'));
+	await expect(sec.getByTestId('light-logo-hint')).toHaveCount(0);
+	await expect(sec.getByTestId('logo-light').locator('img')).toBeVisible();
+	// Typed but not saved yet: a logo upload keeps it.
+	await expect(sec.getByLabel('Short name')).toHaveValue('Example Baptist');
+	await expect(sec.getByLabel('Tagline')).toHaveValue('Preaching Christ crucified');
 	await sec.getByRole('button', { name: 'Save branding' }).click();
 	await expect(sec.getByText('Saved.')).toBeVisible();
 	await page.waitForLoadState('networkidle');
@@ -47,5 +57,6 @@ test('the Branding section: colors with a live sample, a logo preview, and the s
 	await ctx.close();
 	// Put things back for the other browser tests.
 	await page.request.delete('/api/v1/settings/branding/logo');
+	await page.request.delete('/api/v1/settings/branding/logo?for=paper');
 	await page.request.patch('/api/v1/settings/church', { data: { shortName: '', tagline: '', primaryColor: '', serviceTimes: [] } });
 });

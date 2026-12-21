@@ -67,6 +67,7 @@
 	const hexOk = (h: string) => /^#[0-9a-fA-F]{6}$/.test(h);
 	const lightWarn = $derived(usePrimary && tooLightOnWhite(primary));
 	let logoInput: HTMLInputElement | undefined = $state();
+	let paperInput: HTMLInputElement | undefined = $state();
 	function saveBranding(e: SubmitEvent) {
 		e.preventDefault();
 		run('branding', () =>
@@ -79,17 +80,27 @@
 			})
 		);
 	}
-	function uploadLogo() {
-		const f = logoInput?.files?.[0];
+	/** A logo change reloads the page data; this keeps branding typed but not saved yet. */
+	async function keepingTyped(fn: () => Promise<void>) {
+		const kept = { shortName, tagline, times, primary, accent, usePrimary, useAccent };
+		await fn();
+		({ shortName, tagline, times, primary, accent, usePrimary, useAccent } = kept);
+	}
+	/** forPaper: the logo for white paper; otherwise the logo for dark backgrounds. */
+	function uploadLogo(forPaper: boolean) {
+		const input = forPaper ? paperInput : logoInput;
+		const f = input?.files?.[0];
 		if (!f) return;
 		const fd = new FormData();
 		fd.append('file', f);
-		run('logo', async () => {
-			await call('POST', '/api/v1/settings/branding/logo', fd);
-			if (logoInput) logoInput.value = '';
-		}, 'Logo saved.');
+		keepingTyped(() =>
+			run('logo', async () => {
+				await call('POST', `/api/v1/settings/branding/logo${forPaper ? '?for=paper' : ''}`, fd);
+				if (input) input.value = '';
+			}, 'Logo saved.')
+		);
 	}
-	const removeLogo = () => run('logo', () => call('DELETE', '/api/v1/settings/branding/logo'), 'Logo removed.');
+	const removeLogo = (forPaper: boolean) => keepingTyped(() => run('logo', () => call('DELETE', `/api/v1/settings/branding/logo${forPaper ? '?for=paper' : ''}`), 'Logo removed.'));
 	const em = $derived(data.email!);
 </script>
 
@@ -172,16 +183,29 @@
 				</div>
 				<div>
 					<div class="lbl" style="margin-bottom: .4rem">Logo</div>
-					{#if s.logoKey}
-						<div class="logo-prev">
-							<div class="on-light"><img src="/api/v1/branding/logo/{s.logoKey}" alt="Church logo on a light background" /></div>
-							<div class="on-dark"><img src="/api/v1/branding/logo/{s.logoKey}" alt="Church logo on a dark background" /></div>
+					<div class="logo-prev">
+						<div class="logo-slot">
+							<div class="on-light" data-testid="logo-light">
+								{#if s.paperLogoKey}<img src="/api/v1/branding/logo/{s.paperLogoKey}" alt="Logo for white paper" />
+								{:else if s.logoKey && !data.logoLight}<img src="/api/v1/branding/logo/{s.logoKey}" alt="Church logo on white paper" />
+								{:else if s.logoKey}<span class="name-instead" style="color: {usePrimary && hexOk(primary) ? primary : '#14304D'}">{shortName || s.name}</span>
+								{:else}<span class="muted small">MannaScript's book mark</span>{/if}
+							</div>
+							{#if !s.paperLogoKey && s.logoKey && data.logoLight}<p class="hint warn" data-testid="light-logo-hint">This logo is light and won't show on white paper. Upload a dark version.</p>{/if}
+							<div class="field"><label for="bl-paper">Logo for white paper</label><input id="bl-paper" type="file" accept="image/png,image/jpeg,image/svg+xml,.svg" bind:this={paperInput} onchange={() => uploadLogo(true)} aria-describedby="bl-paper-h" /><span class="hint" id="bl-paper-h">Letters, statements, the directory, email and the sign-in page</span></div>
+							{#if s.paperLogoKey}<button class="linkbtn small" type="button" onclick={() => removeLogo(true)}>Remove</button>{/if}
 						</div>
-					{:else}<p class="muted small">No logo yet. Printed pieces show MannaScript's book mark until you add one.</p>{/if}
+						<div class="logo-slot">
+							<div class="on-dark" data-testid="logo-dark">
+								{#if s.logoKey}<img src="/api/v1/branding/logo/{s.logoKey}" alt="Logo for dark backgrounds" />{:else}<span class="small" style="color: #c9d3df">No logo</span>{/if}
+							</div>
+							<div class="field"><label for="bl">Logo for dark backgrounds</label><input id="bl" type="file" accept="image/png,image/jpeg,image/svg+xml,.svg" bind:this={logoInput} onchange={() => uploadLogo(false)} aria-describedby="bl-h" /><span class="hint" id="bl-h">The menu bar</span></div>
+							{#if s.logoKey}<button class="linkbtn small" type="button" onclick={() => removeLogo(false)}>Remove</button>{/if}
+						</div>
+					</div>
+					<p class="hint">PNG, JPG or SVG, up to 2 MB each. Without a logo for white paper, printed pieces use the other logo, or the church name when that logo is light.</p>
 					{#if msg.logo}<p class="alert ok" role="status">{msg.logo}</p>{/if}
 					{#if err.logo}<p class="alert error" role="alert">{err.logo}</p>{/if}
-					<div class="field" style="margin-top: .6rem"><label for="bl">Upload a logo</label><input id="bl" type="file" accept="image/png,image/jpeg,image/svg+xml,.svg" bind:this={logoInput} onchange={uploadLogo} aria-describedby="bl-h" /><span class="hint" id="bl-h">PNG, JPG or SVG, up to 2 MB</span></div>
-					{#if s.logoKey}<button class="linkbtn small" type="button" onclick={removeLogo}>Remove logo</button>{/if}
 				</div>
 			</div>
 		</div>
@@ -302,8 +326,13 @@
 	.s-th { color: #ffffff; font-weight: 700; }
 	.s-td { border-bottom: 1px solid #e3e6eb; }
 	.logo-prev { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
-	.logo-prev > div { border-radius: 10px; padding: .8rem; display: grid; place-items: center; min-height: 6rem; border: 1px solid var(--ln); }
+	.on-light, .on-dark { border-radius: 10px; padding: .8rem; display: grid; place-items: center; min-height: 6rem; border: 1px solid var(--ln); }
 	.on-light { background: #ffffff; }
 	.on-dark { background: #14304d; }
 	.logo-prev img { max-width: 100%; max-height: 5rem; }
+	.logo-slot { display: grid; gap: .45rem; align-content: start; }
+	.logo-slot .field { margin: 0; }
+	.logo-slot .linkbtn { justify-self: start; }
+	.name-instead { font-family: var(--font-brand); font-size: 1.15rem; text-align: center; }
+	.hint.warn { color: var(--wn); margin: 0; }
 </style>
